@@ -297,6 +297,11 @@ pub struct UserSettings {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub discovered_provider_ids: Vec<String>,
 
+    /// Providers the user switched off in the Providers settings surface:
+    /// excluded from browsing even when discovery finds them (OM-2)
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub disabled_provider_ids: Vec<String>,
+
     /// An explicit provider discovery completed, even one that found nothing
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub providers_discovered: Option<bool>,
@@ -518,6 +523,27 @@ mod tests {
             deserialized.settings.discovered_provider_ids,
             vec!["codex", "gemini"]
         );
+    }
+
+    #[test]
+    fn test_disabled_provider_ids_roundtrip() {
+        let mut metadata = UserMetadata::new();
+        metadata.settings.disabled_provider_ids = vec!["trae".to_string()];
+
+        let json = serde_json::to_string(&metadata).unwrap();
+        assert!(json.contains("disabledProviderIds"));
+
+        let deserialized: UserMetadata = serde_json::from_str(&json).unwrap();
+        assert_eq!(deserialized.settings.disabled_provider_ids, vec!["trae"]);
+
+        // Absent in older metadata files: defaults to empty, and an empty
+        // list stays out of the serialized form.
+        let legacy = r#"{"sessions":{},"projects":{},"settings":{}}"#;
+        let metadata: UserMetadata = serde_json::from_str(legacy).unwrap();
+        assert!(metadata.settings.disabled_provider_ids.is_empty());
+        assert!(!serde_json::to_string(&metadata)
+            .unwrap()
+            .contains("disabledProviderIds"));
     }
 
     #[test]
