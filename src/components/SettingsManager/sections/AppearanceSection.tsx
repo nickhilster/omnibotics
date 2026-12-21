@@ -44,9 +44,6 @@ export function AppearanceSection({
   readOnly = false,
 }: AppearanceSectionProps) {
   const { t } = useTranslation();
-  const { theme, setTheme } = useTheme();
-  const uiScale = useAppStore((s) => s.uiScale);
-  const setUiScale = useAppStore((s) => s.setUiScale);
 
   return (
     <Collapsible open={isExpanded} onOpenChange={onToggle} className="w-full">
@@ -78,6 +75,25 @@ export function AppearanceSection({
       </CollapsibleTrigger>
 
       <CollapsibleContent>
+        <AppearanceControls readOnly={readOnly} />
+      </CollapsibleContent>
+    </Collapsible>
+  );
+}
+
+/**
+ * The theme + scale controls. Split from the section shell so the theme
+ * context is only consumed once the section is opened (the collapsible
+ * content is unmounted while closed) — the shell renders anywhere the
+ * settings manager does, opened or not.
+ */
+function AppearanceControls({ readOnly = false }: { readOnly?: boolean }) {
+  const { t } = useTranslation();
+  const { theme, setTheme } = useTheme();
+  const uiScale = useAppStore((s) => s.uiScale);
+  const setUiScale = useAppStore((s) => s.setUiScale);
+
+  return (
         <div className="p-4 pt-0 space-y-4 border-t border-border/40">
           <div className="flex flex-wrap items-center justify-between gap-2 pt-3">
             <div>
@@ -143,7 +159,5 @@ export function AppearanceSection({
             </Segmented>
           </div>
         </div>
-      </CollapsibleContent>
-    </Collapsible>
   );
 }
