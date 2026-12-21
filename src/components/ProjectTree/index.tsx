@@ -117,6 +117,11 @@ export const ProjectTree: React.FC<ProjectTreeProps> = ({
   const isGlobalStatsActive = libraryItem === "globalStats";
   const activeProviders = useAppStore((state) => state.activeProviders);
   const detectedProviders = useAppStore((state) => state.providers);
+  // Providers switched off in Settings → Providers (OM-2): never offered by
+  // the filter and never matched, even under "all providers selected".
+  const disabledProviderIds = useAppStore(
+    (state) => state.userMetadata?.settings?.disabledProviderIds
+  );
   const isDetectingProviders = useAppStore((state) => state.isDetectingProviders);
   const isLoadingProjects = useAppStore((state) => state.isLoadingProjects);
   const isInitializing = useAppStore((state) => state.isLoading);
@@ -223,15 +228,22 @@ export const ProjectTree: React.FC<ProjectTreeProps> = ({
   }, [projects]);
 
   const selectableProviderIds = useMemo<ProviderId[]>(() => {
+    const disabled = new Set(disabledProviderIds ?? []);
     const detected = detectedProviders
       .filter((provider) => provider.is_available)
       .map((provider) => provider.id as ProviderId);
     const discoveredFromProjects = PROVIDER_IDS.filter((id) => providerCounts[id] > 0);
     const ordered = PROVIDER_IDS.filter((id) =>
-      detected.includes(id) || discoveredFromProjects.includes(id)
+      !disabled.has(id) && (detected.includes(id) || discoveredFromProjects.includes(id))
     );
-    return ordered.length > 0 ? ordered : [DEFAULT_PROVIDER_ID];
-  }, [detectedProviders, providerCounts]);
+    if (ordered.length > 0) {
+      return ordered;
+    }
+    // Every detected provider is switched off: offer nothing rather than
+    // resurrecting a disabled provider as the fallback.
+    const anyDetected = detected.length > 0 || discoveredFromProjects.length > 0;
+    return anyDetected ? [] : [DEFAULT_PROVIDER_ID];
+  }, [detectedProviders, providerCounts, disabledProviderIds]);
 
   const selectedProviderFilters = useMemo<ProviderId[]>(
     () => PROVIDER_IDS.filter((id) => activeProviders.includes(id) && selectableProviderIds.includes(id)),
@@ -254,8 +266,9 @@ export const ProjectTree: React.FC<ProjectTreeProps> = ({
 
   const matchesProviderFilter = useCallback(
     (project: (typeof projects)[number]) =>
-      isAllProvidersSelected || selectedProviderFilters.includes(getProviderId(project.provider)),
-    [isAllProvidersSelected, selectedProviderFilters]
+      !(disabledProviderIds ?? []).includes(getProviderId(project.provider)) &&
+      (isAllProvidersSelected || selectedProviderFilters.includes(getProviderId(project.provider))),
+    [isAllProvidersSelected, selectedProviderFilters, disabledProviderIds]
   );
 
   const applyProviderSelection = useCallback(

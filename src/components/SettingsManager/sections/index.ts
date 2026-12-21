@@ -1,4 +1,5 @@
 export { GeneralSection } from "./GeneralSection";
+export { ProvidersSection } from "./ProvidersSection";
 export { PermissionsSection } from "./PermissionsSection";
 export { MCPServersSection } from "./MCPServersSection";
 export { HooksSection } from "./HooksSection";

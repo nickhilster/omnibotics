@@ -7,13 +7,15 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-import { Settings, RefreshCw, Folder, LoaderCircle } from "lucide-react";
+import { Settings, RefreshCw, Folder, LoaderCircle, Blocks } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
 import { useEffect, useState } from "react";
 import type { UseUpdaterReturn } from "@/hooks/useUpdater";
 import { OPEN_PREFERENCES_EVENT } from "@/commands/appEvents";
+import { openSettingsSection } from "@/components/SettingsManager/settingsNavigation";
+import { useAnalyticsNavigation } from "@/hooks/analytics/useAnalyticsNavigation";
 import { useTranslation } from "react-i18next";
 import { useModal } from "@/contexts/modal";
 import { DesktopOnly } from "@/contexts/platform";
@@ -41,6 +43,7 @@ interface SettingDropdownProps {
 export const SettingDropdown = ({ updater }: SettingDropdownProps) => {
   const { t } = useTranslation();
   const { openModal } = useModal();
+  const { switchToSettings } = useAnalyticsNavigation();
 
   const isCheckingForUpdates = updater.state.isChecking;
   const [open, setOpen] = useState(false);
@@ -74,6 +77,15 @@ export const SettingDropdown = ({ updater }: SettingDropdownProps) => {
           >
             <Folder className="mr-2 h-4 w-4 text-foreground" />
             <span>{t('common.settings.changeFolder')}</span>
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={() => {
+              openSettingsSection("providers");
+              switchToSettings();
+            }}
+          >
+            <Blocks className="mr-2 h-4 w-4 text-foreground" />
+            <span>{t('settings.providers.title')}</span>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <FilterMenuGroup />

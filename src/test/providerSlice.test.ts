@@ -72,4 +72,101 @@ describe("providerSlice", () => {
 
     expect(store.getState().hasDetectedProviders).toBe(false);
   });
+
+  describe("disabled providers (OM-2)", () => {
+    const claudeInfo = {
+      id: "claude" as const,
+      display_name: "Claude Code",
+      base_path: "/root/.claude",
+      is_available: true,
+    };
+    const codexInfo = {
+      id: "codex" as const,
+      display_name: "Codex",
+      base_path: "/root/.codex",
+      is_available: true,
+    };
+
+    /** Stubs the metadata slice surface setProviderEnabled relies on. */
+    const stubSettings = (
+      store: ReturnType<typeof createTestStore>,
+      disabledProviderIds: string[]
+    ) => {
+      const updateUserSettings = vi.fn(
+        async (update: { disabledProviderIds?: string[] }) => {
+          const current = (
+            store.getState() as unknown as {
+              userMetadata: { settings: Record<string, unknown> };
+            }
+          ).userMetadata;
+          store.setState({
+            userMetadata: {
+              settings: { ...current.settings, ...update },
+            },
+          } as unknown as Partial<ProviderSlice>);
+        }
+      );
+      store.setState({
+        userMetadata: { settings: { disabledProviderIds } },
+        updateUserSettings,
+      } as unknown as Partial<ProviderSlice>);
+      return updateUserSettings;
+    };
+
+    it("keeps disabled providers out of the active set on detection", async () => {
+      const store = createTestStore();
+      stubSettings(store, ["codex"]);
+      vi.mocked(api).mockResolvedValue([claudeInfo, codexInfo]);
+
+      await expect(store.getState().detectProviders()).resolves.toBe(true);
+
+      expect(store.getState().activeProviders).toEqual(["claude"]);
+    });
+
+    it("persists a disable and removes the provider from the active set", async () => {
+      const store = createTestStore();
+      const updateUserSettings = stubSettings(store, []);
+      store.setState({
+        providers: [claudeInfo, codexInfo],
+        activeProviders: ["claude", "codex"],
+      });
+
+      await store.getState().setProviderEnabled("codex", false);
+
+      expect(updateUserSettings).toHaveBeenCalledWith({
+        disabledProviderIds: ["codex"],
+      });
+      expect(store.getState().activeProviders).toEqual(["claude"]);
+    });
+
+    it("refuses to disable the last enabled detected provider", async () => {
+      const store = createTestStore();
+      const updateUserSettings = stubSettings(store, []);
+      store.setState({
+        providers: [claudeInfo],
+        activeProviders: ["claude"],
+      });
+
+      await store.getState().setProviderEnabled("claude", false);
+
+      expect(updateUserSettings).not.toHaveBeenCalled();
+      expect(store.getState().activeProviders).toEqual(["claude"]);
+    });
+
+    it("re-enabling clears the persisted disable and restores the provider", async () => {
+      const store = createTestStore();
+      const updateUserSettings = stubSettings(store, ["codex"]);
+      store.setState({
+        providers: [claudeInfo, codexInfo],
+        activeProviders: ["claude"],
+      });
+
+      await store.getState().setProviderEnabled("codex", true);
+
+      expect(updateUserSettings).toHaveBeenCalledWith({
+        disabledProviderIds: [],
+      });
+      expect(store.getState().activeProviders).toEqual(["claude", "codex"]);
+    });
+  });
 });

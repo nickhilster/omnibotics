@@ -88,6 +88,7 @@
   "common.provider.cursorAcp": "Cursor ACP",
   "common.provider.cursorAgent": "Cursor Agent",
   "common.provider.detectError": "Failed to detect providers. Keeping the previous provider settings.",
+  "common.provider.lastEnabledError": "At least one detected provider must stay enabled.",
   "common.provider.forgecode": "ForgeCode",
   "common.provider.gemini": "Gemini CLI",
   "common.provider.goose": "Goose",

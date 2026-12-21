@@ -351,11 +351,18 @@ export const createProjectSlice: StateCreator<
       const hasClaudeAiExports = (savedSettings?.claudeAiExports?.length ?? 0) > 0;
       if (savedProviderIds.length > 0 || hasClaudeAiExports) {
         const base = savedProviderIds.length > 0 ? savedProviderIds : get().activeProviders;
-        get().setActiveProviders(
-          normalizeProviderIds(
-            hasClaudeAiExports ? [...base, CLAUDE_AI_PROVIDER_ID] : base
-          )
+        // Providers the user switched off (OM-2) stay out of the restored
+        // active set; if that would empty it, the current set is left alone
+        // and the project tree's disabled filter still applies.
+        const disabledProviderIds = new Set(
+          normalizeProviderIds(savedSettings?.disabledProviderIds ?? [])
         );
+        const restored = normalizeProviderIds(
+          hasClaudeAiExports ? [...base, CLAUDE_AI_PROVIDER_ID] : base
+        ).filter((providerId) => !disabledProviderIds.has(providerId));
+        if (restored.length > 0) {
+          get().setActiveProviders(restored);
+        }
       }
       const hasSavedNonClaudeProviders = savedProviderIds.some(
         (provider) => provider !== DEFAULT_PROVIDER_ID

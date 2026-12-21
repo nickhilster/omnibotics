@@ -536,6 +536,7 @@ export interface AppStoreActions {
   detectProviders: () => Promise<boolean>;
   toggleProvider: (id: ProviderId) => void;
   setActiveProviders: (ids: ProviderId[]) => void;
+  setProviderEnabled: (id: ProviderId, enabled: boolean) => Promise<void>;
 
   // Archive actions
   loadArchives: () => Promise<void>;

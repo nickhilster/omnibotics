@@ -10,7 +10,10 @@ import type { ProviderId, ProviderInfo } from "../../types";
 import i18n from "../../i18n";
 import type { StateCreator } from "zustand";
 import type { FullAppStore } from "./types";
-import { DEFAULT_PROVIDER_ID } from "../../utils/providers";
+import {
+  DEFAULT_PROVIDER_ID,
+  normalizeProviderIds,
+} from "../../utils/providers";
 
 // ============================================================================
 // State Interface
@@ -29,6 +32,13 @@ export interface ProviderSliceActions {
   detectProviders: () => Promise<boolean>;
   toggleProvider: (id: ProviderId) => void;
   setActiveProviders: (ids: ProviderId[]) => void;
+  /**
+   * Enable or disable a provider from the Providers settings surface
+   * (OM-2). The choice persists in user settings (`disabledProviderIds`);
+   * a disabled provider leaves `activeProviders` and stays out of it when
+   * detection runs again.
+   */
+  setProviderEnabled: (id: ProviderId, enabled: boolean) => Promise<void>;
 }
 
 export type ProviderSlice = ProviderSliceState & ProviderSliceActions;
@@ -53,15 +63,20 @@ export const createProviderSlice: StateCreator<
   [],
   [],
   ProviderSlice
-> = (set) => ({
+> = (set, get) => ({
   ...initialProviderState,
 
   detectProviders: async () => {
     set({ isDetectingProviders: true });
     try {
       const providers = await api<ProviderInfo[]>("detect_providers");
+      const disabledProviderIds = new Set(
+        normalizeProviderIds(
+          get().userMetadata?.settings?.disabledProviderIds ?? []
+        )
+      );
       const activeProviders = providers
-        .filter((p) => p.is_available)
+        .filter((p) => p.is_available && !disabledProviderIds.has(p.id as ProviderId))
         .map((p) => p.id as ProviderId);
       set({
         providers,
@@ -96,5 +111,49 @@ export const createProviderSlice: StateCreator<
 
   setActiveProviders: (ids: ProviderId[]) => {
     set({ activeProviders: ids });
+  },
+
+  setProviderEnabled: async (id: ProviderId, enabled: boolean) => {
+    const disabledProviderIds = normalizeProviderIds(
+      get().userMetadata?.settings?.disabledProviderIds ?? []
+    );
+    const isDisabled = disabledProviderIds.includes(id);
+    if (enabled === !isDisabled) {
+      return;
+    }
+
+    if (!enabled) {
+      // Keep at least one detected provider enabled: with every provider
+      // off, browsing has nothing to show and the filter invariant
+      // (activeProviders is never empty) cannot hold.
+      const availableIds = get()
+        .providers.filter((p) => p.is_available)
+        .map((p) => p.id as ProviderId);
+      const remainingEnabled = availableIds.filter(
+        (providerId) => providerId !== id && !disabledProviderIds.includes(providerId)
+      );
+      if (availableIds.length > 0 && remainingEnabled.length === 0) {
+        toast.error(i18n.t("common.provider.lastEnabledError"));
+        return;
+      }
+    }
+
+    const nextDisabled = enabled
+      ? disabledProviderIds.filter((providerId) => providerId !== id)
+      : normalizeProviderIds([...disabledProviderIds, id]);
+    await get().updateUserSettings({ disabledProviderIds: nextDisabled });
+
+    set((state) => {
+      if (!enabled) {
+        return {
+          activeProviders: state.activeProviders.filter((p) => p !== id),
+        };
+      }
+      const detected = state.providers.find((p) => p.id === id);
+      if (!detected?.is_available || state.activeProviders.includes(id)) {
+        return state;
+      }
+      return { activeProviders: [...state.activeProviders, id] };
+    });
   },
 });
