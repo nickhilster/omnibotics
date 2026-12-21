@@ -31,6 +31,7 @@ import { SettingsEditorPane } from "./editor/SettingsEditorPane";
 import { SettingsScopeLine } from "./SettingsScopeLine";
 import { SettingsDiagnosticsPanel } from "./dialogs/SettingsDiagnosticsPanel";
 import { ProvidersSection } from "./sections/ProvidersSection";
+import { AppearanceSection } from "./sections/AppearanceSection";
 import { CustomDirectoriesSection } from "./sections/CustomDirectoriesSection";
 import { ClaudeAiExportsSection } from "./sections/ClaudeAiExportsSection";
 import { WslSection } from "./sections/WslSection";
@@ -128,6 +129,7 @@ export const UnifiedSettingsManager: React.FC<UnifiedSettingsManagerProps> = ({
 
   // Panel state
   const [activePanel, setActivePanel] = React.useState<ActivePanel>("editor");
+  const [isAppearanceExpanded, setIsAppearanceExpanded] = React.useState(false);
   const [isProvidersExpanded, setIsProvidersExpanded] = React.useState(false);
   const [isCustomDirsExpanded, setIsCustomDirsExpanded] = React.useState(false);
   const [isClaudeAiExportsExpanded, setIsClaudeAiExportsExpanded] = React.useState(false);
@@ -234,6 +236,14 @@ export const UnifiedSettingsManager: React.FC<UnifiedSettingsManagerProps> = ({
   // Listen for open-settings-section events to expand and scroll to target card
   React.useEffect(() => {
     const handleTarget = (sectionId: string) => {
+      if (sectionId === "appearance") {
+        setIsAppearanceExpanded(true);
+        setTimeout(() => {
+          document
+            .getElementById("appearance-settings")
+            ?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
+        }, 100);
+      }
       if (sectionId === "providers") {
         setIsProvidersExpanded(true);
         setTimeout(() => {
@@ -394,6 +404,15 @@ export const UnifiedSettingsManager: React.FC<UnifiedSettingsManagerProps> = ({
           />
         ) : (
           <div className="flex flex-col gap-4 flex-none @2xl:flex-1 @2xl:min-h-0">
+            {/* Appearance — app-level: theme + UI scale (OM-7, OM-4) */}
+            <Card className="shrink-0" id="appearance-settings">
+              <AppearanceSection
+                isExpanded={isAppearanceExpanded}
+                onToggle={(open) => setIsAppearanceExpanded(open)}
+                readOnly={serverReadOnly}
+              />
+            </Card>
+
             {/* Providers — app-level: which agents/IDEs are browsed (OM-2) */}
             <Card className="shrink-0" id="providers-settings">
               <ProvidersSection
