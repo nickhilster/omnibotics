@@ -9,6 +9,7 @@ import { useRefreshOnWatchResume } from "./useRefreshOnWatchResume";
 import { useEffectiveHighContrast } from "./useHighContrast";
 import { isLiveRefreshOn } from "@/types";
 import { isTauri } from "@/utils/platform";
+import { appZoom } from "@/commands/zoom";
 
 /**
  * App initialization side effects:
@@ -28,6 +29,7 @@ export function useAppInitialization(deps: {
   const initializeApp = useAppStore((s) => s.initializeApp);
   const reloadCurrent = useAppStore((s) => s.reloadCurrent);
   const fontScale = useAppStore((s) => s.fontScale);
+  const uiScale = useAppStore((s) => s.uiScale);
   const highContrast = useEffectiveHighContrast();
   // Desktop live refresh off (#820): the backend runs no watcher, so do not
   // listen either. The WebUI keeps its server's watcher.
@@ -76,6 +78,18 @@ export function useAppInitialization(deps: {
       String(scale)
     );
   }, [fontScale]);
+
+  // UI scale (OM-4): the persisted whole-interface scale, seeded into the
+  // web view zoom at startup (once loadUpdateSettings lands it in the store)
+  // and re-applied live whenever the Appearance setting changes. Desktop
+  // only — in the WebUI the browser's own zoom owns the page.
+  useEffect(() => {
+    if (!isTauri()) return;
+    const scale = Number.isFinite(uiScale) ? uiScale / 100 : 1;
+    void appZoom.setLevel(scale).catch((error) => {
+      console.warn("Failed to apply UI scale:", error);
+    });
+  }, [uiScale]);
 
   // High contrast mode: the user's choice, else the OS prefers-contrast setting
   useEffect(() => {

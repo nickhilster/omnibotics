@@ -26,6 +26,12 @@ export interface SettingsSliceState {
   excludeSidechain: boolean;
   showSystemMessages: boolean;
   fontScale: number;
+  /**
+   * Whole-interface scale in percent (OM-4), applied through the web view
+   * zoom (`commands/zoom.ts`). Unlike the stepped zoom level it persists,
+   * so a new window opens at the scale the user chose.
+   */
+  uiScale: number;
   /** null = never chosen: follow the OS prefers-contrast setting. */
   highContrast: boolean | null;
   updateSettings: UpdateSettings;
@@ -44,6 +50,7 @@ export interface SettingsSliceActions {
   setExcludeSidechain: (exclude: boolean) => void;
   setShowSystemMessages: (show: boolean) => void;
   setFontScale: (scale: number) => Promise<void>;
+  setUiScale: (scale: number) => Promise<void>;
   setHighContrast: (enabled: boolean) => Promise<void>;
   loadUpdateSettings: () => Promise<void>;
   setUpdateSetting: <K extends keyof UpdateSettings>(
@@ -83,10 +90,26 @@ const normalizeFontScale = (value: unknown): number => {
   return Math.min(MAX_FONT_SCALE, Math.max(MIN_FONT_SCALE, Math.round(value / 10) * 10));
 };
 
+export const DEFAULT_UI_SCALE = 100;
+export const MIN_UI_SCALE = 80;
+export const MAX_UI_SCALE = 150;
+/** The scales the Appearance setting offers, smallest first. */
+export const UI_SCALE_OPTIONS: readonly number[] = [
+  80, 90, 100, 110, 120, 130, 140, 150,
+];
+
+export const normalizeUiScale = (value: unknown): number => {
+  if (typeof value !== "number" || Number.isNaN(value)) {
+    return DEFAULT_UI_SCALE;
+  }
+  return Math.min(MAX_UI_SCALE, Math.max(MIN_UI_SCALE, Math.round(value / 10) * 10));
+};
+
 const initialSettingsState: SettingsSliceState = {
   excludeSidechain: true,
   showSystemMessages: false,
   fontScale: DEFAULT_FONT_SCALE,
+  uiScale: DEFAULT_UI_SCALE,
   highContrast: null,
   updateSettings: DEFAULT_UPDATE_SETTINGS,
   sessionSortOrder: "newest",
@@ -144,6 +167,18 @@ export const createSettingsSlice: StateCreator<
     }
   },
 
+  setUiScale: async (scale: number) => {
+    const normalizedScale = normalizeUiScale(scale);
+    set({ uiScale: normalizedScale });
+
+    try {
+      await saveSetting("uiScale", normalizedScale);
+    } catch (error) {
+      // Intentionally non-blocking: the scale is already applied in-memory for current session.
+      console.warn("Failed to save UI scale:", error);
+    }
+  },
+
   setHighContrast: async (enabled: boolean) => {
     set({ highContrast: enabled });
 
@@ -183,11 +218,13 @@ export const createSettingsSlice: StateCreator<
       }
 
       const savedFontScale = await store.get<number>("fontScale");
+      const savedUiScale = await store.get<number>("uiScale");
       const savedHighContrast = await store.get<boolean>("highContrast");
       const savedInlineTokenUsage = await store.get<boolean>("showInlineTokenUsage");
       const savedExpandLongMessages = await store.get<boolean>("expandLongMessages");
       set({
         fontScale: normalizeFontScale(savedFontScale),
+        uiScale: normalizeUiScale(savedUiScale),
         highContrast: typeof savedHighContrast === "boolean" ? savedHighContrast : null,
         showInlineTokenUsage: savedInlineTokenUsage === true,
         expandLongMessages: savedExpandLongMessages === true,
@@ -283,6 +320,9 @@ export const createSettingsSlice: StateCreator<
     switch (key) {
       case "fontScale":
         set({ fontScale: normalizeFontScale(value) });
+        return;
+      case "uiScale":
+        set({ uiScale: normalizeUiScale(value) });
         return;
       case "highContrast":
         set({ highContrast: typeof value === "boolean" ? value : null });

@@ -145,6 +145,43 @@ describe("zoom controller", () => {
     expect(zoom.level()).toBe(1.2);
     expect(view.requested.at(-1)).toBe(1.2);
   });
+
+  it("setLevel asks for an absolute level and steps continue from it (OM-4)", async () => {
+    const setZoom = vi.fn(async () => {});
+    const zoom = createZoomController(setZoom);
+    await zoom.setLevel(1.3);
+    expect(zoom.level()).toBe(1.3);
+    await zoom.apply("in");
+    expect(zoom.level()).toBe(1.5);
+    expect(setZoom.mock.calls.map(([level]) => level)).toEqual([1.3, 1.5]);
+  });
+
+  it("setLevel clamps to the controller's range and rounds to one decimal", async () => {
+    const setZoom = vi.fn(async () => {});
+    const zoom = createZoomController(setZoom);
+    await zoom.setLevel(0.86);
+    expect(zoom.level()).toBe(0.9);
+    await zoom.setLevel(0.01);
+    expect(zoom.level()).toBe(MIN_ZOOM);
+    await zoom.setLevel(99);
+    expect(zoom.level()).toBe(MAX_ZOOM);
+  });
+
+  it("setLevel ignores a non-finite level", async () => {
+    const setZoom = vi.fn(async () => {});
+    const zoom = createZoomController(setZoom);
+    await zoom.setLevel(Number.NaN);
+    expect(zoom.level()).toBe(1);
+    expect(setZoom).not.toHaveBeenCalled();
+  });
+
+  it("setLevel does not re-ask for the level the web view already applied", async () => {
+    const setZoom = vi.fn(async () => {});
+    const zoom = createZoomController(setZoom);
+    await zoom.setLevel(1.2);
+    await zoom.setLevel(1.2);
+    expect(setZoom).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("where the engine changes zoom itself (WebView2 on Windows, review-3 F2)", () => {

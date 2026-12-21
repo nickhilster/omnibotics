@@ -159,6 +159,8 @@ export interface AppStoreState {
   excludeSidechain: boolean;
   showSystemMessages: boolean;
   fontScale: number;
+  /** Whole-interface scale in percent (OM-4); persists, unlike the stepped zoom level. */
+  uiScale: number;
   /** The gear-menu choice; null = never chosen, so the OS prefers-contrast decides (useEffectiveHighContrast). */
   highContrast: boolean | null;
   updateSettings: UpdateSettings;
@@ -397,6 +399,7 @@ export interface AppStoreActions {
   setExcludeSidechain: (exclude: boolean) => void;
   setShowSystemMessages: (show: boolean) => void;
   setFontScale: (scale: number) => Promise<void>;
+  setUiScale: (scale: number) => Promise<void>;
   setHighContrast: (enabled: boolean) => Promise<void>;
   loadUpdateSettings: () => Promise<void>;
   setUpdateSetting: <K extends keyof UpdateSettings>(

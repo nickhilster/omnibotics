@@ -26,7 +26,11 @@
  * refuses, the level falls back to the last one it applied.
  *
  * Steps are the engine's old ones: 20% per step, from 20% to 1000%, back to
- * 100% for Actual Size. The level is not saved; a new window starts at 100%.
+ * 100% for Actual Size. The stepped level itself is not saved; a new window
+ * starts at 100%. The persisted UI scale setting (OM-4) is separate: at
+ * startup it seeds this controller through `setLevel`, and the Appearance
+ * setting writes through `setLevel` as it changes, so the steps continue
+ * from the level the setting chose.
  */
 import { currentKeyEnvironment, type KeyEnvironment } from "./keys";
 
@@ -52,6 +56,13 @@ export interface ZoomController {
    * view has the level (or a newer one), and rejects if it refused.
    */
   apply: (step: ZoomStep) => Promise<void>;
+  /**
+   * Ask for an absolute level (the persisted UI scale setting, OM-4). The
+   * level moves now, clamped and rounded like a step's, and the web view is
+   * asked one level at a time, always the newest — the same discipline as
+   * `apply`. Rejects if the web view refused, with the level fallen back.
+   */
+  setLevel: (level: number) => Promise<void>;
   /** The level asked for last (what the page shows once the web view catches up). */
   level: () => number;
 }
@@ -88,6 +99,24 @@ export function createZoomController(
         const wanted = target; // the newest level; an older one is never sent
         // Another writer (WebView2's keys, wheel, pinch) may have moved the
         // level at any moment, an unsettled write included: every step writes.
+        if (wanted === applied && !engineChangesZoom()) return;
+        try {
+          await setZoom(wanted);
+          applied = wanted;
+        } catch (error) {
+          target = Number.isNaN(applied) ? 1 : applied;
+          throw error;
+        }
+      });
+      tail = job.catch(() => undefined);
+      return job;
+    },
+    setLevel: (level) => {
+      if (!Number.isFinite(level)) return Promise.resolve();
+      target =
+        Math.round(Math.min(Math.max(level, MIN_ZOOM), MAX_ZOOM) * 10) / 10;
+      const job = tail.then(async () => {
+        const wanted = target; // the newest level; an older one is never sent
         if (wanted === applied && !engineChangesZoom()) return;
         try {
           await setZoom(wanted);
