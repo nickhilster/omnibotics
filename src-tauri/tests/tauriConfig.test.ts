@@ -47,7 +47,7 @@ describe('Tauri Configuration Tests', () => {
 
   describe('Product Information Validation', () => {
     it('should have correct product name', () => {
-      expect(config.productName).toBe('Omnilogue');
+      expect(config.productName).toBe('Omnilogue (TeamBotics Fork)');
       expect(typeof config.productName).toBe('string');
       expect(config.productName.length).toBeGreaterThan(0);
     });
@@ -59,7 +59,7 @@ describe('Tauri Configuration Tests', () => {
 
     it('should have valid app identifier in reverse domain notation', () => {
       expect(config.identifier).toMatch(/^[a-zA-Z0-9.-]+$/);
-      expect(config.identifier).toBe('com.claude.history-viewer');
+      expect(config.identifier).toBe('app.teambotics.omnilogue-fork');
       expect(config.identifier.split('.').length).toBeGreaterThanOrEqual(3);
     });
 
@@ -123,7 +123,7 @@ describe('Tauri Configuration Tests', () => {
         // title bar falls back to productName / CFBundleName instead of the
         // window's own title. See PR #337.
         expect(mainWindow.title).toBe('');
-        expect(config.productName).toBe('Omnilogue');
+        expect(config.productName).toBe('Omnilogue (TeamBotics Fork)');
       });
 
       it('should have reasonable default window dimensions', () => {
@@ -229,9 +229,9 @@ describe('Tauri Configuration Tests', () => {
     });
 
     describe('Updater Plugin', () => {
-      it('should have updater plugin enabled', () => {
+      it('should have the updater plugin configured but inactive (fork: OM-10)', () => {
         expect(config.plugins.updater).toBeDefined();
-        expect(config.plugins.updater.active).toBe(true);
+        expect(config.plugins.updater.active).toBe(false);
         expect(typeof config.plugins.updater.active).toBe('boolean');
       });
 
@@ -272,7 +272,7 @@ describe('Tauri Configuration Tests', () => {
     it('should have bundle configuration enabled', () => {
       expect(config.bundle.active).toBe(true);
       expect(config.bundle.targets).toBe('all');
-      expect(config.bundle.createUpdaterArtifacts).toBe(true);
+      expect(config.bundle.createUpdaterArtifacts).toBe(false);
     });
 
     it('should have valid icon file paths', () => {
@@ -349,7 +349,7 @@ describe('Tauri Configuration Tests', () => {
       // window[0].title is empty by design (PR #337); productName remains the
       // canonical app name surfaced via CFBundleName.
       expect(config.app.windows[0].title).toBe('');
-      expect(config.productName).toBe('Omnilogue');
+      expect(config.productName).toBe('Omnilogue (TeamBotics Fork)');
       expect(config.productName).not.toContain('undefined');
       expect(config.productName).not.toContain('null');
     });
@@ -426,9 +426,9 @@ describe('Tauri Configuration Tests', () => {
     it('should have proper reverse domain notation identifier', () => {
       const parts = config.identifier.split('.');
       expect(parts.length).toBeGreaterThanOrEqual(3);
-      expect(parts[0]).toBe('com'); // Proper reverse domain
-      expect(parts[1]).toBe('claude');
-      expect(parts[2]).toBe('history-viewer');
+      expect(parts[0]).toBe('app'); // Proper reverse domain
+      expect(parts[1]).toBe('teambotics');
+      expect(parts[2]).toBe('omnilogue-fork');
     });
 
     it('should not expose sensitive information', () => {

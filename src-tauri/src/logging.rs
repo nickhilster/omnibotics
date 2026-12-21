@@ -2,8 +2,8 @@
 //! so a user hitting a hang or missing data had nothing to attach.
 //!
 //! - Desktop: [`install_desktop`] writes to the OS app log directory
-//!   (`app_log_dir()`, e.g. `~/Library/Logs/com.claude.history-viewer` on
-//!   macOS, `%LOCALAPPDATA%\com.claude.history-viewer\logs` on Windows), plus
+//!   (`app_log_dir()`, e.g. `~/Library/Logs/app.teambotics.omnilogue-fork` on
+//!   macOS, `%LOCALAPPDATA%\app.teambotics.omnilogue-fork\logs` on Windows), plus
 //!   stderr in debug builds. Each record is flushed as it is written, so a
 //!   hard freeze keeps the lines before it. A log file that cannot be opened
 //!   falls back to stderr; the app still starts.

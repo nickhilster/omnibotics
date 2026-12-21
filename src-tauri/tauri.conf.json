@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Omnilogue",
+  "productName": "Omnilogue (TeamBotics Fork)",
   "version": "2.2.6",
-  "identifier": "com.claude.history-viewer",
+  "identifier": "app.teambotics.omnilogue-fork",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:5173",
@@ -36,7 +36,7 @@
   },
   "plugins": {
     "updater": {
-      "active": true,
+      "active": false,
       "endpoints": [
         "https://github.com/jhlee0409/omnilogue/releases/latest/download/latest.json"
       ],
@@ -47,7 +47,7 @@
   "bundle": {
     "active": true,
     "targets": "all",
-    "createUpdaterArtifacts": true,
+    "createUpdaterArtifacts": false,
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
