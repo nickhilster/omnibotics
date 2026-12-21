@@ -13,7 +13,7 @@ initiative: null
 cycle: null
 parent: null
 createdAt: "2026-12-21T20:51:21.355Z"
-updatedAt: "2026-12-21T20:51:21.355Z"
+updatedAt: "2026-12-21T22:30:23.208Z"
 startedAt: null
 completedAt: null
 canceledAt: null
@@ -24,3 +24,8 @@ gitBranchName: null
 ## Description
 
 The Cargo binary/package name (claude-code-history-viewer, which also drives the .deb package name) and the bundle identifier (com.claude.history-viewer) still carry the pre-rename name. Renaming the bundle identifier moves the app-data directory / WebView profile and would orphan existing users settings, so this needs a migration plan (data-dir carry-over or dual-read) plus an explicit decision from Nik before any change. The fork release identity ticket feeds from this decision.
+
+## Comments
+
+### CLI — 2026-12-21T22:30:23.207Z
+Decision taken for the fork line (2026-12-21, commit b36c9b66): the fork takes its OWN bundle identifier — app.teambotics.omnilogue-fork (was com.claude.history-viewer) — so fork builds install alongside upstream installs with a separate data dir/WebView profile and never share or clobber upstream state. The upstream-compatibility question (whether the fork should ever migrate upstream users' data) stays open and is NOT answered by this change. Still open on this ticket: the binary/package name (claude-code-history-viewer) is unchanged, so the .deb package name still derives from it; renaming the binary remains a separate migration decision.
