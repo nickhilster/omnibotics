@@ -1,0 +1,51 @@
+{
+  "eventVersion": 1,
+  "eventId": "0d7523fd4639241b52aca0d66eb5ca24381da5e3f20ce4799cb81fdf9508c038",
+  "type": "issue.commented",
+  "createdAt": "2026-12-22T19:52:48.399Z",
+  "repository": {
+    "path": "/home/hatch/workspace/omnilogue-fork",
+    "name": "omnilogue-fork",
+    "idPrefix": "OM"
+  },
+  "issueId": "OM-23",
+  "payload": {
+    "comment": {
+      "author": "CLI",
+      "date": "2026-12-22T19:52:48.399Z",
+      "text": "Implemented (commit fa6ca738): persisted 'density' setting in the settings slice (compact default / comfortable), saved via settingsSync like uiScale, loaded at startup, applied across windows via applySharedSetting, and mirrored in FullAppStore + stateScope. useAppInitialization toggles the root 'density-comfortable' class; index.css overrides the spacing/radius tokens under it (row-tool/list/file heights, page inset, radius roles + rounded scale) plus scoped rules for the surfaces that hard-code geometry (project rows, session rows, group headers via data-tree-node hooks). Control: Settings → Appearance → Density segmented Compact/Comfortable, beside Theme and UI Scale. i18n keys added in all five locales. Tests: settingsSlice.density (3), AppearanceSection density cases (2 new) — green."
+    },
+    "issue": {
+      "id": "OM-23",
+      "title": "Comfortable density toggle in Appearance settings",
+      "status": "Todo",
+      "statusType": "unstarted",
+      "priority": "medium",
+      "labels": [
+        "ui"
+      ],
+      "assignee": null,
+      "createdBy": null,
+      "project": "Omnilogue (TeamBotics fork)",
+      "milestone": null,
+      "initiative": null,
+      "cycle": null,
+      "parent": "OM-1",
+      "createdAt": "2026-12-22T19:43:51.030Z",
+      "updatedAt": "2026-12-22T19:52:48.400Z",
+      "startedAt": null,
+      "completedAt": null,
+      "canceledAt": null,
+      "linearUrl": null,
+      "gitBranchName": null,
+      "description": "Nik (2026-12-22 test drive, Hermes Agent screenshot as reference): Hermes' UI has a rounded, roomy 'comfortable' look. Add a density setting in Settings → Appearance: Compact (current density, default) vs Comfortable (roomier — larger row heights, padding, gaps, rounder corners where the design system allows). Implement via the existing styling system: a density class on the root element plus CSS variable overrides for the spacing/radius tokens, with a scoped CSS layer for the main surfaces that hard-code their geometry (sidebar/project tree rows, session rows, group headers). Persist like uiScale (OM-4): saved via settingsSync, applied immediately and at next launch, synced across windows. The toggle must visibly transform the main browsing surfaces, not just one component.",
+      "comments": [
+        {
+          "author": "CLI",
+          "date": "2026-12-22T19:52:48.399Z",
+          "text": "Implemented (commit fa6ca738): persisted 'density' setting in the settings slice (compact default / comfortable), saved via settingsSync like uiScale, loaded at startup, applied across windows via applySharedSetting, and mirrored in FullAppStore + stateScope. useAppInitialization toggles the root 'density-comfortable' class; index.css overrides the spacing/radius tokens under it (row-tool/list/file heights, page inset, radius roles + rounded scale) plus scoped rules for the surfaces that hard-code geometry (project rows, session rows, group headers via data-tree-node hooks). Control: Settings → Appearance → Density segmented Compact/Comfortable, beside Theme and UI Scale. i18n keys added in all five locales. Tests: settingsSlice.density (3), AppearanceSection density cases (2 new) — green."
+        }
+      ]
+    }
+  }
+}

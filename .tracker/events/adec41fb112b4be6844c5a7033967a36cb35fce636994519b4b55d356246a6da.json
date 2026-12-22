@@ -1,0 +1,51 @@
+{
+  "eventVersion": 1,
+  "eventId": "adec41fb112b4be6844c5a7033967a36cb35fce636994519b4b55d356246a6da",
+  "type": "issue.completed",
+  "createdAt": "2026-12-22T20:32:24.750Z",
+  "repository": {
+    "path": "/home/hatch/workspace/omnilogue-fork",
+    "name": "omnilogue-fork",
+    "idPrefix": "OM"
+  },
+  "issueId": "OM-25",
+  "payload": {
+    "issue": {
+      "id": "OM-25",
+      "title": "Group projects by provider in the project tree",
+      "status": "Done",
+      "statusType": "completed",
+      "priority": "medium",
+      "labels": [
+        "ui"
+      ],
+      "assignee": null,
+      "createdBy": null,
+      "project": "Omnilogue (TeamBotics fork)",
+      "milestone": null,
+      "initiative": null,
+      "cycle": null,
+      "parent": "OM-1",
+      "createdAt": "2026-12-22T19:43:54.980Z",
+      "updatedAt": "2026-12-22T20:32:24.750Z",
+      "startedAt": null,
+      "completedAt": "2026-12-22T20:32:24.750Z",
+      "canceledAt": null,
+      "linearUrl": null,
+      "gitBranchName": null,
+      "description": "The Projects grouping menu (ProjectListMenu) offers grouping by directory, by worktree and by time. Nik (2026-12-22): add an automatic 'By provider' grouping — the project tree groups projects under provider headings (provider display name + mark), projects with no/unknown provider under a sensible heading, providers ordered by the canonical provider order (PROVIDER_IDS). The choice persists like the existing grouping state (userMetadata settings.groupingMode). Existing groupings stay untouched. Grouping derivation gets tests.",
+      "comments": [
+        {
+          "author": "CLI",
+          "date": "2026-12-22T19:52:48.869Z",
+          "text": "Implemented (commit c0f1614a): 'provider' added to GroupingMode (Rust stores grouping_mode as a free-form string, no backend change). groupProjectsByProvider + getProjectProviderBucket in worktreeUtils: canonical PROVIDER_IDS order, unknown-provider strings bucketed as 'unknown' (last), missing provider follows the getProviderId data convention (Claude). projectSlice.getProviderGroupedProjects mirrors the directory/time getters (hidden projects filtered); App wires providerGroups through; ProjectTree filters them like the other groupings and resolves the selected project's provider group key; GroupedProjectList renders provider groups with ProviderDot + display name headers (accent variant added to GroupHeader); ProjectListMenu gains 'Group by provider'. Persistence is the existing userMetadata settings.groupingMode path. Tests: worktreeUtils derivation (5 new), GroupedProjectList provider-mode render test — green."
+        },
+        {
+          "author": "CLI",
+          "date": "2026-12-22T20:32:24.289Z",
+          "text": "Verification + fixups: c7a3f3c0 wires providerGroups through AppLayout and adds 'provider' to the second GroupingMode definition in types/core/project.ts (build caught both). 05e840f5 updates the three App-level suites' mock stores with the new getter and refreshes shell snapshots — the only non-providerGroups snapshot change is the OM-19 'Claude Code Settings' → 'Settings' rename, absorbed there. 48873aa4 records design-token exceptions for this batch's 5 new bypasses (plus the OM-19–OM-22 batch's 14, recorded retroactively under their own task) and accepts the baseline: the designTokens guard, red at HEAD, is green. Full suite compared against pristine HEAD in a worktree: every remaining failure (i18nLiteralKeys ×5, SettingDropdown.preferences, ellipsis.rule, nativeMenu, placeHighlight, updateFlow ×2, format.invariant) fails identically at HEAD — pre-existing, none from this batch. Frontend build green; 701 tests across the 17 touched-area files green."
+        }
+      ]
+    }
+  }
+}
