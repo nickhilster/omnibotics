@@ -1,0 +1,41 @@
+{
+  "eventVersion": 1,
+  "eventId": "edd37190042906033524ca3ffb0822835fb8dd49908993172631bd9f10141d4c",
+  "type": "issue.completed",
+  "createdAt": "2026-12-22T17:06:53.970Z",
+  "repository": {
+    "path": "/home/hatch/workspace/omnilogue-fork",
+    "name": "omnilogue-fork",
+    "idPrefix": "OM"
+  },
+  "issueId": "OM-20",
+  "payload": {
+    "issue": {
+      "id": "OM-20",
+      "title": "Provider scan/choose discoverability in the main browsing UI",
+      "status": "Done",
+      "statusType": "completed",
+      "priority": "high",
+      "labels": [
+        "ui",
+        "de-claude"
+      ],
+      "assignee": null,
+      "createdBy": null,
+      "project": "Omnilogue (TeamBotics fork)",
+      "milestone": null,
+      "initiative": null,
+      "cycle": null,
+      "parent": "OM-1",
+      "createdAt": "2026-12-22T16:38:51.242Z",
+      "updatedAt": "2026-12-22T17:06:53.970Z",
+      "startedAt": null,
+      "completedAt": "2026-12-22T17:06:53.970Z",
+      "canceledAt": null,
+      "linearUrl": null,
+      "gitBranchName": null,
+      "description": "Nik could not find provider scan/choose in the main UI: with projects already added, the empty-state/folder-selector discovery paths never appear, and the Providers surface is buried inside the Claude-titled settings page. Add a persistent, always-visible 'Providers' entry in the project tree's Projects header (and the collapsed rail) showing enabled/detected count, opening the Providers surface as a dialog from anywhere. In the surface, make the scan action unmissable (Scan before first run, Re-scan after) and group the per-provider toggles under a plain 'Choose which providers to scan and browse' heading. The Claude row gains a Settings/configure affordance into the Claude provider page (with OM-19).",
+      "comments": []
+    }
+  }
+}

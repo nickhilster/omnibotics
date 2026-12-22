@@ -1,0 +1,41 @@
+{
+  "eventVersion": 1,
+  "eventId": "8ce925aa862f0dca90a785fe7958b14885be97401c0bbc3669c9b3be3f4f7333",
+  "type": "issue.completed",
+  "createdAt": "2026-12-22T17:06:53.792Z",
+  "repository": {
+    "path": "/home/hatch/workspace/omnilogue-fork",
+    "name": "omnilogue-fork",
+    "idPrefix": "OM"
+  },
+  "issueId": "OM-19",
+  "payload": {
+    "issue": {
+      "id": "OM-19",
+      "title": "Settings IA inversion: app Settings home, Claude Code becomes a provider page",
+      "status": "Done",
+      "statusType": "completed",
+      "priority": "high",
+      "labels": [
+        "ui",
+        "de-claude"
+      ],
+      "assignee": null,
+      "createdBy": null,
+      "project": "Omnilogue (TeamBotics fork)",
+      "milestone": null,
+      "initiative": null,
+      "cycle": null,
+      "parent": "OM-1",
+      "createdAt": "2026-12-22T16:38:51.051Z",
+      "updatedAt": "2026-12-22T17:06:53.792Z",
+      "startedAt": null,
+      "completedAt": "2026-12-22T17:06:53.792Z",
+      "canceledAt": null,
+      "linearUrl": null,
+      "gitBranchName": null,
+      "description": "The settings view is named 'Claude Code Settings' everywhere (PLACE_NAMES.settingsManager) and the Claude settings.json editor is the page's centre, with app-level cards stacked on top. Give the app its own top-level Settings surface (sidebar entry named 'Settings'): app-level sections (Appearance, Providers, Session Resume Arguments) under an App area; the Claude editor becomes a provider-scoped page titled 'Claude Code' (Provider Settings), reached from the Providers surface (configure affordance on the Claude row) and from within Settings. Move Claude-only sections (Custom Claude Directories, Claude.ai Exports, WSL) under the Claude page. Preserve openSettingsSection deep links ('appearance', 'providers', 'session-resume') and add one for the Claude page. Fork decision overrides the upstream 2026-10-17 place-name pin; update placeNames.invariant + viewTitle tests to the new name in all locales.",
+      "comments": []
+    }
+  }
+}
