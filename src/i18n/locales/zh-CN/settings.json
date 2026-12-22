@@ -1,5 +1,9 @@
 {
   "settingsManager.writeScope.label": "设置写入范围",
+  "settings.appearance.density": "密度",
+  "settings.appearance.densityDescription": "舒适模式让列表、行和卡片更宽松，圆角更圆润。紧凑模式是应用默认的紧凑布局。",
+  "settings.appearance.densityCompact": "紧凑",
+  "settings.appearance.densityComfortable": "舒适",
   "settingsManager.writeScope.editing": "正在编辑：{{scope}}",
   "settingsManager.writeScope.loading": "正在检查文件…",
   "settingsManager.writeScope.loadError": "无法检查设置文件",

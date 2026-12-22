@@ -32,6 +32,13 @@ export interface SettingsSliceState {
    * so a new window opens at the scale the user chose.
    */
   uiScale: number;
+  /**
+   * Interface density (OM-23): "compact" is the layout the app ships with;
+   * "comfortable" is the roomier, rounder look — applied as a
+   * `density-comfortable` class on the root element whose CSS overrides the
+   * spacing/radius tokens and the browsing surfaces' row geometry.
+   */
+  density: UiDensity;
   /** null = never chosen: follow the OS prefers-contrast setting. */
   highContrast: boolean | null;
   updateSettings: UpdateSettings;
@@ -51,6 +58,7 @@ export interface SettingsSliceActions {
   setShowSystemMessages: (show: boolean) => void;
   setFontScale: (scale: number) => Promise<void>;
   setUiScale: (scale: number) => Promise<void>;
+  setDensity: (density: UiDensity) => Promise<void>;
   setHighContrast: (enabled: boolean) => Promise<void>;
   loadUpdateSettings: () => Promise<void>;
   setUpdateSetting: <K extends keyof UpdateSettings>(
@@ -105,11 +113,20 @@ export const normalizeUiScale = (value: unknown): number => {
   return Math.min(MAX_UI_SCALE, Math.max(MIN_UI_SCALE, Math.round(value / 10) * 10));
 };
 
+/** Interface density choices (OM-23); compact is the shipped layout. */
+export type UiDensity = "compact" | "comfortable";
+export const DEFAULT_UI_DENSITY: UiDensity = "compact";
+export const UI_DENSITY_OPTIONS: readonly UiDensity[] = ["compact", "comfortable"];
+
+export const normalizeUiDensity = (value: unknown): UiDensity =>
+  value === "comfortable" ? "comfortable" : DEFAULT_UI_DENSITY;
+
 const initialSettingsState: SettingsSliceState = {
   excludeSidechain: true,
   showSystemMessages: false,
   fontScale: DEFAULT_FONT_SCALE,
   uiScale: DEFAULT_UI_SCALE,
+  density: DEFAULT_UI_DENSITY,
   highContrast: null,
   updateSettings: DEFAULT_UPDATE_SETTINGS,
   sessionSortOrder: "newest",
@@ -179,6 +196,18 @@ export const createSettingsSlice: StateCreator<
     }
   },
 
+  setDensity: async (density: UiDensity) => {
+    const normalizedDensity = normalizeUiDensity(density);
+    set({ density: normalizedDensity });
+
+    try {
+      await saveSetting("density", normalizedDensity);
+    } catch (error) {
+      // Intentionally non-blocking: the density is already applied in-memory for current session.
+      console.warn("Failed to save UI density:", error);
+    }
+  },
+
   setHighContrast: async (enabled: boolean) => {
     set({ highContrast: enabled });
 
@@ -219,12 +248,14 @@ export const createSettingsSlice: StateCreator<
 
       const savedFontScale = await store.get<number>("fontScale");
       const savedUiScale = await store.get<number>("uiScale");
+      const savedDensity = await store.get<string>("density");
       const savedHighContrast = await store.get<boolean>("highContrast");
       const savedInlineTokenUsage = await store.get<boolean>("showInlineTokenUsage");
       const savedExpandLongMessages = await store.get<boolean>("expandLongMessages");
       set({
         fontScale: normalizeFontScale(savedFontScale),
         uiScale: normalizeUiScale(savedUiScale),
+        density: normalizeUiDensity(savedDensity),
         highContrast: typeof savedHighContrast === "boolean" ? savedHighContrast : null,
         showInlineTokenUsage: savedInlineTokenUsage === true,
         expandLongMessages: savedExpandLongMessages === true,
@@ -323,6 +354,9 @@ export const createSettingsSlice: StateCreator<
         return;
       case "uiScale":
         set({ uiScale: normalizeUiScale(value) });
+        return;
+      case "density":
+        set({ density: normalizeUiDensity(value) });
         return;
       case "highContrast":
         set({ highContrast: typeof value === "boolean" ? value : null });

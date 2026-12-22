@@ -30,6 +30,7 @@ export function useAppInitialization(deps: {
   const reloadCurrent = useAppStore((s) => s.reloadCurrent);
   const fontScale = useAppStore((s) => s.fontScale);
   const uiScale = useAppStore((s) => s.uiScale);
+  const density = useAppStore((s) => s.density);
   const highContrast = useEffectiveHighContrast();
   // Desktop live refresh off (#820): the backend runs no watcher, so do not
   // listen either. The WebUI keeps its server's watcher.
@@ -95,6 +96,17 @@ export function useAppInitialization(deps: {
   useEffect(() => {
     document.documentElement.classList.toggle("high-contrast", highContrast);
   }, [highContrast]);
+
+  // Interface density (OM-23): the comfortable look is a root class whose
+  // CSS overrides the spacing/radius tokens and the browsing surfaces' row
+  // geometry (see index.css). Seeded from the persisted setting at startup
+  // (loadUpdateSettings runs inside initializeApp) and re-applied live.
+  useEffect(() => {
+    document.documentElement.classList.toggle(
+      "density-comfortable",
+      density === "comfortable"
+    );
+  }, [density]);
 
   // i18n language sync
   useEffect(() => {

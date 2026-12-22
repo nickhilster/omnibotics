@@ -8,10 +8,11 @@
  * group could be off-screen entirely — and the interface scale existed only
  * as transient View-menu zoom steps that reset every launch.
  *
- * Both controls write to the state that already owns them: the theme goes
- * through ThemeProvider (no second theme state), and the scale through the
+ * The controls write to the state that already owns them: the theme goes
+ * through ThemeProvider (no second theme state), the scale through the
  * settings slice's `uiScale`, which `useAppInitialization` applies to the
- * web view zoom at startup and on change.
+ * web view zoom at startup and on change, and the density (OM-23) through
+ * the slice's `density`, applied as the root `density-comfortable` class.
  */
 
 import { useTranslation } from "react-i18next";
@@ -24,7 +25,7 @@ import { Segmented, SegmentedItem } from "@/components/ui/segmented";
 import { ChevronDown, ChevronRight, Palette } from "lucide-react";
 import { useTheme, type Theme } from "@/contexts/theme";
 import { useAppStore } from "@/store/useAppStore";
-import { UI_SCALE_OPTIONS } from "@/store/slices/settingsSlice";
+import { UI_DENSITY_OPTIONS, UI_SCALE_OPTIONS } from "@/store/slices/settingsSlice";
 
 interface AppearanceSectionProps {
   isExpanded: boolean;
@@ -61,7 +62,7 @@ export function AppearanceSection({
               <p className="text-list text-muted-foreground">
                 {t(
                   "settings.appearance.description",
-                  "Theme and interface scale for this app. Both apply immediately and are kept for the next launch."
+                  "Theme, interface scale and density for this app. All apply immediately and are kept for the next launch."
                 )}
               </p>
             </div>
@@ -92,6 +93,8 @@ function AppearanceControls({ readOnly = false }: { readOnly?: boolean }) {
   const { theme, setTheme } = useTheme();
   const uiScale = useAppStore((s) => s.uiScale);
   const setUiScale = useAppStore((s) => s.setUiScale);
+  const density = useAppStore((s) => s.density);
+  const setDensity = useAppStore((s) => s.setDensity);
 
   return (
         <div className="p-4 pt-0 space-y-4 border-t border-border/40">
@@ -154,6 +157,40 @@ function AppearanceControls({ readOnly = false }: { readOnly?: boolean }) {
                   disabled={readOnly}
                 >
                   {option}%
+                </SegmentedItem>
+              ))}
+            </Segmented>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-body font-medium text-foreground">
+                {t("settings.appearance.density", "Density")}
+              </p>
+              <p className="text-list text-muted-foreground">
+                {t(
+                  "settings.appearance.densityDescription",
+                  "Comfortable gives lists, rows and cards more room and rounder corners. Compact is the tighter layout the app ships with."
+                )}
+              </p>
+            </div>
+            <Segmented
+              aria-label={t("settings.appearance.density", "Density")}
+              value={density}
+              onValueChange={(value) => {
+                if (value === "compact" || value === "comfortable") {
+                  void setDensity(value);
+                }
+              }}
+            >
+              {UI_DENSITY_OPTIONS.map((option) => (
+                <SegmentedItem key={option} value={option} disabled={readOnly}>
+                  {t(
+                    option === "comfortable"
+                      ? "settings.appearance.densityComfortable"
+                      : "settings.appearance.densityCompact",
+                    option === "comfortable" ? "Comfortable" : "Compact"
+                  )}
                 </SegmentedItem>
               ))}
             </Segmented>

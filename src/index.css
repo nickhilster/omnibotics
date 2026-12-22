@@ -873,6 +873,46 @@
 }
 
 /* ============================================
+   DENSITY (OM-23)
+   ============================================
+   Compact is the shipped layout: the token values above stand. Comfortable
+   is a root class (Settings → Appearance → Density, applied by
+   useAppInitialization) that overrides the same spacing and radius tokens —
+   row heights, page inset, the radius roles and the rounded-* scale — so
+   every surface drawn from tokens gets roomier and rounder at once. The
+   browsing surfaces that hard-code their geometry in utilities (the project
+   tree's rows, session rows, group headers) get scoped rules below keyed
+   off their data-tree-node hooks. Text sizes are untouched: density is
+   space, not scale (that is OM-4's uiScale). */
+.density-comfortable {
+  --row-tool: calc(2.5rem * var(--app-font-scale));
+  --row-list: calc(2.25rem * var(--app-font-scale));
+  --row-file: calc(3.25rem * var(--app-font-scale));
+  --page-inset: 2rem;
+  --radius-row: 0.625rem;
+  --radius-control: 0.75rem;
+  --radius-overlay: 1rem;
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.875rem;
+}
+
+/* Project and session rows are fixed-height utilities (h-7 / h-6.5); the
+   comfortable row is 2.5rem with the roomier radius role. */
+.density-comfortable [data-tree-node="project"],
+.density-comfortable [data-tree-node="session"] {
+  height: 2.5rem;
+  border-radius: var(--radius-row);
+}
+
+/* Group headers breathe with the rows they head. */
+.density-comfortable [data-tree-node="group"] {
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+}
+
+/* ============================================
    TYPE SCALE (plan T4, decision.html §4)
    ============================================
    Five steps, each × --app-font-scale (Settings → font size):

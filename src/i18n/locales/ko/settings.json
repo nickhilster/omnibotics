@@ -1,5 +1,9 @@
 {
   "settingsManager.writeScope.label": "설정 쓰기 범위",
+  "settings.appearance.density": "밀도",
+  "settings.appearance.densityDescription": "컴포터블은 목록, 행, 카드에 더 넓은 여백과 둥근 모서리를 제공합니다. 컴팩트는 앱의 기본인 촘촘한 레이아웃입니다.",
+  "settings.appearance.densityCompact": "컴팩트",
+  "settings.appearance.densityComfortable": "컴포터블",
   "settingsManager.writeScope.editing": "편집 중: {{scope}}",
   "settingsManager.writeScope.loading": "파일 확인 중…",
   "settingsManager.writeScope.loadError": "설정 파일을 확인하지 못함",

@@ -8,6 +8,8 @@ const { storeState, themeState } = vi.hoisted(() => ({
   storeState: {
     uiScale: 100,
     setUiScale: vi.fn(async () => {}),
+    density: "compact" as "compact" | "comfortable",
+    setDensity: vi.fn(async () => {}),
   },
   themeState: {
     theme: "system" as "light" | "dark" | "system",
@@ -32,6 +34,7 @@ vi.mock("@/contexts/theme", () => ({
 describe("AppearanceSection (OM-7, OM-4)", () => {
   beforeEach(() => {
     storeState.uiScale = 100;
+    storeState.density = "compact";
     themeState.theme = "system";
     vi.clearAllMocks();
   });
@@ -70,5 +73,23 @@ describe("AppearanceSection (OM-7, OM-4)", () => {
     expect(
       screen.getByRole("radio", { name: "120%" }).getAttribute("aria-checked"),
     ).toBe("true");
+  });
+
+  it("offers Compact and Comfortable density, Compact selected by default (OM-23)", () => {
+    render(<AppearanceSection isExpanded onToggle={() => {}} />);
+    expect(
+      screen.getByRole("radio", { name: "Compact" }).getAttribute("aria-checked"),
+    ).toBe("true");
+    expect(screen.getByRole("radio", { name: "Comfortable" })).toBeTruthy();
+  });
+
+  it("persists the density choice and reflects the persisted value", () => {
+    storeState.density = "comfortable";
+    render(<AppearanceSection isExpanded onToggle={() => {}} />);
+    expect(
+      screen.getByRole("radio", { name: "Comfortable" }).getAttribute("aria-checked"),
+    ).toBe("true");
+    fireEvent.click(screen.getByRole("radio", { name: "Compact" }));
+    expect(storeState.setDensity).toHaveBeenCalledWith("compact");
   });
 });

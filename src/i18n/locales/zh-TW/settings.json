@@ -1,5 +1,9 @@
 {
   "settingsManager.writeScope.label": "設定寫入範圍",
+  "settings.appearance.density": "密度",
+  "settings.appearance.densityDescription": "舒適模式讓清單、列和卡片更寬鬆，圓角更圓潤。緊湊模式是應用程式預設的緊湊佈局。",
+  "settings.appearance.densityCompact": "緊湊",
+  "settings.appearance.densityComfortable": "舒適",
   "settingsManager.writeScope.editing": "編輯中：{{scope}}",
   "settingsManager.writeScope.loading": "正在檢查檔案…",
   "settingsManager.writeScope.loadError": "無法檢查設定檔",

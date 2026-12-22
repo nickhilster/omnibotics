@@ -1,5 +1,9 @@
 {
   "settingsManager.writeScope.label": "設定の書き込み範囲",
+  "settings.appearance.density": "密度",
+  "settings.appearance.densityDescription": "コンフォートはリスト、行、カードにゆとりと丸みのある角を持たせます。コンパクトはアプリ標準のタイトなレイアウトです。",
+  "settings.appearance.densityCompact": "コンパクト",
+  "settings.appearance.densityComfortable": "コンフォート",
   "settingsManager.writeScope.editing": "編集中: {{scope}}",
   "settingsManager.writeScope.loading": "ファイルを確認中…",
   "settingsManager.writeScope.loadError": "設定ファイルを確認できません",

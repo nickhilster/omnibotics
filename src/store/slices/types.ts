@@ -161,6 +161,8 @@ export interface AppStoreState {
   fontScale: number;
   /** Whole-interface scale in percent (OM-4); persists, unlike the stepped zoom level. */
   uiScale: number;
+  /** Interface density (OM-23): compact (shipped layout) or comfortable (roomier, rounder). */
+  density: import("./settingsSlice").UiDensity;
   /** The gear-menu choice; null = never chosen, so the OS prefers-contrast decides (useEffectiveHighContrast). */
   highContrast: boolean | null;
   updateSettings: UpdateSettings;
@@ -400,6 +402,7 @@ export interface AppStoreActions {
   setShowSystemMessages: (show: boolean) => void;
   setFontScale: (scale: number) => Promise<void>;
   setUiScale: (scale: number) => Promise<void>;
+  setDensity: (density: import("./settingsSlice").UiDensity) => Promise<void>;
   setHighContrast: (enabled: boolean) => Promise<void>;
   loadUpdateSettings: () => Promise<void>;
   setUpdateSetting: <K extends keyof UpdateSettings>(

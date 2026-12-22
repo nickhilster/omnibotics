@@ -168,6 +168,7 @@ export const STATE_SCOPE: Readonly<Record<string, StateScope>> = {
   showSystemMessages: "app",
   fontScale: "app",
   uiScale: "app",
+  density: "app",
   highContrast: "app",
   sessionSortOrder: "app",
   sessionEntrypointFilter: "app",
