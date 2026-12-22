@@ -29,6 +29,16 @@ vi.mock("@/store/useAppStore", () => ({
   ),
 }));
 
+const { nav } = vi.hoisted(() => ({
+  nav: { switchToSettings: vi.fn(), openSettingsSection: vi.fn() },
+}));
+vi.mock("@/hooks/analytics/useAnalyticsNavigation", () => ({
+  useAnalyticsNavigation: () => ({ switchToSettings: nav.switchToSettings }),
+}));
+vi.mock("../settingsNavigation", () => ({
+  openSettingsSection: (sectionId: string) => nav.openSettingsSection(sectionId),
+}));
+
 const detectedClaude: ProviderInfo = {
   id: "claude",
   display_name: "Claude Code",
@@ -103,5 +113,37 @@ describe("ProvidersSection (OM-2)", () => {
     state.hasDetectedProviders = false;
     render(<ProvidersSection isExpanded onToggle={() => {}} />);
     expect(state.detectProviders).toHaveBeenCalledTimes(1);
+  });
+
+  it("labels the scan action Scan before the first run, Re-scan after (OM-20)", () => {
+    state.providers = [];
+    state.hasDetectedProviders = false;
+    const { unmount } = render(<ProvidersSection isExpanded onToggle={() => {}} />);
+    expect(screen.getByRole("button", { name: /^Scan$/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Re-scan/ })).toBeNull();
+    unmount();
+
+    state.providers = [detectedClaude, sessionlessCodex];
+    state.hasDetectedProviders = true;
+    render(<ProvidersSection isExpanded onToggle={() => {}} />);
+    expect(screen.getByRole("button", { name: /Re-scan/ })).toBeTruthy();
+  });
+
+  it("groups the toggles under a plain choose heading (OM-20)", () => {
+    render(<ProvidersSection isExpanded onToggle={() => {}} />);
+    expect(
+      screen.getByText("Choose which providers to scan and browse")
+    ).toBeTruthy();
+  });
+
+  it("offers a Settings affordance only on the Claude row, deep-linking to its provider page (OM-19)", () => {
+    render(<ProvidersSection isExpanded onToggle={() => {}} />);
+    const configure = screen.getByRole("button", {
+      name: "Open Claude Code settings",
+    });
+    expect(screen.queryByRole("button", { name: "Open Codex CLI settings" })).toBeNull();
+    fireEvent.click(configure);
+    expect(nav.openSettingsSection).toHaveBeenCalledWith("claude-code");
+    expect(nav.switchToSettings).toHaveBeenCalledTimes(1);
   });
 });

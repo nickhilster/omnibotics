@@ -1,6 +1,7 @@
 // src/components/ProjectTree/index.tsx
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
+  Blocks,
   CircleQuestionMark,
   Folder,
   LoaderCircle,
@@ -23,6 +24,7 @@ import { ClearUnavailableSessionsDialog } from "./components/ClearUnavailableSes
 import { useProjectTreeState } from "./hooks/useProjectTreeState";
 import { GroupedProjectList } from "./components/GroupedProjectList";
 import { LibrarySection } from "./components/LibrarySection";
+import { ProvidersDialog } from "./components/ProvidersDialog";
 import { ProjectListMenu, type ProjectSort } from "./components/ProjectListMenu";
 import type { ProjectTreeProps, SessionSelectHandler } from "./types";
 import type { ProviderId, ClaudeProject } from "../../types";
@@ -136,11 +138,24 @@ export const ProjectTree: React.FC<ProjectTreeProps> = ({
   const loadGlobalStats = useAppStore((state) => state.loadGlobalStats);
   const navigate = useAppStore((state) => state.navigate);
   const isServerReadOnly = useAppStore((state) => state.isServerReadOnly);
+  const hasDetectedProviders = useAppStore((state) => state.hasDetectedProviders);
   // The unavailable location whose sessions the clear dialog is open for.
   const [clearLocation, setClearLocation] = useState<{
     location: string;
     projects: ClaudeProject[];
   } | null>(null);
+  // The Providers surface as a dialog over the tree (OM-20): provider
+  // scan/choose stays reachable whatever state the project list is in.
+  const [isProvidersDialogOpen, setIsProvidersDialogOpen] = useState(false);
+  const detectedEnabledProviderCount = useMemo(
+    () =>
+      detectedProviders.filter(
+        (provider) =>
+          provider.is_available &&
+          !(disabledProviderIds ?? []).includes(provider.id as ProviderId)
+      ).length,
+    [detectedProviders, disabledProviderIds]
+  );
 
   const {
     expandedProjects,
@@ -867,12 +882,22 @@ export const ProjectTree: React.FC<ProjectTreeProps> = ({
               onClick={onOpenSettingsManager}
             />
           )}
+          <RailButton
+            icon={Blocks}
+            label={t("settings.providers.title")}
+            onClick={() => setIsProvidersDialogOpen(true)}
+          />
           <div className="w-6 h-px bg-border my-1" />
           <div className="flex flex-col items-center gap-1" title={t("project.projects")}>
             <Folder className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
             {projectCountKnown && <span className="text-caption tabular-nums text-muted-foreground">{filteredProjects.length}</span>}
           </div>
         </div>
+        <ProvidersDialog
+          open={isProvidersDialogOpen}
+          onOpenChange={setIsProvidersDialogOpen}
+          readOnly={isServerReadOnly}
+        />
       </aside>
     );
   }
@@ -931,7 +956,25 @@ export const ProjectTree: React.FC<ProjectTreeProps> = ({
               <h2 id={projectsHeadingId} className="text-caption font-medium text-muted-foreground">
                 {t("project.projects")}
               </h2>
-              {projectCountKnown && <span className="text-caption tabular-nums text-muted-foreground">{filteredProjects.length}</span>}
+              <div className="flex items-center gap-2">
+                {/* Providers (OM-20): always visible, whatever the project
+                    list's state — scan/choose lives here, not only in
+                    Settings or in empty states that vanish once projects
+                    exist. The count is the enabled, detected providers. */}
+                <button
+                  type="button"
+                  onClick={() => setIsProvidersDialogOpen(true)}
+                  title={t("settings.providers.chooseHeading")}
+                  className="flex items-center gap-1.5 text-caption font-medium text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  <Blocks className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{t("settings.providers.title")}</span>
+                  {hasDetectedProviders && (
+                    <span className="tabular-nums">{detectedEnabledProviderCount}</span>
+                  )}
+                </button>
+                {projectCountKnown && <span className="text-caption tabular-nums text-muted-foreground">{filteredProjects.length}</span>}
+              </div>
             </div>
             <div className="flex items-center gap-1 pb-1">
               <div className="relative min-w-0 flex-1">
@@ -1140,6 +1183,12 @@ export const ProjectTree: React.FC<ProjectTreeProps> = ({
           onClose={() => setClearLocation(null)}
         />
       )}
+
+      <ProvidersDialog
+        open={isProvidersDialogOpen}
+        onOpenChange={setIsProvidersDialogOpen}
+        readOnly={isServerReadOnly}
+      />
     </aside>
   );
 };

@@ -189,9 +189,20 @@ export function ProvidersSection({
               <RefreshCw
                 className={cn("h-4 w-4 mr-2", isDiscovering && "animate-spin")}
               />
-              <span>{t("settings.providers.rescan", "Re-scan")}</span>
+              <span>
+                {hasDetectedProviders
+                  ? t("settings.providers.rescan", "Re-scan")
+                  : t("settings.providers.scan", "Scan")}
+              </span>
             </Button>
           </div>
+
+          <h4 className="text-list font-medium text-foreground">
+            {t(
+              "settings.providers.chooseHeading",
+              "Choose which providers to scan and browse"
+            )}
+          </h4>
 
           <div className="space-y-2">
             {rows.map(({ id, info, status }) => {
