@@ -173,6 +173,7 @@ const { useAppStoreMock, appStoreState, analyticsState, computedMock, resetCompu
       getGroupedProjects: vi.fn(() => ({ groups: [], ungrouped: [] })),
       getDirectoryGroupedProjects: vi.fn(() => ({ groups: [] })),
       getTimeGroupedProjects: vi.fn(() => ({ groups: [] })),
+      getProviderGroupedProjects: vi.fn(() => ({ groups: [] })),
       getEffectiveGroupingMode: vi.fn(() => "none"),
       hideProject: vi.fn(),
       unhideProject: vi.fn(),
