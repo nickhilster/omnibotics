@@ -28,7 +28,7 @@ import {
 } from "@/types";
 import type { UseAnalyticsReturn } from "@/types/analytics";
 import type { UseUpdaterReturn } from "@/hooks/useUpdater";
-import type { WorktreeGroup, DirectoryGroup, TimeGroup } from "@/utils/worktreeUtils";
+import type { WorktreeGroup, DirectoryGroup, TimeGroup, ProviderGroup } from "@/utils/worktreeUtils";
 import { usePendingLoadCount } from "@/hooks/usePendingLoad";
 import { selectPlace } from "@/store/slices/navigationSlice";
 import {
@@ -112,6 +112,7 @@ export interface AppLayoutProps {
   worktreeGroups: WorktreeGroup[];
   directoryGroups: DirectoryGroup[];
   timeGroups: TimeGroup[];
+  providerGroups: ProviderGroup[];
   ungroupedProjects: ClaudeProject[];
 
   // Callbacks
@@ -175,6 +176,7 @@ export const AppLayout: React.FC<AppLayoutProps> = (props) => {
     worktreeGroups,
     directoryGroups,
     timeGroups,
+    providerGroups,
     ungroupedProjects,
     handleProjectSelect,
     loadMoreSessions,
@@ -314,6 +316,7 @@ export const AppLayout: React.FC<AppLayoutProps> = (props) => {
     worktreeGroups,
     directoryGroups,
     timeGroups,
+    providerGroups,
     ungroupedProjects,
     onGroupingModeChange: handleGroupingModeChange,
     onHideProject: hideProject,

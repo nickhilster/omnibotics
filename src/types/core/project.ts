@@ -50,7 +50,7 @@ export interface ProjectMetadata {
 }
 
 /** Grouping mode for project tree display */
-export type GroupingMode = "none" | "worktree" | "directory" | "time";
+export type GroupingMode = "none" | "worktree" | "directory" | "time" | "provider";
 
 // ============================================================================
 // User Settings
