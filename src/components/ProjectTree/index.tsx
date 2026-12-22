@@ -25,6 +25,13 @@ import { useProjectTreeState } from "./hooks/useProjectTreeState";
 import { GroupedProjectList } from "./components/GroupedProjectList";
 import { LibrarySection } from "./components/LibrarySection";
 import { ProvidersDialog } from "./components/ProvidersDialog";
+import { ProviderLegend } from "./components/ProviderLegend";
+import { buildProviderLegend } from "./components/providerLegend";
+import {
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
+} from "@/components/ui/hover-card";
 import { ProjectListMenu, type ProjectSort } from "./components/ProjectListMenu";
 import type { ProjectTreeProps, SessionSelectHandler } from "./types";
 import type { ProviderId, ClaudeProject } from "../../types";
@@ -552,6 +559,14 @@ export const ProjectTree: React.FC<ProjectTreeProps> = ({
     [isAllProvidersSelected, providerCounts, selectableProviderIds, selectedProviderFilters, t]
   );
 
+  // The hover legend for the Providers entry (OM-24): the providers the
+  // tree can currently show (provider filter applied, disabled providers
+  // excluded), with their project/session counts.
+  const providerLegendEntries = useMemo(
+    () => buildProviderLegend(providerFilteredProjects, disabledProviderIds ?? []),
+    [providerFilteredProjects, disabledProviderIds]
+  );
+
   const sortedProjects = useMemo(() => sortProjects(filteredProjects, projectSort), [filteredProjects, projectSort]);
   const sortedUngroupedProjects = useMemo(
     () => sortProjects(filteredUngroupedProjects, projectSort),
@@ -1006,19 +1021,29 @@ export const ProjectTree: React.FC<ProjectTreeProps> = ({
                 {/* Providers (OM-20): always visible, whatever the project
                     list's state — scan/choose lives here, not only in
                     Settings or in empty states that vanish once projects
-                    exist. The count is the enabled, detected providers. */}
-                <button
-                  type="button"
-                  onClick={() => setIsProvidersDialogOpen(true)}
-                  title={t("settings.providers.chooseHeading")}
-                  className="flex items-center gap-1.5 text-caption font-medium text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  <Blocks className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>{t("settings.providers.title")}</span>
-                  {hasDetectedProviders && (
-                    <span className="tabular-nums">{detectedEnabledProviderCount}</span>
-                  )}
-                </button>
+                    exist. The count is the enabled, detected providers.
+                    Hovering shows the provider legend (OM-24): what each
+                    mark in the tree means, with live counts. Clicking still
+                    opens the Providers dialog. */}
+                <HoverCard openDelay={250} closeDelay={100}>
+                  <HoverCardTrigger asChild>
+                    <button
+                      type="button"
+                      onClick={() => setIsProvidersDialogOpen(true)}
+                      title={t("settings.providers.chooseHeading")}
+                      className="flex items-center gap-1.5 text-caption font-medium text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      <Blocks className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{t("settings.providers.title")}</span>
+                      {hasDetectedProviders && (
+                        <span className="tabular-nums">{detectedEnabledProviderCount}</span>
+                      )}
+                    </button>
+                  </HoverCardTrigger>
+                  <HoverCardContent side="right" align="start" className="w-72 p-3">
+                    <ProviderLegend entries={providerLegendEntries} />
+                  </HoverCardContent>
+                </HoverCard>
                 {projectCountKnown && <span className="text-caption tabular-nums text-muted-foreground">{filteredProjects.length}</span>}
               </div>
             </div>
