@@ -29,6 +29,16 @@ const fixture = (): AllSettingsResponse => ({
 });
 const line = () => screen.getByTestId("settings-scope-line");
 
+/**
+ * The editor and its scope line live on the Claude Code provider page since
+ * the settings IA inversion (OM-19); the manager opens on the app area. The
+ * translation mock returns keys, so the area radio is named by its key. The
+ * area switch renders above the loading gate, so this works mid-load too.
+ */
+const openClaudeArea = () => {
+  fireEvent.click(screen.getByRole("radio", { name: "settings.area.claude" }));
+};
+
 beforeEach(() => {
   apiMock.mockReset();
   apiMock.mockImplementation((command: string) => Promise.resolve(command === "get_all_settings" ? fixture() : {}));
@@ -39,10 +49,12 @@ describe("settings write-scope line through the actual editor", () => {
     let finishSave!: () => void;
     apiMock.mockImplementation((command: string) => command === "save_settings" ? new Promise<void>(resolve => { finishSave = resolve; }) : Promise.resolve(command === "get_all_settings" ? fixture() : {}));
     const view = render(<StrictMode><UnifiedSettingsManager projectPath="/old" /></StrictMode>);
+    openClaudeArea();
     fireEvent.click(await screen.findByRole("button", { name: "settingsManager.mode.json" }));
     fireEvent.change(screen.getByRole("textbox", { name: "settingsManager.mode.json" }), { target: { value: '{"model":"opus"}' } });
     fireEvent.click(screen.getByRole("button", { name: "settingsManager.unified.footer.save" }));
     view.rerender(<StrictMode><UnifiedSettingsManager projectPath="/new" /></StrictMode>);
+    openClaudeArea();
     fireEvent.click(await screen.findByRole("button", { name: "settingsManager.mode.json" }));
     const editor = screen.getByRole("textbox", { name: "settingsManager.mode.json" });
     fireEvent.change(editor, { target: { value: '{"model":"haiku"}' } });
@@ -64,11 +76,13 @@ describe("settings write-scope line through the actual editor", () => {
       return Promise.resolve({});
     });
     const view = render(<UnifiedSettingsManager projectPath="/old" />);
+    openClaudeArea();
     fireEvent.click(await screen.findByRole("button", { name: "settingsManager.mode.json" }));
     fireEvent.change(screen.getByRole("textbox", { name: "settingsManager.mode.json" }), { target: { value: '{"model":"opus"}' } });
     fireEvent.click(screen.getByRole("button", { name: "settingsManager.unified.footer.save" }));
     expect(apiMock).toHaveBeenCalledWith("save_settings", expect.anything());
     view.rerender(<UnifiedSettingsManager projectPath="/new" />);
+    openClaudeArea();
     await act(async () => finishSave());
     const newer = fixture();
     newer.metadata!.serverHome = "/new-home";
@@ -84,11 +98,13 @@ describe("settings write-scope line through the actual editor", () => {
       return Promise.resolve(command === "get_all_settings" ? settings : {});
     });
     const view = render(<UnifiedSettingsManager projectPath="/old" />);
+    openClaudeArea();
     fireEvent.click(await screen.findByRole("button", { name: "settingsManager.mode.json" }));
     const editor = screen.getByRole("textbox", { name: "settingsManager.mode.json" });
     fireEvent.blur(editor);
     expect(line()).toHaveTextContent("settingsManager.writeScope.clean");
     view.rerender(<UnifiedSettingsManager projectPath="/new" />);
+    openClaudeArea();
     await screen.findByRole("button", { name: "settingsManager.mode.json" });
     expect(line()).toHaveTextContent("settingsManager.writeScope.clean");
     expect(screen.getByRole("button", { name: "settingsManager.unified.footer.save" })).toBeDisabled();
@@ -96,6 +112,7 @@ describe("settings write-scope line through the actual editor", () => {
 
   it("does not carry another scope's JSON text into the new save target", async () => {
     render(<UnifiedSettingsManager projectPath="/work/team" />);
+    openClaudeArea();
     fireEvent.click(await screen.findByRole("button", { name: "settingsManager.mode.json" }));
     fireEvent.click(screen.getByRole("button", { name: "project" }));
     expect(line()).toHaveTextContent("settingsManager.writeScope.clean");
@@ -104,6 +121,7 @@ describe("settings write-scope line through the actual editor", () => {
   });
   it.each(["user", "project", "local", "managed"] as const)("shows the exact %s resolver file and scope, not a browser-derived path", async scope => {
     render(<UnifiedSettingsManager projectPath="/work/team" />);
+    openClaudeArea();
     await screen.findByRole("button", { name: scope });
     fireEvent.click(screen.getByRole("button", { name: scope }));
     expect(line()).toHaveTextContent(`settingsManager.scope.${scope}`);
@@ -115,6 +133,7 @@ describe("settings write-scope line through the actual editor", () => {
 
   it("shares the footer's dirty predicate including unapplied and invalid JSON text, undo and reset", async () => {
     render(<UnifiedSettingsManager />);
+    openClaudeArea();
     const jsonButton = await screen.findByRole("button", { name: "settingsManager.mode.json" });
     fireEvent.click(jsonButton);
     const editor = screen.getByRole("textbox", { name: "settingsManager.mode.json" });
@@ -135,7 +154,9 @@ describe("settings write-scope line through the actual editor", () => {
     const requests = new Map<string, (value: AllSettingsResponse) => void>();
     apiMock.mockImplementation((command: string, args: { projectPath?: string }) => command === "get_all_settings" ? new Promise(resolve => { requests.set(args.projectPath!, resolve); }) : Promise.resolve({}));
     const view = render(<UnifiedSettingsManager projectPath="/old" />);
+    openClaudeArea();
     view.rerender(<UnifiedSettingsManager projectPath="/new" />);
+    openClaudeArea();
     const newer = fixture();
     newer.metadata!.serverHome = "/new/home";
     newer.metadata!.scopes.user.path = "/new/home/.claude/settings.json";
@@ -149,6 +170,7 @@ describe("settings write-scope line through the actual editor", () => {
     let reject!: (error: Error) => void;
     apiMock.mockImplementation((command: string) => command === "get_all_settings" ? new Promise((_, r) => { reject = r; }) : Promise.resolve({}));
     render(<UnifiedSettingsManager />);
+    openClaudeArea();
     expect(line()).toHaveTextContent("settingsManager.writeScope.loading");
     expect(line().querySelector("[data-path]")).toBeNull();
     await act(async () => reject(new Error("offline")));

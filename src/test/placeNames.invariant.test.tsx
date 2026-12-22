@@ -64,16 +64,19 @@ afterEach(() => {
 });
 
 /**
- * The Settings Manager's one name (owner decision, 2026-10-17): the same on
- * every surface, the phone tab included. Phone fit is the tab bar's layout
- * problem, never a reason for a shorter name.
+ * The Settings place's one name (fork decision OM-19, 2026-12-22,
+ * superseding the upstream owner decision of 2026-10-17 that named the
+ * place "Claude Code Settings"): the settings view is the app's own
+ * Settings home, the same on every surface, the phone tab included. Claude
+ * Code's provider page inside it keeps Claude's name
+ * (`common.place.claudeCodeSettings`), now scoped to that page only.
  */
-const CLAUDE_CODE_SETTINGS = {
-  en: "Claude Code Settings",
-  ko: "Claude Code 설정",
-  ja: "Claude Code 設定",
-  "zh-CN": "Claude Code 设置",
-  "zh-TW": "Claude Code 設定",
+const SETTINGS_PLACE_NAME = {
+  en: "Settings",
+  ko: "설정",
+  ja: "設定",
+  "zh-CN": "设置",
+  "zh-TW": "設定",
 } as const satisfies Record<(typeof LOCALES)[number], string>;
 
 /**
@@ -105,10 +108,12 @@ describe("place names", () => {
     expect(Object.keys(UNNAMED_VIEWS)).toEqual(["empty"]);
   });
 
-  it.each(LOCALES)("%s: the Settings Manager is called Claude Code Settings", (locale) => {
+  it.each(LOCALES)("%s: the Settings place is called Settings", (locale) => {
     const strings = localeStrings(locale);
-    expect(strings[placeNameKey("settingsManager")]).toBe(CLAUDE_CODE_SETTINGS[locale]);
-    expect(strings["common.command.openSettingsManager"]).toContain(CLAUDE_CODE_SETTINGS[locale]);
+    expect(strings[placeNameKey("settingsManager")]).toBe(SETTINGS_PLACE_NAME[locale]);
+    expect(strings["common.command.openSettingsManager"]).toContain(SETTINGS_PLACE_NAME[locale]);
+    // Claude's name survives only on its own provider page inside Settings.
+    expect(strings["common.place.claudeCodeSettings"]).toContain("Claude Code");
   });
 
   it.each(LOCALES)("%s: the board is called by its full name, in messages too", (locale) => {
@@ -161,7 +166,7 @@ describe("place names", () => {
       const button = screen.getByRole("button", { name: i18n.t(placeNameKey(view)) });
       expect(button.textContent, view).toBe(i18n.t(placeNameKey(view)));
     }
-    expect(screen.getByRole("button", { name: CLAUDE_CODE_SETTINGS[locale] })).toBeTruthy();
+    expect(screen.getByRole("button", { name: SETTINGS_PLACE_NAME[locale] })).toBeTruthy();
     await i18n.changeLanguage("en");
   });
 

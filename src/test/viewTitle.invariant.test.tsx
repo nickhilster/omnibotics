@@ -357,7 +357,7 @@ const VIEWS: ViewCase[] = [
   },
   {
     label: "settings",
-    titleKey: "common.place.claudeCodeSettings",
+    titleKey: "common.place.settings",
     arrange: () => Object.assign(computedMock, { isSettingsView: true }),
   },
   {

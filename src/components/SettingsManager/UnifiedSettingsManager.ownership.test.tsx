@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { Suspense, startTransition, useContext } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { UnifiedSettingsManager, SettingsManagerContext } from "./UnifiedSettingsManager";
@@ -56,14 +56,25 @@ function open() {
   return render(<Suspense fallback={<div>speculative fallback</div>}><UnifiedSettingsManager projectPath="/committed" /></Suspense>);
 }
 
+/**
+ * The scope line lives on the Claude Code provider page since the settings
+ * IA inversion (OM-19); the manager opens on the app settings area. The
+ * translation mock returns keys, so the area radio is named by its key.
+ */
+function openClaudeArea() {
+  fireEvent.click(screen.getByRole("radio", { name: "settings.area.claude" }));
+}
+
 it("accepts a request for the committed project normally (positive control)", async () => {
   open();
   await act(async () => finishLoad(fixture()));
+  openClaudeArea();
   expect(screen.getByTestId("settings-scope-line").querySelector("[data-path]")).toHaveAttribute("data-path", "/committed-home/.claude/settings.json");
 });
 
 it("an uncommitted suspended selection cannot invalidate the committed project's request", async () => {
   const view = open();
+  openClaudeArea();
   gate.suspendPath = "/speculative";
   act(() => {
     startTransition(() => gate.setProjectPath!("/speculative"));
@@ -71,6 +82,7 @@ it("an uncommitted suspended selection cannot invalidate the committed project's
   expect(gate.suspended, "the speculative render actually ran and suspended").toBe(true);
   expect(screen.queryByText("speculative fallback")).toBeNull();
   await act(async () => finishLoad(fixture()));
+  openClaudeArea();
   expect(screen.getByTestId("settings-scope-line")).toHaveTextContent("settingsManager.writeScope.present");
   expect(screen.getByTestId("settings-scope-line").querySelector("[data-path]")).toHaveAttribute("data-path", "/committed-home/.claude/settings.json");
   view.unmount();

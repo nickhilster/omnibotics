@@ -36,7 +36,8 @@ import { CustomDirectoriesSection } from "./sections/CustomDirectoriesSection";
 import { ClaudeAiExportsSection } from "./sections/ClaudeAiExportsSection";
 import { WslSection } from "./sections/WslSection";
 import { SessionResumeSection } from "./sections/SessionResumeSection";
-import { placeNameKey } from "@/navigation/placeNames";
+import { Segmented, SegmentedItem } from "@/components/ui/segmented";
+import { CLAUDE_PROVIDER_SETTINGS_KEY, placeNameKey } from "@/navigation/placeNames";
 import {
   OPEN_SETTINGS_SECTION_EVENT,
   consumeRequestedSettingsSection,
@@ -44,6 +45,14 @@ import {
 import { scrollBehavior } from "@/utils/motion";
 
 export type ActivePanel = "editor" | "diagnostics";
+
+/**
+ * The two areas of the Settings place (OM-19): the app's own settings, and
+ * one provider's settings page. Claude Code is the only provider with a
+ * settings editor today, so it is the only provider area; its page carries
+ * Claude's name, scoped to that page, instead of naming the whole place.
+ */
+export type SettingsArea = "app" | "claude";
 
 // ============================================================================
 // Types
@@ -129,6 +138,7 @@ export const UnifiedSettingsManager: React.FC<UnifiedSettingsManagerProps> = ({
 
   // Panel state
   const [activePanel, setActivePanel] = React.useState<ActivePanel>("editor");
+  const [settingsArea, setSettingsArea] = React.useState<SettingsArea>("app");
   const [isAppearanceExpanded, setIsAppearanceExpanded] = React.useState(false);
   const [isProvidersExpanded, setIsProvidersExpanded] = React.useState(false);
   const [isCustomDirsExpanded, setIsCustomDirsExpanded] = React.useState(false);
@@ -236,7 +246,16 @@ export const UnifiedSettingsManager: React.FC<UnifiedSettingsManagerProps> = ({
   // Listen for open-settings-section events to expand and scroll to target card
   React.useEffect(() => {
     const handleTarget = (sectionId: string) => {
+      if (sectionId === "claude-code") {
+        setSettingsArea("claude");
+        setTimeout(() => {
+          document
+            .getElementById("provider-settings-claude")
+            ?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
+        }, 100);
+      }
       if (sectionId === "appearance") {
+        setSettingsArea("app");
         setIsAppearanceExpanded(true);
         setTimeout(() => {
           document
@@ -245,6 +264,7 @@ export const UnifiedSettingsManager: React.FC<UnifiedSettingsManagerProps> = ({
         }, 100);
       }
       if (sectionId === "providers") {
+        setSettingsArea("app");
         setIsProvidersExpanded(true);
         setTimeout(() => {
           document
@@ -253,6 +273,7 @@ export const UnifiedSettingsManager: React.FC<UnifiedSettingsManagerProps> = ({
         }, 100);
       }
       if (sectionId === "session-resume") {
+        setSettingsArea("app");
         setIsSessionResumeExpanded(true);
         setTimeout(() => {
           document
@@ -361,33 +382,53 @@ export const UnifiedSettingsManager: React.FC<UnifiedSettingsManagerProps> = ({
           <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
         </button>
 
-        {/* Toolbar — the page title is rendered by the layout header above. */}
-        <div className="flex flex-wrap items-center justify-end gap-2 mb-4 shrink-0">
-          <div className="flex items-center gap-2">
-            <Button
-              variant={activePanel === "diagnostics" ? "secondary" : "ghost"}
-              size="sm"
-              onClick={() => setActivePanel(activePanel === "diagnostics" ? "editor" : "diagnostics")}
-              className={activePanel === "diagnostics" ? "shadow-sm ring-1 ring-ring/20" : ""}
-            >
-              <FolderTree className="h-4 w-4 mr-2" />
-              <span className="hidden sm:inline">{t("settingsManager.diagnostics.button")}</span>
-            </Button>
-            <Button variant="ghost" size="sm" onClick={loadSettings}>
-              <RefreshCw className="h-4 w-4 mr-2" />
-              <span className="hidden sm:inline">{t("common.refresh")}</span>
-            </Button>
-          </div>
+        {/* Area switch (OM-19) — the page title is rendered by the layout
+            header above. "App settings" is the place's home; the Claude Code
+            page holds that provider's editor, its scope line and toolbar. */}
+        <div className="flex flex-wrap items-center gap-2 mb-4 shrink-0">
+          <Segmented
+            value={settingsArea}
+            onValueChange={(value) => setSettingsArea(value as SettingsArea)}
+            aria-label={t("settings.area.label")}
+          >
+            <SegmentedItem value="app">{t("settings.area.app")}</SegmentedItem>
+            <SegmentedItem value="claude">{t("settings.area.claude")}</SegmentedItem>
+          </Segmented>
         </div>
 
-        <SettingsScopeLine
-          allSettings={allSettings}
-          scope={activeScope}
-          dirty={hasUnsavedChanges || (activePanel === "editor" && editorDirty)}
-          readOnly={isReadOnly}
-          loading={settingsLoading}
-          error={!!error}
-        />
+        {/* The Claude page's toolbar and write-scope line stay mounted while
+            its settings load, as they did when the editor was the whole
+            page: the line is the user's only view of an in-flight load. */}
+        {settingsArea === "claude" && (
+          <>
+            <div className="flex flex-wrap items-center justify-end gap-2 mb-4 shrink-0">
+              <div className="flex items-center gap-2">
+                <Button
+                  variant={activePanel === "diagnostics" ? "secondary" : "ghost"}
+                  size="sm"
+                  onClick={() => setActivePanel(activePanel === "diagnostics" ? "editor" : "diagnostics")}
+                  className={activePanel === "diagnostics" ? "shadow-sm ring-1 ring-ring/20" : ""}
+                >
+                  <FolderTree className="h-4 w-4 mr-2" />
+                  <span className="hidden sm:inline">{t("settingsManager.diagnostics.button")}</span>
+                </Button>
+                <Button variant="ghost" size="sm" onClick={loadSettings}>
+                  <RefreshCw className="h-4 w-4 mr-2" />
+                  <span className="hidden sm:inline">{t("common.refresh")}</span>
+                </Button>
+              </div>
+            </div>
+
+            <SettingsScopeLine
+              allSettings={allSettings}
+              scope={activeScope}
+              dirty={hasUnsavedChanges || (activePanel === "editor" && editorDirty)}
+              readOnly={isReadOnly}
+              loading={settingsLoading}
+              error={!!error}
+            />
+          </>
+        )}
 
         {/* Content */}
         {settingsLoading ? (
@@ -402,7 +443,7 @@ export const UnifiedSettingsManager: React.FC<UnifiedSettingsManagerProps> = ({
             isLoading={false}
             error={error}
           />
-        ) : (
+        ) : settingsArea === "app" ? (
           <div className="flex flex-col gap-4 flex-none @2xl:flex-1 @2xl:min-h-0">
             {/* Appearance — app-level: theme + UI scale (OM-7, OM-4) */}
             <Card className="shrink-0" id="appearance-settings">
@@ -422,7 +463,30 @@ export const UnifiedSettingsManager: React.FC<UnifiedSettingsManagerProps> = ({
               />
             </Card>
 
-            {/* Custom Directories — app-level setting, independent of Claude Code scope */}
+            {/* Session Resume Arguments — app-level, per provider (not Claude-only) */}
+            <Card className="shrink-0" id="session-resume-settings">
+              <SessionResumeSection
+                isExpanded={isSessionResumeExpanded}
+                onToggle={(open) => setIsSessionResumeExpanded(open)}
+                readOnly={serverReadOnly}
+              />
+            </Card>
+          </div>
+        ) : (
+          <div
+            className="flex flex-col gap-4 flex-none @2xl:flex-1 @2xl:min-h-0"
+            id="provider-settings-claude"
+          >
+            {/* The Claude Code provider page (OM-19): everything below is
+                Claude's — its settings files, folders, exports and sources. */}
+            <div className="shrink-0">
+              <h2 className="text-title font-semibold">{t(CLAUDE_PROVIDER_SETTINGS_KEY)}</h2>
+              <p className="text-list text-muted-foreground mt-1">
+                {t("settings.claudePage.description")}
+              </p>
+            </div>
+
+            {/* Custom Claude Directories — Claude-only scan sources */}
             <Card className="shrink-0">
               <CustomDirectoriesSection
                 isExpanded={isCustomDirsExpanded}
@@ -431,7 +495,7 @@ export const UnifiedSettingsManager: React.FC<UnifiedSettingsManagerProps> = ({
               />
             </Card>
 
-            {/* claude.ai account exports — app-level, read in place (#674) */}
+            {/* claude.ai account exports — Claude-only, read in place (#674) */}
             <Card className="shrink-0">
               <ClaudeAiExportsSection
                 isExpanded={isClaudeAiExportsExpanded}
@@ -440,16 +504,7 @@ export const UnifiedSettingsManager: React.FC<UnifiedSettingsManagerProps> = ({
               />
             </Card>
 
-            {/* Session Resume Arguments — app-level setting, independent of Claude Code scope */}
-            <Card className="shrink-0" id="session-resume-settings">
-              <SessionResumeSection
-                isExpanded={isSessionResumeExpanded}
-                onToggle={(open) => setIsSessionResumeExpanded(open)}
-                readOnly={serverReadOnly}
-              />
-            </Card>
-
-            {/* WSL Settings — Windows Tauri only, hidden on other platforms */}
+            {/* WSL Settings — Claude's WSL scan sources, Windows Tauri only */}
             <Card className="shrink-0">
               <WslSection
                 isExpanded={isWslExpanded}
@@ -458,7 +513,7 @@ export const UnifiedSettingsManager: React.FC<UnifiedSettingsManagerProps> = ({
               />
             </Card>
 
-            {/* Claude Code Settings */}
+            {/* Claude Code settings editor */}
             {/* Sidebar and editor stack until the *container* is wide enough
                 (≈672px), not the viewport — the pane sits beside the explorer
                 and sessions column, so viewport breakpoints lied here. */}

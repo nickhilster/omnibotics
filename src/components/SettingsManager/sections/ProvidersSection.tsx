@@ -20,9 +20,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { ProviderMark } from "@/components/ui/providerMark";
-import { ChevronDown, ChevronRight, Blocks, RefreshCw } from "lucide-react";
+import { ChevronDown, ChevronRight, Blocks, RefreshCw, Settings2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/useAppStore";
+import { useAnalyticsNavigation } from "@/hooks/analytics/useAnalyticsNavigation";
+import { openSettingsSection } from "../settingsNavigation";
 import {
   PROVIDER_IDS,
   getProviderLabel,
@@ -38,6 +40,13 @@ interface ProvidersSectionProps {
 
 type ProviderStatus = "detected" | "no-sessions" | "not-detected";
 
+/**
+ * Providers with their own settings page inside Settings (OM-19). Claude
+ * Code is the only one today — its settings.json editor and Claude-only
+ * sections live on its provider page, reached from this row.
+ */
+const PROVIDERS_WITH_SETTINGS_PAGE: ReadonlySet<ProviderId> = new Set(["claude"]);
+
 const STATUS_CLASSES: Record<ProviderStatus, string> = {
   detected: "text-emerald-700 dark:text-emerald-300",
   "no-sessions": "text-amber-700 dark:text-amber-300",
@@ -50,6 +59,7 @@ export function ProvidersSection({
   readOnly = false,
 }: ProvidersSectionProps) {
   const { t } = useTranslation();
+  const { switchToSettings } = useAnalyticsNavigation();
   const {
     providers,
     hasDetectedProviders,
@@ -226,6 +236,23 @@ export function ProvidersSection({
                       </p>
                     )}
                   </div>
+                  {PROVIDERS_WITH_SETTINGS_PAGE.has(id) && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        openSettingsSection("claude-code");
+                        switchToSettings();
+                      }}
+                      aria-label={t("settings.providers.configureLabel", {
+                        defaultValue: "Open {{name}} settings",
+                        name: label,
+                      })}
+                    >
+                      <Settings2 className="h-4 w-4 mr-1.5" />
+                      <span>{t("settings.providers.configure", "Settings")}</span>
+                    </Button>
+                  )}
                   <Switch
                     checked={isEnabled}
                     onCheckedChange={(checked) =>
