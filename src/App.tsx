@@ -103,6 +103,7 @@ function App() {
     getGroupedProjects,
     getDirectoryGroupedProjects,
     getTimeGroupedProjects,
+    getProviderGroupedProjects,
     getEffectiveGroupingMode,
     hideProject,
     unhideProject,
@@ -408,6 +409,7 @@ function App() {
     getGroupedProjects();
   const { groups: directoryGroups } = getDirectoryGroupedProjects();
   const { groups: timeGroups } = getTimeGroupedProjects();
+  const { groups: providerGroups } = getProviderGroupedProjects();
 
   const handleGroupingModeChange = useCallback(
     (newMode: GroupingMode) => {
@@ -567,6 +569,7 @@ function App() {
       worktreeGroups={worktreeGroups}
       directoryGroups={directoryGroups}
       timeGroups={timeGroups}
+      providerGroups={providerGroups}
       ungroupedProjects={ungroupedProjects}
       handleProjectSelect={handleProjectSelect}
       loadMoreSessions={loadMoreSessions}

@@ -25,9 +25,11 @@ import {
 import {
   detectWorktreeGroupsHybrid,
   groupProjectsByDirectory,
+  groupProjectsByProvider,
   groupProjectsByTime,
   type WorktreeGroupingResult,
   type DirectoryGroupingResult,
+  type ProviderGroupingResult,
   type TimeGroupingResult,
 } from "../../utils/worktreeUtils";
 import type { GroupingMode } from "../../types/metadata.types";
@@ -99,6 +101,7 @@ export interface ProjectSliceActions {
   getGroupedProjects: () => WorktreeGroupingResult;
   getDirectoryGroupedProjects: () => DirectoryGroupingResult;
   getTimeGroupedProjects: () => TimeGroupingResult;
+  getProviderGroupedProjects: () => ProviderGroupingResult;
   getEffectiveGroupingMode: () => GroupingMode;
 }
 
@@ -1138,6 +1141,15 @@ export const createProjectSlice: StateCreator<
     const visibleProjects = projects.filter((p) => !isProjectHidden(p.actual_path));
 
     return groupProjectsByTime(visibleProjects);
+  },
+
+  getProviderGroupedProjects: () => {
+    const { projects, isProjectHidden } = get();
+
+    // Filter out hidden projects first (use actual_path for pattern matching)
+    const visibleProjects = projects.filter((p) => !isProjectHidden(p.actual_path));
+
+    return groupProjectsByProvider(visibleProjects);
   },
 
   getEffectiveGroupingMode: (): GroupingMode => {

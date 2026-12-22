@@ -1,7 +1,7 @@
 // src/components/ProjectTree/types.ts
 import type { ClaudeProject, ClaudeSession } from "../../types";
 import type { GroupingMode } from "../../types/metadata.types";
-import type { WorktreeGroup, DirectoryGroup, TimeGroup } from "../../utils/worktreeUtils";
+import type { WorktreeGroup, DirectoryGroup, TimeGroup, ProviderGroup } from "../../utils/worktreeUtils";
 import type { Boundary } from "../../utils/contextMenu";
 
 export interface ContextMenuState {
@@ -51,6 +51,7 @@ export interface ProjectTreeProps {
   worktreeGroups?: WorktreeGroup[];
   directoryGroups?: DirectoryGroup[];
   timeGroups?: TimeGroup[];
+  providerGroups?: ProviderGroup[];
   ungroupedProjects?: ClaudeProject[];
   onGroupingModeChange?: (mode: GroupingMode) => void;
   // Project visibility props
@@ -71,7 +72,7 @@ export interface ProjectTreeProps {
   onOpenHelp?: () => void;
 }
 
-export type GroupingStrategy = "none" | "directory" | "worktree" | "time";
+export type GroupingStrategy = "none" | "directory" | "worktree" | "time" | "provider";
 
 export interface ProjectItemProps {
   project: ClaudeProject;
@@ -131,5 +132,5 @@ export interface GroupHeaderProps {
   isExpanded: boolean;
   ariaLevel?: number;
   onToggle: () => void;
-  variant: "directory" | "worktree" | "time" | "unavailable" | "temporary";
+  variant: "directory" | "worktree" | "time" | "provider" | "unavailable" | "temporary";
 }

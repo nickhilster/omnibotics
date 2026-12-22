@@ -2,7 +2,7 @@ import React from "react";
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import type { ClaudeProject } from "../../../../types";
-import type { DirectoryGroup, WorktreeGroup, TimeGroup } from "../../../../utils/worktreeUtils";
+import type { DirectoryGroup, WorktreeGroup, TimeGroup, ProviderGroup } from "../../../../utils/worktreeUtils";
 import { GroupedProjectList } from "../GroupedProjectList";
 
 vi.mock("react-i18next", async (importOriginal) => ({
@@ -59,12 +59,13 @@ function createProject(path: string, name: string): ClaudeProject {
 
 describe("GroupedProjectList", () => {
   function renderList(options: {
-    groupingMode: "none" | "directory" | "worktree" | "time";
+    groupingMode: "none" | "directory" | "worktree" | "time" | "provider";
     project: ClaudeProject;
     handleProjectClick: ReturnType<typeof vi.fn>;
     projects?: ClaudeProject[];
     directoryGroups?: DirectoryGroup[];
     timeGroups?: TimeGroup[];
+    providerGroups?: ProviderGroup[];
     worktreeGroups?: WorktreeGroup[];
     expandedProjects?: Set<string>;
     selectedProject?: ClaudeProject;
@@ -77,6 +78,7 @@ describe("GroupedProjectList", () => {
         projects={options.projects ?? [options.project]}
         directoryGroups={options.directoryGroups ?? []}
         timeGroups={options.timeGroups ?? []}
+        providerGroups={options.providerGroups ?? []}
         worktreeGroups={options.worktreeGroups ?? []}
         sessions={[]}
         selectedProject={selectedProject}
@@ -271,6 +273,56 @@ describe("GroupedProjectList", () => {
     });
 
     expectChevronExpandsAndRowOpens(project, handleProjectClick, setExpandedProjects);
+  });
+
+  it("renders a provider group that expands to reveal its projects in provider mode (OM-25)", () => {
+    const project: ClaudeProject = {
+      ...createProject("/work/codex-project", "codex-project"),
+      provider: "codex",
+    };
+    const handleProjectClick = vi.fn();
+    const providerGroup: ProviderGroup = { provider: "codex", projects: [project] };
+
+    // Collapsed group: header present (provider display name), projects hidden.
+    const { unmount } = render(
+      <GroupedProjectList
+        groupingMode="provider"
+        projects={[]}
+        directoryGroups={[]}
+        timeGroups={[]}
+        providerGroups={[providerGroup]}
+        worktreeGroups={[]}
+        sessions={[]}
+        selectedProject={null}
+        selectedSession={null}
+        isLoading={false}
+        expandedProjects={new Set<string>()}
+        setExpandedProjects={vi.fn()}
+        isProjectExpanded={() => false}
+        handleProjectClick={handleProjectClick}
+        handleContextMenu={vi.fn()}
+        onSessionSelect={vi.fn()}
+        formatTimeAgo={(date) => date}
+      />
+    );
+
+    expect(document.querySelector('[data-tree-key="provider:codex"]')).not.toBeNull();
+    expect(screen.getByText("Codex CLI")).toBeTruthy();
+    expect(screen.queryByTestId(`project-item-${project.path}`)).toBeNull();
+
+    unmount();
+
+    // Expanded group: the project row renders under its provider heading.
+    renderList({
+      groupingMode: "provider",
+      project,
+      handleProjectClick,
+      projects: [],
+      providerGroups: [providerGroup],
+      expandedProjects: new Set<string>(["provider:codex"]),
+    });
+
+    expect(screen.getByTestId(`project-item-${project.path}`)).toBeTruthy();
   });
 
   it("keeps unavailable projects in a collapsed, expandable group", () => {

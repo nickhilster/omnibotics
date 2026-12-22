@@ -15,6 +15,8 @@
   "project.explorer": "檔案總管",
   "project.globalStatsDescription": "所有專案概覽",
   "project.groupingDirectory": "按目錄",
+  "project.groupingProvider": "按提供商",
+  "project.providerUnknown": "未知提供商",
   "project.groupingNone": "列表",
   "project.groupingTime": "按時間",
   "project.groupingWorktree": "按工作樹",

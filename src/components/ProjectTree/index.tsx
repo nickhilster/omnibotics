@@ -98,6 +98,7 @@ export const ProjectTree: React.FC<ProjectTreeProps> = ({
   worktreeGroups = [],
   directoryGroups = [],
   timeGroups = [],
+  providerGroups = [],
   ungroupedProjects,
   onGroupingModeChange,
   onHideProject,
@@ -478,6 +479,22 @@ export const ProjectTree: React.FC<ProjectTreeProps> = ({
       .filter((group) => group.projects.length > 0);
   }, [timeGroups, isAllProvidersSelected, matchesProviderFilter, matchesSearch, normalizedSearchTerm]);
 
+  const filteredProviderGroups = useMemo(() => {
+    const filterFn = (p: (typeof projects)[number]) =>
+      matchesProviderFilter(p) && matchesSearch(p);
+
+    if (isAllProvidersSelected && !normalizedSearchTerm) {
+      return providerGroups;
+    }
+
+    return providerGroups
+      .map((group) => ({
+        ...group,
+        projects: group.projects.filter(filterFn),
+      }))
+      .filter((group) => group.projects.length > 0);
+  }, [providerGroups, isAllProvidersSelected, matchesProviderFilter, matchesSearch, normalizedSearchTerm]);
+
   const { filteredWorktreeGroups, filteredUngroupedProjects } = useMemo(() => {
     const baseUngrouped = ungroupedProjects ?? projects;
     const filterFn = (p: (typeof projects)[number]) =>
@@ -550,7 +567,12 @@ export const ProjectTree: React.FC<ProjectTreeProps> = ({
       setExpandedProjects((prev) => {
         const next = new Set<string>();
         for (const key of prev) {
-          if (key.startsWith("dir:") || key.startsWith("group:") || key.startsWith("time:")) {
+          if (
+            key.startsWith("dir:") ||
+            key.startsWith("group:") ||
+            key.startsWith("time:") ||
+            key.startsWith("provider:")
+          ) {
             next.add(key);
           }
         }
@@ -597,8 +619,15 @@ export const ProjectTree: React.FC<ProjectTreeProps> = ({
       return group ? `time:${group.bucket}` : undefined;
     }
 
+    if (groupingMode === "provider") {
+      const group = providerGroups.find((candidate) =>
+        candidate.projects.some((project) => project.path === selectedProject.path)
+      );
+      return group ? `provider:${group.provider}` : undefined;
+    }
+
     return undefined;
-  }, [directoryGroups, groupingMode, selectedProject, timeGroups, worktreeGroups]);
+  }, [directoryGroups, groupingMode, providerGroups, selectedProject, timeGroups, worktreeGroups]);
 
   // Global search and deep-link flows select projects through the store rather
   // than through handleProjectClick, so the tree's local expansion state would
@@ -1093,6 +1122,7 @@ export const ProjectTree: React.FC<ProjectTreeProps> = ({
                   projects={sortedProjects}
                   directoryGroups={filteredDirectoryGroups}
                   timeGroups={filteredTimeGroups}
+                  providerGroups={filteredProviderGroups}
                   worktreeGroups={filteredWorktreeGroups}
                   ungroupedProjects={sortedUngroupedProjects}
                   showProviderBadge={showProviderBadge}

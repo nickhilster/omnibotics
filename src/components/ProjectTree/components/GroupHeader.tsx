@@ -38,6 +38,13 @@ export const GroupHeader: React.FC<GroupHeaderProps> = ({
       badge: "bg-violet-500/15 text-violet-500",
       expandIcon: "text-violet-500",
     },
+    provider: {
+      text: "text-accent",
+      bg: "bg-accent/20",
+      border: "border-l-accent/50",
+      badge: "bg-accent/15 text-accent",
+      expandIcon: "text-accent",
+    },
     unavailable: {
       text: "text-warning",
       bg: "bg-warning/20",

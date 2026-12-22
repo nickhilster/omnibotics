@@ -8,6 +8,7 @@ import {
   type WorktreeGroup,
   type DirectoryGroup,
   type TimeGroup,
+  type ProviderGroup,
 } from "../../../utils/worktreeUtils";
 import type { GroupingStrategy, SessionSelectHandler } from "../types";
 import { cn } from "@/lib/utils";
@@ -24,6 +25,7 @@ interface GroupedProjectListProps {
   projects: ClaudeProject[];
   directoryGroups: DirectoryGroup[];
   timeGroups?: TimeGroup[];
+  providerGroups?: ProviderGroup[];
   worktreeGroups: WorktreeGroup[];
   ungroupedProjects?: ClaudeProject[];
   showProviderBadge?: boolean;
@@ -50,13 +52,17 @@ interface GroupedProjectListProps {
 
 /** Expansion keys of group rows, as opposed to project paths. */
 const isGroupKey = (key: string) =>
-  key.startsWith("dir:") || key.startsWith("group:") || key.startsWith("time:");
+  key.startsWith("dir:") ||
+  key.startsWith("group:") ||
+  key.startsWith("time:") ||
+  key.startsWith("provider:");
 
 export const GroupedProjectList: React.FC<GroupedProjectListProps> = ({
   groupingMode,
   projects,
   directoryGroups,
   timeGroups = [],
+  providerGroups = [],
   worktreeGroups,
   ungroupedProjects,
   showProviderBadge = true,
@@ -405,7 +411,59 @@ export const GroupedProjectList: React.FC<GroupedProjectListProps> = ({
     );
   }
 
-  // Strategy 3: Worktree Grouping
+  // Strategy 3: Provider Grouping (OM-25)
+  if (groupingMode === "provider") {
+    const allProviderProjects = providerGroups.flatMap((group) => group.projects);
+    const { temporary: temporaryProjects, unavailable: unavailableProjects } =
+      partition(allProviderProjects);
+    const availableProviderGroups = providerGroups
+      .map((group) => ({
+        ...group,
+        projects: partition(group.projects).main,
+      }))
+      .filter((group) => group.projects.length > 0);
+
+    return (
+      <>
+        {availableProviderGroups.map((group) => {
+          const groupKey = `provider:${group.provider}`;
+          const isGroupExpanded = expandedProjects.has(groupKey);
+          const label =
+            group.provider === "unknown"
+              ? t("project.providerUnknown", "Unknown provider")
+              : getProviderLabel((key, fallback) => t(key, fallback), group.provider);
+
+          return (
+            <div key={group.provider} className="space-y-0.5" role="none">
+              <GroupHeader
+                groupKey={groupKey}
+                label={label}
+                icon={
+                  <span title={t("project.groupingProvider", "Group by provider")}>
+                    <ProviderDot provider={group.provider} />
+                  </span>
+                }
+                count={group.projects.length}
+                isExpanded={isGroupExpanded}
+                ariaLevel={1}
+                onToggle={() => toggleGroup(groupKey, group.projects)}
+                variant="provider"
+              />
+              {isGroupExpanded && (
+                <div role="group" className="ml-4 pl-3 border-l-2 border-accent/20 space-y-0.5">
+                  {group.projects.map((project) => renderProjectWithSessions(project, "default", 2))}
+                </div>
+              )}
+            </div>
+          );
+        })}
+        {renderBucketGroup("temporary", temporaryProjects)}
+        {renderBucketGroup("unavailable", unavailableProjects)}
+      </>
+    );
+  }
+
+  // Strategy 4: Worktree Grouping
   if (groupingMode === "worktree") {
     const groupedPaths = new Set(
       worktreeGroups.flatMap((group) => [group.parent.path, ...group.children.map((child) => child.path)])
@@ -453,7 +511,7 @@ export const GroupedProjectList: React.FC<GroupedProjectListProps> = ({
     );
   }
 
-  // Strategy 4: No Grouping (Flat List)
+  // Strategy 5: No Grouping (Flat List)
   const { main: availableProjects, temporary: temporaryProjects, unavailable: unavailableProjects } =
     partition(projects);
 

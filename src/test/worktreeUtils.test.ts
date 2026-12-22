@@ -12,7 +12,9 @@ import {
   getParentDirectory,
   toDisplayPath,
   groupProjectsByDirectory,
+  groupProjectsByProvider,
   groupProjectsByTime,
+  getProjectProviderBucket,
 } from "../utils/worktreeUtils";
 import type { ClaudeProject } from "../types";
 
@@ -27,6 +29,7 @@ function createMockProject(overrides: Partial<ClaudeProject> = {}): ClaudeProjec
     message_count: overrides.message_count ?? 10,
     last_modified: overrides.last_modified ?? new Date().toISOString(),
     git_info: overrides.git_info,
+    provider: overrides.provider,
   };
 }
 
@@ -715,5 +718,68 @@ describe("groupProjectsByTime", () => {
 
   it("returns no groups for empty input", () => {
     expect(groupProjectsByTime([], NOW)).toEqual({ groups: [], ungrouped: [] });
+  });
+});
+
+describe("groupProjectsByProvider (OM-25)", () => {
+  const withProvider = (name: string, provider?: string) =>
+    createMockProject({
+      name,
+      path: `/work/${name}`,
+      actual_path: `/work/${name}`,
+      // The ProviderId type claims only known ids arrive; the backend's
+      // word is not a guarantee, so tests pass raw strings through.
+      provider: provider as ClaudeProject["provider"],
+    });
+
+  it("groups projects under their providers in canonical provider order", () => {
+    const result = groupProjectsByProvider([
+      withProvider("codex-b", "codex"),
+      withProvider("claude-a", "claude"),
+      withProvider("codex-a", "codex"),
+      withProvider("aider-a", "aider"),
+    ]);
+
+    expect(result.groups.map((group) => group.provider)).toEqual([
+      "aider",
+      "claude",
+      "codex",
+    ]);
+    // Projects within a group are name-sorted, like directory grouping.
+    expect(result.groups[2]!.projects.map((p) => p.name)).toEqual([
+      "codex-a",
+      "codex-b",
+    ]);
+    expect(result.ungrouped).toEqual([]);
+  });
+
+  it("treats a project with no provider recorded as Claude (the data convention)", () => {
+    const project = withProvider("legacy");
+    expect(getProjectProviderBucket(project)).toBe("claude");
+
+    const result = groupProjectsByProvider([project]);
+    expect(result.groups).toHaveLength(1);
+    expect(result.groups[0]!.provider).toBe("claude");
+  });
+
+  it("puts unrecognized provider strings in an unknown group, last", () => {
+    const mystery = withProvider("mystery", "some-future-tool");
+    expect(getProjectProviderBucket(mystery)).toBe("unknown");
+
+    const result = groupProjectsByProvider([
+      mystery,
+      withProvider("zed-a", "zed"),
+      withProvider("claude-a", "claude"),
+    ]);
+    expect(result.groups.map((group) => group.provider)).toEqual([
+      "claude",
+      "zed",
+      "unknown",
+    ]);
+    expect(result.groups[2]!.projects.map((p) => p.name)).toEqual(["mystery"]);
+  });
+
+  it("returns no groups for empty input", () => {
+    expect(groupProjectsByProvider([])).toEqual({ groups: [], ungrouped: [] });
   });
 });

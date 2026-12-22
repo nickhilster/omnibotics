@@ -1,6 +1,6 @@
 // src/components/ProjectTree/components/ProjectListMenu.tsx
 import { useTranslation } from "react-i18next";
-import { Clock, FolderTree, GitBranch, List, RotateCcw, Search, SlidersHorizontal } from "lucide-react";
+import { Blocks, Clock, FolderTree, GitBranch, List, RotateCcw, Search, SlidersHorizontal } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -53,6 +53,7 @@ const GROUPINGS: ReadonlyArray<{ mode: GroupingMode; icon: typeof List; key: str
   { mode: "directory", icon: FolderTree, key: "project.groupingDirectory" },
   { mode: "worktree", icon: GitBranch, key: "project.groupingWorktree" },
   { mode: "time", icon: Clock, key: "project.groupingTime" },
+  { mode: "provider", icon: Blocks, key: "project.groupingProvider" },
 ];
 
 /**

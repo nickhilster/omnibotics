@@ -1,5 +1,6 @@
 // src/utils/worktreeUtils.ts
-import type { ClaudeProject } from "../types";
+import type { ClaudeProject, ProviderId } from "../types";
+import { getProviderId, PROVIDER_IDS } from "./providers";
 
 /**
  * Represents a group of worktrees under a parent project.
@@ -393,6 +394,78 @@ export function groupProjectsByTime(
         a.name.localeCompare(b.name)
     ),
   }));
+
+  return { groups, ungrouped: [] };
+}
+
+// ============================================================================
+// Provider-based Grouping (OM-25)
+// ============================================================================
+
+/**
+ * The provider bucket a project groups under: its canonical provider id, or
+ * "unknown" when the recorded provider string names no known provider (the
+ * `ProviderId` type claims otherwise, but the backend's word is not a
+ * guarantee — ProviderMark already defends the same way). A project with NO
+ * provider recorded follows the app's data convention (`getProviderId`):
+ * the backend leaves `provider` unset on Claude projects, so unset means
+ * Claude, not unknown.
+ */
+export type ProviderGroupKey = ProviderId | "unknown";
+
+export function getProjectProviderBucket(project: ClaudeProject): ProviderGroupKey {
+  const raw: unknown = project.provider;
+  if (typeof raw === "string" && raw.length > 0 && !PROVIDER_IDS.includes(raw as ProviderId)) {
+    return "unknown";
+  }
+  return getProviderId(project.provider);
+}
+
+/**
+ * Represents a provider group containing projects.
+ */
+export interface ProviderGroup {
+  /** Canonical provider id, or "unknown" for unrecognized provider strings. */
+  provider: ProviderGroupKey;
+  /** Projects recorded by this provider */
+  projects: ClaudeProject[];
+}
+
+/**
+ * Result of provider-based grouping.
+ */
+export interface ProviderGroupingResult {
+  groups: ProviderGroup[];
+  /** Projects that couldn't be grouped (unused; kept for shape parity). */
+  ungrouped: ClaudeProject[];
+}
+
+/**
+ * Groups projects under their providers. Groups follow the canonical
+ * provider order (`PROVIDER_IDS`) so the tree's shape is stable from launch
+ * to launch, with the unknown bucket last; projects within a group are
+ * name-sorted, like directory grouping. Empty groups are omitted.
+ */
+export function groupProjectsByProvider(
+  projects: ClaudeProject[]
+): ProviderGroupingResult {
+  const buckets = new Map<ProviderGroupKey, ClaudeProject[]>();
+
+  for (const project of projects) {
+    const bucket = getProjectProviderBucket(project);
+    if (!buckets.has(bucket)) {
+      buckets.set(bucket, []);
+    }
+    buckets.get(bucket)!.push(project);
+  }
+
+  const order: ProviderGroupKey[] = [...PROVIDER_IDS, "unknown"];
+  const groups: ProviderGroup[] = order
+    .filter((provider) => buckets.has(provider))
+    .map((provider) => ({
+      provider,
+      projects: buckets.get(provider)!.sort((a, b) => a.name.localeCompare(b.name)),
+    }));
 
   return { groups, ungrouped: [] };
 }
