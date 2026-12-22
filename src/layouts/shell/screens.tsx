@@ -109,9 +109,11 @@ const EmptyState = ({
 /**
  * No projects at all: says what was searched and where, instead of asking
  * for a session the user cannot pick. Until the user has asked for other
- * providers, only Claude Code was searched (startup never scans the rest),
- * so the screen says "no Claude Code projects" and offers the same "Find
- * other providers" action as the project tree.
+ * providers, the initial scan covered Claude Code (plus any configured
+ * sources), so the screen says "no Claude Code projects", names the Claude
+ * folder, and offers the same "Find other providers" action as the project
+ * tree. Once the other providers have been searched, the screen is neutral:
+ * no Claude folder is presented as where "history is read from" (OM-22).
  */
 const NoProjectsState = () => {
   const { t } = useTranslation();
@@ -133,13 +135,17 @@ const NoProjectsState = () => {
     // Chinese have no spaces and keep the default per-character breaks.
     <EmptyState icon={FolderSearch} title={copy.title} className="px-4 [&:lang(ko)]:break-keep">
       <p className="text-body text-muted-foreground">{copy.description}</p>
-      <code className="mt-2 mb-3 inline-block max-w-full break-all rounded-md bg-muted px-2 py-1 text-code text-foreground/80">
-        {claudePath || "~/.claude"}
-      </code>
+      {!hasSearched && (
+        <code className="mt-2 mb-3 inline-block max-w-full break-all rounded-md bg-muted px-2 py-1 text-code text-foreground/80">
+          {claudePath || "~/.claude"}
+        </code>
+      )}
       <p className="text-list text-muted-foreground">
         {t(copy.hint, {
           settings: t(placeNameKey("settingsManager")),
-          section: t("settings.customDirectories"),
+          section: hasSearched
+            ? t("settings.providers.title")
+            : t("settings.customDirectories"),
         })}
       </p>
       <Button

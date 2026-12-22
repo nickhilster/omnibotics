@@ -72,12 +72,9 @@ export const SettingDropdown = ({ updater }: SettingDropdownProps) => {
         <DropdownMenuContent align="end" className="w-60">
           <DropdownMenuLabel>{t('common.settings.title')}</DropdownMenuLabel>
           <DropdownMenuSeparator />
-          <DropdownMenuItem
-            onClick={() => openModal("folderSelector", { mode: "change" })}
-          >
-            <Folder className="mr-2 h-4 w-4 text-foreground" />
-            <span>{t('common.settings.changeFolder')}</span>
-          </DropdownMenuItem>
+          {/* Providers leads the menu: it is the app-level, all-providers
+              entry. "Change Folder" below it is Claude-specific — it picks
+              the Claude Code folder (OM-22). */}
           <DropdownMenuItem
             onClick={() => {
               openSettingsSection("providers");
@@ -86,6 +83,12 @@ export const SettingDropdown = ({ updater }: SettingDropdownProps) => {
           >
             <Blocks className="mr-2 h-4 w-4 text-foreground" />
             <span>{t('settings.providers.title')}</span>
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={() => openModal("folderSelector", { mode: "change" })}
+          >
+            <Folder className="mr-2 h-4 w-4 text-foreground" />
+            <span>{t('common.settings.changeFolder')}</span>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <FilterMenuGroup />
