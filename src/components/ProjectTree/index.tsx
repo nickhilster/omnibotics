@@ -135,6 +135,7 @@ export const ProjectTree: React.FC<ProjectTreeProps> = ({
     hasSearched: hasSearchedOtherProviders,
   } = useProviderDiscovery();
   const setActiveProviders = useAppStore((state) => state.setActiveProviders);
+  const updateUserSettings = useAppStore((state) => state.updateUserSettings);
   const loadGlobalStats = useAppStore((state) => state.loadGlobalStats);
   const navigate = useAppStore((state) => state.navigate);
   const isServerReadOnly = useAppStore((state) => state.isServerReadOnly);
@@ -309,6 +310,21 @@ export const ProjectTree: React.FC<ProjectTreeProps> = ({
       try {
         setActiveProviders(normalized);
 
+        // Narrowing to a single provider records it as the last-used one
+        // (OM-21): the next launch leads with it instead of a built-in
+        // default. Fire-and-forget — a failed save must not block browsing.
+        if (
+          normalized.length === 1 &&
+          useAppStore.getState().userMetadata?.settings?.lastUsedProviderId !==
+            normalized[0]
+        ) {
+          void updateUserSettings({ lastUsedProviderId: normalized[0] }).catch(
+            (error) => {
+              console.error("Failed to persist last-used provider:", error);
+            }
+          );
+        }
+
         if (isGlobalStatsActive) {
           await loadGlobalStats();
         }
@@ -334,6 +350,7 @@ export const ProjectTree: React.FC<ProjectTreeProps> = ({
       loadGlobalStats,
       selectedProject,
       setActiveProviders,
+      updateUserSettings,
       t,
     ]
   );

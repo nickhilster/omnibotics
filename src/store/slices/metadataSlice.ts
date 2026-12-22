@@ -19,7 +19,7 @@ import { DEFAULT_USER_METADATA } from "../../types";
 import { matchGlobPattern } from "../../utils/globUtils";
 import {
   CLAUDE_AI_PROVIDER_ID,
-  DEFAULT_PROVIDER_ID,
+  getFallbackProviderId,
   getProviderId,
   normalizeProviderIds,
 } from "../../utils/providers";
@@ -521,7 +521,11 @@ export const createMetadataSlice: StateCreator<
       activeProviders.includes(CLAUDE_AI_PROVIDER_ID)
     ) {
       const remaining = activeProviders.filter((id) => id !== CLAUDE_AI_PROVIDER_ID);
-      setActiveProviders(remaining.length > 0 ? remaining : [DEFAULT_PROVIDER_ID]);
+      setActiveProviders(
+        remaining.length > 0
+          ? remaining
+          : [getFallbackProviderId(metadata.settings.lastUsedProviderId)]
+      );
     }
     await get().scanProjects();
     // A project of the removed export may still be open.

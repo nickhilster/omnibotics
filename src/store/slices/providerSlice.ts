@@ -12,7 +12,9 @@ import type { StateCreator } from "zustand";
 import type { FullAppStore } from "./types";
 import {
   DEFAULT_PROVIDER_ID,
+  getFallbackProviderId,
   normalizeProviderIds,
+  orderWithLastUsedFirst,
 } from "../../utils/providers";
 
 // ============================================================================
@@ -75,15 +77,20 @@ export const createProviderSlice: StateCreator<
           get().userMetadata?.settings?.disabledProviderIds ?? []
         )
       );
-      const activeProviders = providers
+      const detectedActive = providers
         .filter((p) => p.is_available && !disabledProviderIds.has(p.id as ProviderId))
         .map((p) => p.id as ProviderId);
+      // The last-used provider leads the active set, and is the fallback
+      // when detection finds nothing enabled — Claude is no longer the
+      // product's centre by default (OM-21).
+      const lastUsedProviderId = get().userMetadata?.settings?.lastUsedProviderId;
+      const activeProviders = orderWithLastUsedFirst(detectedActive, lastUsedProviderId);
       set({
         providers,
         hasDetectedProviders: true,
         activeProviders: activeProviders.length > 0
           ? activeProviders
-          : [DEFAULT_PROVIDER_ID],
+          : [getFallbackProviderId(lastUsedProviderId)],
       });
       return true;
     } catch (error) {

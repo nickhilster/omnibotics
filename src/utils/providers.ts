@@ -385,6 +385,37 @@ export function normalizeProviderIds(ids: readonly ProviderId[]): ProviderId[] {
   return PROVIDER_IDS.filter((id) => ids.includes(id));
 }
 
+/**
+ * The provider a selection falls back to when it would otherwise be empty
+ * (OM-21): the user's last-used provider when one is recorded, else the
+ * built-in default. Startup and detection must not centre Claude for a user
+ * whose history lives in another tool.
+ */
+export function getFallbackProviderId(
+  lastUsedProviderId?: ProviderId | string | null
+): ProviderId {
+  return lastUsedProviderId != null &&
+    PROVIDER_IDS.includes(lastUsedProviderId as ProviderId)
+    ? (lastUsedProviderId as ProviderId)
+    : DEFAULT_PROVIDER_ID;
+}
+
+/** Move the last-used provider (when present in the list) to the front. */
+export function orderWithLastUsedFirst(
+  ids: readonly ProviderId[],
+  lastUsedProviderId?: ProviderId | string | null
+): ProviderId[] {
+  if (
+    lastUsedProviderId == null ||
+    !PROVIDER_IDS.includes(lastUsedProviderId as ProviderId) ||
+    !ids.includes(lastUsedProviderId as ProviderId)
+  ) {
+    return [...ids];
+  }
+  const lastUsed = lastUsedProviderId as ProviderId;
+  return [lastUsed, ...ids.filter((id) => id !== lastUsed)];
+}
+
 export function hasNonDefaultProvider(
   ids: readonly ProviderId[]
 ): boolean {

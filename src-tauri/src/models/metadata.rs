@@ -302,6 +302,11 @@ pub struct UserSettings {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub disabled_provider_ids: Vec<String>,
 
+    /// The provider the user last narrowed browsing to: startup and
+    /// detection prefer it over any built-in default (OM-21)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_used_provider_id: Option<String>,
+
     /// An explicit provider discovery completed, even one that found nothing
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub providers_discovered: Option<bool>,
@@ -544,6 +549,30 @@ mod tests {
         assert!(!serde_json::to_string(&metadata)
             .unwrap()
             .contains("disabledProviderIds"));
+    }
+
+    #[test]
+    fn test_last_used_provider_id_roundtrip() {
+        let mut metadata = UserMetadata::new();
+        metadata.settings.last_used_provider_id = Some("codex".to_string());
+
+        let json = serde_json::to_string(&metadata).unwrap();
+        assert!(json.contains("lastUsedProviderId"));
+
+        let deserialized: UserMetadata = serde_json::from_str(&json).unwrap();
+        assert_eq!(
+            deserialized.settings.last_used_provider_id,
+            Some("codex".to_string())
+        );
+
+        // Absent in older metadata files: defaults to None, and None stays
+        // out of the serialized form.
+        let legacy = r#"{"sessions":{},"projects":{},"settings":{}}"#;
+        let metadata: UserMetadata = serde_json::from_str(legacy).unwrap();
+        assert!(metadata.settings.last_used_provider_id.is_none());
+        assert!(!serde_json::to_string(&metadata)
+            .unwrap()
+            .contains("lastUsedProviderId"));
     }
 
     #[test]

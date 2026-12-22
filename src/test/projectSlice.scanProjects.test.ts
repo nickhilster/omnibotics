@@ -433,6 +433,74 @@ describe("projectSlice scanProjects", () => {
     expect(store.getState().setActiveProviders).toHaveBeenCalledWith(["codex"]);
   });
 
+  it("probes other providers at startup when Claude is missing and nothing is configured (OM-21)", async () => {
+    const store = createTestStore();
+    const codexProject = createMockProject("detected-codex", "codex");
+    const codexInfo: ProviderInfo = {
+      id: "codex",
+      display_name: "Codex CLI",
+      base_path: "/home/user/.codex",
+      is_available: true,
+    };
+
+    store.setState({
+      claudePath: "",
+      providers: [],
+      activeProviders: ["claude"],
+      userMetadata: { ...DEFAULT_USER_METADATA, settings: {} },
+      // Mimic the real detector: it publishes the providers and activates
+      // the available ones.
+      detectProviders: vi.fn().mockImplementation(async () => {
+        store.setState({ providers: [codexInfo] });
+        store.getState().setActiveProviders(["codex"]);
+        return true;
+      }),
+    });
+
+    vi.mocked(api).mockImplementation((command, args) => {
+      if (command === "get_claude_folder_path") {
+        return Promise.reject(new Error("CLAUDE_FOLDER_NOT_FOUND:missing"));
+      }
+      if (command === "scan_all_projects") {
+        expect(args).toEqual({ activeProviders: ["codex"] });
+        return Promise.resolve([codexProject]);
+      }
+      return Promise.reject(new Error(`Unexpected command: ${command}`));
+    });
+
+    await store.getState().initializeApp();
+
+    expect(store.getState().detectProviders).toHaveBeenCalledTimes(1);
+    expect(store.getState().error).toBeNull();
+    expect(store.getState().projects).toEqual([codexProject]);
+  });
+
+  it("keeps the Claude folder gate when the startup probe finds no provider data (OM-21)", async () => {
+    const store = createTestStore();
+
+    store.setState({
+      claudePath: "",
+      providers: [],
+      activeProviders: ["claude"],
+      userMetadata: { ...DEFAULT_USER_METADATA, settings: {} },
+      detectProviders: vi.fn().mockResolvedValue(true),
+    });
+
+    vi.mocked(api).mockImplementation((command) => {
+      if (command === "get_claude_folder_path") {
+        return Promise.reject(new Error("CLAUDE_FOLDER_NOT_FOUND:missing"));
+      }
+      return Promise.reject(new Error(`Unexpected command: ${command}`));
+    });
+
+    await store.getState().initializeApp();
+
+    expect(store.getState().detectProviders).toHaveBeenCalledTimes(1);
+    expect(store.getState().error?.type).toBe(
+      AppErrorType.CLAUDE_FOLDER_NOT_FOUND
+    );
+  });
+
   it("initializes WSL-only sources when native Claude is unavailable", async () => {
     const store = createTestStore();
     const wslProject = createMockProject("wsl-only");

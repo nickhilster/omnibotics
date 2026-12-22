@@ -73,6 +73,60 @@ describe("providerSlice", () => {
     expect(store.getState().hasDetectedProviders).toBe(false);
   });
 
+  describe("last-used provider (OM-21)", () => {
+    const claudeInfo = {
+      id: "claude" as const,
+      display_name: "Claude Code",
+      base_path: "/root/.claude",
+      is_available: true,
+    };
+    const codexInfo = {
+      id: "codex" as const,
+      display_name: "Codex",
+      base_path: "/root/.codex",
+      is_available: true,
+    };
+
+    const stubLastUsed = (
+      store: ReturnType<typeof createTestStore>,
+      lastUsedProviderId: string
+    ) => {
+      store.setState({
+        userMetadata: { settings: { lastUsedProviderId } },
+      } as unknown as Partial<ProviderSlice>);
+    };
+
+    it("leads the detected active set with the last-used provider", async () => {
+      const store = createTestStore();
+      stubLastUsed(store, "codex");
+      vi.mocked(api).mockResolvedValue([claudeInfo, codexInfo]);
+
+      await expect(store.getState().detectProviders()).resolves.toBe(true);
+
+      expect(store.getState().activeProviders).toEqual(["codex", "claude"]);
+    });
+
+    it("falls back to the last-used provider when detection finds nothing", async () => {
+      const store = createTestStore();
+      stubLastUsed(store, "codex");
+      vi.mocked(api).mockResolvedValue([]);
+
+      await expect(store.getState().detectProviders()).resolves.toBe(true);
+
+      expect(store.getState().activeProviders).toEqual(["codex"]);
+    });
+
+    it("ignores a last-used provider that is no longer detected", async () => {
+      const store = createTestStore();
+      stubLastUsed(store, "codex");
+      vi.mocked(api).mockResolvedValue([claudeInfo]);
+
+      await expect(store.getState().detectProviders()).resolves.toBe(true);
+
+      expect(store.getState().activeProviders).toEqual(["claude"]);
+    });
+  });
+
   describe("disabled providers (OM-2)", () => {
     const claudeInfo = {
       id: "claude" as const,

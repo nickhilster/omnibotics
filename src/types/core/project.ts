@@ -115,6 +115,8 @@ export interface UserSettings {
   discoveredProviderIds?: ProviderId[];
   /** Providers the user switched off in the Providers settings surface: excluded from browsing even when detected (OM-2) */
   disabledProviderIds?: ProviderId[];
+  /** The provider the user last narrowed browsing to: startup and detection prefer it over any built-in default (OM-21) */
+  lastUsedProviderId?: ProviderId;
   /** An explicit provider discovery completed (even one that found nothing) */
   providersDiscovered?: boolean;
   /** Custom extra CLI arguments per provider for session resumption (e.g. claude: "--dangerously-skip-permissions") */

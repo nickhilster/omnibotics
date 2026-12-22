@@ -36,6 +36,7 @@ import {
   DEFAULT_PROVIDER_ID,
   getProviderId,
   normalizeProviderIds,
+  orderWithLastUsedFirst,
   PROVIDER_IDS,
 } from "../../utils/providers";
 import { INITIAL_PAGINATION } from "./messageSlice";
@@ -361,7 +362,10 @@ export const createProjectSlice: StateCreator<
           hasClaudeAiExports ? [...base, CLAUDE_AI_PROVIDER_ID] : base
         ).filter((providerId) => !disabledProviderIds.has(providerId));
         if (restored.length > 0) {
-          get().setActiveProviders(restored);
+          // The last-used provider leads the restored set (OM-21).
+          get().setActiveProviders(
+            orderWithLastUsedFirst(restored, savedSettings?.lastUsedProviderId)
+          );
         }
       }
       const hasSavedNonClaudeProviders = savedProviderIds.some(
@@ -405,8 +409,10 @@ export const createProjectSlice: StateCreator<
       }
 
       // Try the default Claude path. Provider discovery is intentionally not
-      // part of startup: scanning every supported provider can touch protected
-      // user folders before the user has asked to browse them.
+      // part of the happy-path startup: scanning every supported provider can
+      // touch protected user folders before the user has asked to browse
+      // them. It runs once below only when the app otherwise could not start
+      // at all (no Claude folder, nothing configured — OM-21).
       try {
         const claudePath = await api<string>("get_claude_folder_path");
         set({ claudePath, homeDir: homeDirFromDefaultClaudePath(claudePath) });
@@ -425,6 +431,22 @@ export const createProjectSlice: StateCreator<
         // custom Claude/WSL source) should not be forced through the Claude
         // folder picker on every launch.
         if (hasConfiguredScanSource) {
+          await get().scanProjects();
+          return;
+        }
+
+        // Nothing configured and no Claude folder: probe the other
+        // providers once before gating the whole app on the Claude folder
+        // picker (OM-21). A machine whose only agent history belongs to
+        // another tool opens on that tool's projects; the picker remains
+        // for machines where no provider has data at all. Detection here
+        // does not persist discovered IDs — the explicit discovery opt-in
+        // still owns that.
+        const detected = await get().detectProviders();
+        if (
+          detected &&
+          get().providers.some((provider) => provider.is_available)
+        ) {
           await get().scanProjects();
           return;
         }
