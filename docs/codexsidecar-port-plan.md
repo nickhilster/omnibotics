@@ -199,7 +199,7 @@ Sidecar has no notification feature to port.
 6. **Sync (F11)** only when Sidecar's CS-35 gate resolves or the fork commits to
    its own design.
 
-## 6. Proposed tickets (OM-26 onward, for Nik's approval — NOT filed)
+## 6. Tickets (OM-26 onward — filed 2026-12-22)
 
 - **OM-26** — Permissions foundation: scope/approval mediation design + Rust mediation layer (auto-decline scope expansion; allow-once approvals; pending approval blocks new turns).
 - **OM-27** — Task & receipt catalogue: snapshot (digest + credential preflight), exact-target approval with revalidation, SQLite receipt store.
