@@ -16,6 +16,8 @@ const { apiMock, gate } = vi.hoisted(() => ({
 vi.mock("@/services/api", () => ({ api: apiMock }));
 vi.mock("react-i18next", async original => ({ ...await original<typeof import("react-i18next")>(), useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock("@/hooks/useMCPServers", () => ({ useMCPServers: () => ({ saveMCPServers: vi.fn() }) }));
+// The manager's Claude page carries the Change Folder button (OM-39).
+vi.mock("@/contexts/modal", () => ({ useModal: () => ({ openModal: vi.fn() }) }));
 vi.mock("./sidebar/SettingsSidebar", () => ({ SettingsSidebar: () => null }));
 vi.mock("./sections/CustomDirectoriesSection", () => ({ CustomDirectoriesSection: () => null }));
 vi.mock("./sections/SessionResumeSection", () => ({ SessionResumeSection: () => null }));

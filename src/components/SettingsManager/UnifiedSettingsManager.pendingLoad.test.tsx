@@ -22,6 +22,8 @@ const { apiMock, deferred } = vi.hoisted(() => {
 });
 
 vi.mock("@/services/api", () => ({ api: apiMock }));
+// The manager's Claude page carries the Change Folder button (OM-39).
+vi.mock("@/contexts/modal", () => ({ useModal: () => ({ openModal: vi.fn() }) }));
 
 describe("UnifiedSettingsManager pending load", () => {
   beforeEach(() => {

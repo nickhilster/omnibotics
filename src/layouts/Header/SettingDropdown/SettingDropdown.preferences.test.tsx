@@ -8,8 +8,10 @@ import { SettingDropdown } from "./index";
 import { OPEN_PREFERENCES_EVENT } from "@/commands/appEvents";
 import type { UseUpdaterReturn } from "@/hooks/useUpdater";
 
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-vi.mock("@/contexts/modal", () => ({ useModal: () => ({ openModal: vi.fn() }) }));
+vi.mock("react-i18next", async (original) => ({
+  ...(await original<typeof import("react-i18next")>()),
+  useTranslation: () => ({ t: (key: string) => key }),
+}));
 vi.mock("@/contexts/platform", () => ({ DesktopOnly: () => null }));
 vi.mock("./ThemeMenuGroup", () => ({ ThemeMenuGroup: () => null }));
 vi.mock("./LanguageMenuGroup", () => ({ LanguageMenuGroup: () => null }));
@@ -30,7 +32,18 @@ describe("SettingDropdown", () => {
       window.dispatchEvent(new Event(OPEN_PREFERENCES_EVENT));
     });
     expect(screen.getByRole("menu")).toBeTruthy();
-    expect(screen.getByText("common.settings.changeFolder")).toBeTruthy();
+    expect(screen.getByText("settings.providers.title")).toBeTruthy();
+  });
+
+  // OM-39: changing the Claude folder is Claude-specific, so it left this
+  // global menu for the Claude Code settings page.
+  it("does not offer Change Folder", () => {
+    render(<SettingDropdown updater={updater} />);
+    act(() => {
+      window.dispatchEvent(new Event(OPEN_PREFERENCES_EVENT));
+    });
+    expect(screen.getByRole("menu")).toBeTruthy();
+    expect(screen.queryByText("common.settings.changeFolder")).toBeNull();
   });
 
   it("stops listening once unmounted", () => {

@@ -124,6 +124,13 @@ export interface PlaceHistoryEntry {
 
 export const PLACE_HISTORY_LIMIT = 50;
 
+/**
+ * The two areas of the Settings place (OM-19): the app's own settings, and
+ * one provider's settings page. Claude Code is the only provider with a
+ * settings editor today, so it is the only provider area.
+ */
+export type SettingsArea = "app" | "claude";
+
 export interface NavigationSliceState {
   /** The screen of the current place. */
   view: View;
@@ -132,6 +139,12 @@ export interface NavigationSliceState {
    * screen shows, so coming back to analytics lands on the same sub-tab.
    */
   analyticsTab: AnalyticsTab;
+  /**
+   * The Settings place's current area (OM-19). Kept while another screen
+   * shows, like `analyticsTab`, and read by the content header so the
+   * Settings subtitle can describe the area actually on screen (OM-39).
+   */
+  settingsArea: SettingsArea;
   /**
    * Advances on every navigation. Async work started by a navigation compares
    * against it and gives up once a newer one has begun.
@@ -155,6 +168,8 @@ export interface NavigationSliceState {
 
 export interface NavigationSliceActions {
   navigate: (target: NavigateTarget, options?: NavigateOptions) => Promise<boolean>;
+  /** Show the given area of the Settings place (OM-19). */
+  setSettingsArea: (area: SettingsArea) => void;
   /**
    * Claim the next epoch for a navigation whose target is still being
    * resolved. Anything that navigates meanwhile supersedes it.
@@ -214,6 +229,7 @@ const placeOfEntry = (entry: PlaceHistoryEntry): Place =>
 export const initialNavigationState: NavigationSliceState = {
   view: "conversation",
   analyticsTab: DEFAULT_ANALYTICS_TAB,
+  settingsArea: "app",
   navigationEpoch: 0,
   placeHistory: { back: [], forward: [] },
   targetMessageUuid: null,
@@ -235,6 +251,10 @@ export const createNavigationSlice: StateCreator<
     const epoch = get().navigationEpoch + 1;
     set({ navigationEpoch: epoch });
     return epoch;
+  },
+
+  setSettingsArea: (area) => {
+    set({ settingsArea: area });
   },
 
   navigate: async (target, options = {}) => {

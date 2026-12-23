@@ -23,6 +23,7 @@ import type { TFunction } from "i18next";
 import type { LucideIcon } from "lucide-react";
 import type { ClaudeSession } from "@/types";
 import type { UseAnalyticsReturn } from "@/types/analytics";
+import type { SettingsArea } from "@/store/slices/navigationSlice";
 import type { ToolbarView, View } from "@/navigation/place";
 import { PLACE_NAMES } from "@/navigation/placeNames";
 import { SCREEN_ICONS } from "@/components/icon/screenIcons";
@@ -46,6 +47,8 @@ export interface HeaderContext {
   selectedSession: ClaudeSession | null;
   /** Global stats' provider-aware description, built by App. */
   globalOverviewDescription: string;
+  /** The Settings place's current area (OM-19), from the navigation slice. */
+  settingsArea: SettingsArea;
 }
 
 export interface ViewEntry {
@@ -142,7 +145,15 @@ export const VIEW_REGISTRY: ViewRegistry = {
     frame: PaddedFrame,
     icon: SCREEN_ICONS.settings,
     titleKey: PLACE_NAMES.settingsManager,
-    header: { subtitle: ({ t }) => t("settingsManager.description") },
+    // The subtitle describes the area on screen (OM-39): the App area is
+    // the place's home and reads neutrally; Claude's scope text belongs to
+    // the Claude Code provider page and appears only while it shows.
+    header: {
+      subtitle: ({ t, settingsArea }) =>
+        settingsArea === "claude"
+          ? t("settingsManager.description")
+          : t("settingsManager.appDescription"),
+    },
   },
 };
 

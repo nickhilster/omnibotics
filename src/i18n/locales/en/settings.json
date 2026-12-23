@@ -137,6 +137,7 @@
   "settingsManager.context.sharedDesc": "Settings committed to .claude/ in your repo",
   "settingsManager.context.shareWithTeam": "Share with team",
   "settingsManager.createNew": "Create new settings",
+  "settingsManager.appDescription": "Manage app settings and provider configuration",
   "settingsManager.description": "Manage Claude Code settings across different scopes",
   "settingsManager.diagnostics.backToEditor": "Back to editor",
   "settingsManager.diagnostics.button": "Settings Diagnostics",

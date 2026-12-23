@@ -23,7 +23,6 @@ import { getProjectDisplayName } from "@/utils/pathUtils";
 import { SessionCopyMenu } from "./SessionCopyMenu";
 import { INSPECTOR_ID, INSPECTOR_TOGGLE_ID } from "@/components/Inspector/inspectorFocus";
 import { isInspectorPlace } from "@/components/Inspector/inspectorAvailability";
-import { placeNameKey } from "@/navigation/placeNames";
 
 interface HeaderProps {
   analyticsActions: UseAnalyticsReturn["actions"];
@@ -166,10 +165,11 @@ export const Header = ({ analyticsActions, analyticsComputed, updater }: HeaderP
       },
     },
     board: {
-      // The board reads Claude Code data only; elsewhere the tab says why it is off.
-      label: hasProject && !isClaudeProject
-        ? t("common.settings.claudeOnly", { name: t(placeNameKey("board")) })
-        : undefined,
+      // The board reads Claude Code data only, so the tab is disabled
+      // outside a Claude project (tabDisabled below) — with the plain
+      // place name, like every other tab (OM-39: the "(Claude only)"
+      // suffix that used to explain the disabled state here is gone from
+      // global chrome; the entry point itself stays, see OM-39).
       onClick: () => {
         if (!computed.isBoardView) handleLoadBoard();
       },

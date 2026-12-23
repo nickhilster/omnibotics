@@ -19,8 +19,10 @@ import path from "node:path";
 import ts from "typescript";
 import { beforeEach, describe, expect, it } from "vitest";
 import { renderHook } from "@testing-library/react";
+import type { TFunction } from "i18next";
 import type { ClaudeProject } from "@/types";
 import type { ToolbarView, View } from "@/navigation/place";
+import type { SettingsArea } from "@/store/slices/navigationSlice";
 import { useAppStore } from "@/store/useAppStore";
 import { useAnalyticsComputed } from "@/hooks/analytics/useAnalyticsComputed";
 import {
@@ -162,6 +164,29 @@ describe("VIEW_REGISTRY completeness", () => {
     for (const view of MOBILE_ANALYTICS_VIEWS) {
       expect(VIEW_REGISTRY[view].header, view).not.toBeNull();
     }
+  });
+
+  // OM-39: the Settings subtitle describes the area on screen. The App
+  // area — the place's home — reads neutrally; Claude's scope text is the
+  // Claude Code provider page's own and appears only while it shows.
+  describe("settings subtitle follows the area on screen (OM-39)", () => {
+    const identityT = ((key: string) => key) as unknown as TFunction;
+    const subtitle = (settingsArea: SettingsArea) =>
+      VIEW_REGISTRY.settingsManager.header?.subtitle({
+        t: identityT,
+        selectedSession: null,
+        globalOverviewDescription: "",
+        settingsArea,
+      });
+
+    it("reads neutrally in the App area", () => {
+      expect(subtitle("app")).toBe("settingsManager.appDescription");
+      expect(EN_KEYS.has("settingsManager.appDescription")).toBe(true);
+    });
+
+    it("keeps Claude's scope text for the Claude Code page only", () => {
+      expect(subtitle("claude")).toBe("settingsManager.description");
+    });
   });
 });
 

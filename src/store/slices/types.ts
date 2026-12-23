@@ -217,6 +217,7 @@ export interface AppStoreState {
   // Navigation state
   view: import("@/navigation/place").View;
   analyticsTab: import("@/navigation/place").AnalyticsTab;
+  settingsArea: import("./navigationSlice").SettingsArea;
   navigationEpoch: number;
   placeHistory: {
     back: import("./navigationSlice").PlaceHistoryEntry[];
@@ -302,6 +303,7 @@ export interface AppStoreActions {
     options?: import("./navigationSlice").NavigateOptions,
   ) => Promise<boolean>;
   beginNavigation: () => number;
+  setSettingsArea: (area: import("./navigationSlice").SettingsArea) => void;
   stepPlaceHistory: (
     direction: "back" | "forward",
   ) => import("./navigationSlice").PlaceHistoryEntry | null;

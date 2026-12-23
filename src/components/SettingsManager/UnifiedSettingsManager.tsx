@@ -15,10 +15,12 @@ import { api } from "@/services/api";
 import { Button } from "@/components/ui/button";
 import { LoadingState } from "@/components/ui/loading";
 import { Card } from "@/components/ui/card";
-import { RefreshCw, FolderTree, Archive, ChevronRight } from "lucide-react";
+import { RefreshCw, FolderTree, Folder, Archive, ChevronRight } from "lucide-react";
 import { useMCPServers } from "@/hooks/useMCPServers";
 import { useAnalyticsNavigation } from "@/hooks/analytics/useAnalyticsNavigation";
+import { useModal } from "@/contexts/modal";
 import { useAppStore } from "@/store/useAppStore";
+import type { SettingsArea } from "@/store/slices/navigationSlice";
 import type {
   AllSettingsResponse,
   SettingsScope,
@@ -47,12 +49,11 @@ import { scrollBehavior } from "@/utils/motion";
 export type ActivePanel = "editor" | "diagnostics";
 
 /**
- * The two areas of the Settings place (OM-19): the app's own settings, and
- * one provider's settings page. Claude Code is the only provider with a
- * settings editor today, so it is the only provider area; its page carries
- * Claude's name, scoped to that page, instead of naming the whole place.
+ * The Settings place's area type lives with the navigation slice, which
+ * holds the current area (OM-39) so the content header can describe the
+ * area on screen; re-exported here for existing importers.
  */
-export type SettingsArea = "app" | "claude";
+export type { SettingsArea };
 
 // ============================================================================
 // Types
@@ -117,7 +118,12 @@ export const UnifiedSettingsManager: React.FC<UnifiedSettingsManagerProps> = ({
 }) => {
   const { t } = useTranslation();
   const { switchToArchive } = useAnalyticsNavigation();
+  const { openModal } = useModal();
   const serverReadOnly = useAppStore((state) => state.isServerReadOnly);
+  // The current area is navigation state (OM-39): the content header reads
+  // it too, so its subtitle can describe the area actually on screen.
+  const settingsArea = useAppStore((state) => state.settingsArea);
+  const setSettingsArea = useAppStore((state) => state.setSettingsArea);
 
   // Settings state
   const [allSettings, setAllSettings] = React.useState<AllSettingsResponse | null>(null);
@@ -138,7 +144,6 @@ export const UnifiedSettingsManager: React.FC<UnifiedSettingsManagerProps> = ({
 
   // Panel state
   const [activePanel, setActivePanel] = React.useState<ActivePanel>("editor");
-  const [settingsArea, setSettingsArea] = React.useState<SettingsArea>("app");
   const [isAppearanceExpanded, setIsAppearanceExpanded] = React.useState(false);
   const [isProvidersExpanded, setIsProvidersExpanded] = React.useState(false);
   const [isCustomDirsExpanded, setIsCustomDirsExpanded] = React.useState(false);
@@ -299,7 +304,9 @@ export const UnifiedSettingsManager: React.FC<UnifiedSettingsManagerProps> = ({
     return () => {
       window.removeEventListener(OPEN_SETTINGS_SECTION_EVENT, handleOpenSection);
     };
-  }, []);
+    // setSettingsArea is the store's stable action; the section expanders
+    // are this mount's own state setters, likewise stable.
+  }, [setSettingsArea]);
 
   // Context value
   const contextValue: SettingsManagerContextValue = React.useMemo(
@@ -403,6 +410,18 @@ export const UnifiedSettingsManager: React.FC<UnifiedSettingsManagerProps> = ({
           <>
             <div className="flex flex-wrap items-center justify-end gap-2 mb-4 shrink-0">
               <div className="flex items-center gap-2">
+                {/* Changing the Claude folder is Claude-page business
+                    (OM-39): it left the global gear menu, and this page —
+                    the folder's own context — is where it lives now. The
+                    folder-picker modal and its logic are unchanged. */}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => openModal("folderSelector", { mode: "change" })}
+                >
+                  <Folder className="h-4 w-4 mr-2" />
+                  <span className="hidden sm:inline">{t("common.settings.changeFolder")}</span>
+                </Button>
                 <Button
                   variant={activePanel === "diagnostics" ? "secondary" : "ghost"}
                   size="sm"

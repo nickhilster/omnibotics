@@ -129,11 +129,11 @@ export const LibrarySection: React.FC<LibrarySectionProps> = ({
           <li>
             <ScreenRow
               icon={SCREEN_ICONS.archive}
-              label={
-                isArchiveDisabled
-                  ? t("common.settings.claudeOnly", { name: t(placeNameKey("archive")) })
-                  : t(placeNameKey("archive"))
-              }
+              // The archive is Claude's, so the row disables outside a
+              // Claude project — under its plain place name (OM-39: the
+              // "(Claude only)" suffix is gone from global chrome; the
+              // entry point itself stays, see OM-39).
+              label={t(placeNameKey("archive"))}
               active={activeItem === "archive"}
               disabled={isArchiveDisabled}
               onClick={() => {
