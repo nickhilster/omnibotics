@@ -948,6 +948,7 @@ export const ProjectTree: React.FC<ProjectTreeProps> = ({
             icon={Blocks}
             label={t("settings.providers.title")}
             onClick={() => setIsProvidersDialogOpen(true)}
+            tooltip={false}
           />
           <div className="w-6 h-px bg-border my-1" />
           <div className="flex flex-col items-center gap-1" title={t("project.projects")}>
@@ -1025,13 +1026,14 @@ export const ProjectTree: React.FC<ProjectTreeProps> = ({
                     exist. The count is the enabled, detected providers.
                     Hovering shows the provider legend (OM-24): what each
                     mark in the tree means, with live counts. Clicking still
-                    opens the Providers dialog. */}
+                    opens the Providers dialog. No native title tooltip on
+                    this button (OM-46): the legend card is the only hover
+                    surface, a title would render on top of it. */}
                 <HoverCard openDelay={250} closeDelay={100}>
                   <HoverCardTrigger asChild>
                     <button
                       type="button"
                       onClick={() => setIsProvidersDialogOpen(true)}
-                      title={t("settings.providers.chooseHeading")}
                       className="flex items-center gap-1.5 text-caption font-medium text-muted-foreground hover:text-foreground transition-colors"
                     >
                       <Blocks className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1281,19 +1283,26 @@ export const ProjectTree: React.FC<ProjectTreeProps> = ({
   );
 };
 
-/** A 28px icon button with its label as tooltip and accessible name. */
+/**
+ * A 28px icon button with its label as tooltip and accessible name.
+ * `tooltip={false}` drops the native title tooltip but keeps the aria-label
+ * (the Providers rail button, OM-46: its label must not render as a native
+ * tooltip competing with the OM-24 legend card on the expanded button).
+ */
 const RailButton = ({
   icon: Glyph,
   label,
   onClick,
   active = false,
   disabled = false,
+  tooltip = true,
 }: {
   icon: LucideIcon;
   label: string;
   onClick: () => void;
   active?: boolean;
   disabled?: boolean;
+  tooltip?: boolean;
 }) => (
   <button
     type="button"
@@ -1301,7 +1310,7 @@ const RailButton = ({
     disabled={disabled}
     aria-label={label}
     aria-current={active ? "page" : undefined}
-    title={label}
+    title={tooltip ? label : undefined}
     className={cn(
       "w-7 h-7 shrink-0 rounded-md flex items-center justify-center transition-colors",
       active ? "bg-accent/15 text-accent" : "text-muted-foreground hover:bg-muted hover:text-foreground",
