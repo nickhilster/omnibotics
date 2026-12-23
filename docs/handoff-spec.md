@@ -172,15 +172,25 @@ the target picker says so instead of pretending.
 
 ## 8. Open questions for Nik
 
+Decisions recorded 2026-12-22 (also on OM-11):
+
 1. Package location default: `~/Documents/Omnilogue Handoffs/` vs inside the
    project directory (`.omnilogue/handoffs/`, travels with the repo) vs
    app-data only?
+   **DECIDED:** default is `~/Documents/Omnilogue Handoffs/` (configurable).
 2. Should the brief's seed instruction live as a file the agent reads (current
    design) — or should MVP also offer "paste full brief as first prompt" for
    tools whose file-reading is unreliable?
+   **DECIDED:** brief-as-file is the primary seed; "paste full brief" is also
+   offered in the preview.
 3. Is same-provider handoff in scope for MVP, or cross-provider only?
+   **DECIDED:** same-provider handoff is in scope for the MVP.
 4. Digest generation in Phase 3: acceptable to spend the user's own configured
    model calls (CodexSidecar curation precedent), or keep handoff 100%
    deterministic/local forever?
+   **OPEN:** Nik asked for a fuller explanation before deciding (2026-12-22).
+   No decision recorded.
 5. Does handoff need to exist in Server Mode (phone-initiated), or desktop-only
    for now?
+   **DECIDED:** desktop-only for now; handoff becomes a first-class feature of
+   the mobile companion when that is built (see OM-18).
