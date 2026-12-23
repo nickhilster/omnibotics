@@ -1,0 +1,56 @@
+{
+  "eventVersion": 1,
+  "eventId": "708c15d09c6aa7931d8979204ecb7f23a9429c011e181629428d3c50154dbfcd",
+  "type": "issue.commented",
+  "createdAt": "2026-12-23T00:23:51.552Z",
+  "repository": {
+    "path": "/home/hatch/workspace/omnilogue-fork",
+    "name": "omnilogue-fork",
+    "idPrefix": "OM"
+  },
+  "issueId": "OM-24",
+  "payload": {
+    "comment": {
+      "author": "CLI",
+      "date": "2026-12-23T00:23:51.552Z",
+      "text": "Follow-up fix (2026-12-22): the OM-24 helper module providerLegend.ts collided case-insensitively with ProviderLegend.tsx — Windows tsc rejected the pair (TS1149/1261/2305) during the round-2 Zenbook build, while Linux's case-sensitive toolchain resolved it cleanly. Fixed by renaming the helper to providerLegendUtils.ts (and its test to providerLegendUtils.test.ts) and updating all importers (ProviderLegend.tsx, ProjectTree/index.tsx, the test). Rename-only, zero runtime change. A case-insensitive stem sweep of src/ found no other collisions. Zenbook rebuilt and reinstalled from the new HEAD; dell-nik's build is functionally identical."
+    },
+    "issue": {
+      "id": "OM-24",
+      "title": "Provider legend popover on hover over the sidebar Providers entry",
+      "status": "Done",
+      "statusType": "completed",
+      "priority": "medium",
+      "labels": [
+        "ui"
+      ],
+      "assignee": null,
+      "createdBy": null,
+      "project": "Omnilogue (TeamBotics fork)",
+      "milestone": null,
+      "initiative": null,
+      "cycle": null,
+      "parent": "OM-1",
+      "createdAt": "2026-12-22T19:43:54.812Z",
+      "updatedAt": "2026-12-23T00:23:51.552Z",
+      "startedAt": null,
+      "completedAt": "2026-12-22T20:32:24.603Z",
+      "canceledAt": null,
+      "linearUrl": null,
+      "gitBranchName": null,
+      "description": "Session/project rows in the sidebar already carry small per-provider legend marks (ProviderMark). Nik (2026-12-22): add an option to show an active legend chart on hover over 'Providers' in the sidebar, so the marks are easy to read at a glance when many providers are in play. Hovering the OM-20 Providers button in the Projects header shows a legend popover (HoverCard primitive): every provider that appears in the current tree with its mark/colour, display name, and counts (projects and sessions per provider, live from the store). Only providers actually present are listed; providers disabled in Settings → Providers (OM-2) are excluded. Data derivation (grouping/counting) is a pure function with tests.",
+      "comments": [
+        {
+          "author": "CLI",
+          "date": "2026-12-22T19:52:49.173Z",
+          "text": "Implemented (commit fe81f680): hovering the OM-20 Providers button in the Projects header opens a HoverCard legend (250ms open delay; click still opens the Providers dialog). buildProviderLegend (pure, tested) derives entries from the tree's provider-filtered projects: only providers actually present, canonical order, unknown last, disabled providers (OM-2) excluded; counts are projects + sessions (session_count sums) live from the store. ProviderLegend renders mark + display name + counts per row, with an empty state. The collapsed rail's Providers icon button was NOT wrapped (icon-only rail; noted per brief) — it keeps its tooltip and the same dialog. Tests: derivation (5), rendering (3) — green."
+        },
+        {
+          "author": "CLI",
+          "date": "2026-12-23T00:23:51.552Z",
+          "text": "Follow-up fix (2026-12-22): the OM-24 helper module providerLegend.ts collided case-insensitively with ProviderLegend.tsx — Windows tsc rejected the pair (TS1149/1261/2305) during the round-2 Zenbook build, while Linux's case-sensitive toolchain resolved it cleanly. Fixed by renaming the helper to providerLegendUtils.ts (and its test to providerLegendUtils.test.ts) and updating all importers (ProviderLegend.tsx, ProjectTree/index.tsx, the test). Rename-only, zero runtime change. A case-insensitive stem sweep of src/ found no other collisions. Zenbook rebuilt and reinstalled from the new HEAD; dell-nik's build is functionally identical."
+        }
+      ]
+    }
+  }
+}
