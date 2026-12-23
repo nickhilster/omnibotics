@@ -234,7 +234,7 @@ export function ProvidersSection({
           </div>
 
           <div className="space-y-2">
-            {visibleRows.length === 0 && (
+            {hasDetectedProviders && visibleRows.length === 0 && (
               <p className="text-list text-muted-foreground px-3.5 py-2.5">
                 {t(
                   "settings.providers.noneDetected",

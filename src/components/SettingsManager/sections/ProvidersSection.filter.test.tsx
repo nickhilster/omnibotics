@@ -91,6 +91,8 @@ describe("ProvidersSection Only detected filter (OM-42)", () => {
   beforeEach(() => {
     state.providers = [detectedClaude, sessionlessCodex];
     state.hasDetectedProviders = true;
+    state.isDetectingProviders = false;
+    state.detectProviders = vi.fn(async () => true);
     state.providersOnlyDetected = false;
     state.userMetadata.settings.disabledProviderIds = [];
     vi.clearAllMocks();
@@ -142,6 +144,49 @@ describe("ProvidersSection Only detected filter (OM-42)", () => {
     render(<ProvidersSection isExpanded onToggle={() => {}} />);
     expect(
       screen.getByText("No providers detected on this machine yet.")
+    ).toBeTruthy();
+  });
+
+  it("does not claim an empty result before detection has run", () => {
+    // hasDetectedProviders is only set by a successful scan; before that the
+    // summary says "Detection has not run yet" and the empty-result note
+    // must not contradict it (Sol review, OM-42 fix).
+    state.providers = [];
+    state.hasDetectedProviders = false;
+    state.providersOnlyDetected = true;
+    render(<ProvidersSection isExpanded onToggle={() => {}} />);
+    expect(
+      screen.queryByText("No providers detected on this machine yet.")
+    ).toBeNull();
+    expect(
+      screen.getByText("Detection has not run yet on this machine.")
+    ).toBeTruthy();
+  });
+
+  it("does not claim an empty result while detection is in flight", () => {
+    state.providers = [];
+    state.hasDetectedProviders = false;
+    state.isDetectingProviders = true;
+    state.providersOnlyDetected = true;
+    render(<ProvidersSection isExpanded onToggle={() => {}} />);
+    expect(
+      screen.queryByText("No providers detected on this machine yet.")
+    ).toBeNull();
+  });
+
+  it("does not claim an empty result after a failed detection", () => {
+    // A failed scan leaves hasDetectedProviders false (the slice keeps the
+    // last known state), so the empty-result note stays hidden.
+    state.providers = [];
+    state.hasDetectedProviders = false;
+    state.detectProviders = vi.fn(async () => false);
+    state.providersOnlyDetected = true;
+    render(<ProvidersSection isExpanded onToggle={() => {}} />);
+    expect(
+      screen.queryByText("No providers detected on this machine yet.")
+    ).toBeNull();
+    expect(
+      screen.getByText("Detection has not run yet on this machine.")
     ).toBeTruthy();
   });
 
