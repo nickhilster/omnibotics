@@ -1,0 +1,56 @@
+{
+  "eventVersion": 1,
+  "eventId": "edef6ecc75e8b718d24899d01cf5793d63f05a7d3c79c8d607f738fa375fb69e",
+  "type": "issue.commented",
+  "createdAt": "2026-12-23T20:43:30.532Z",
+  "repository": {
+    "path": "/home/hatch/workspace/omnilogue-fork",
+    "name": "omnilogue-fork",
+    "idPrefix": "OM"
+  },
+  "issueId": "OM-43",
+  "payload": {
+    "comment": {
+      "author": "CLI",
+      "date": "2026-12-23T20:43:30.532Z",
+      "text": "Implemented (Phase C, 2026-12-23). Architecture note first: docs/split-view-note.md (commit 94c4e87a). Key decisions: (1) Pane model — a pane holds a tab id only; there is one live store and the active tab IS it (documents.ts plan §3), so the focused pane (its tab = activeDocumentId) renders the real screen and every other pane renders its tab's snapshot (registry icon/title for its saved view, tab label, project/session, saved history depth). No second tab system, no second store. (2) History stays per tab unchanged: TabDocument.history / live placeHistory belongs to the focused tab; panes add no history of their own. (3) Cap behaviour: at 3 panes 'Open in split' is disabled — no silent eviction/replacement. Opening a tab that already has a pane focuses that pane. Adding a pane does not move focus. (4) Closing a pane returns focus to its right neighbour, else left (neighbourAfterClose rule); closing the live pane activates that neighbour; closing down to one pane exits split. (5) Persistence: pane membership, focus and divider widths are in-memory per window session in a standalone zustand store (usePaneStore) — the repo's persisted homes (settings.json via saveSetting, inspector.v1 localStorage) are cross-session preferences, not a natural home for per-window-session state, per the ticket's wording. (6) Phone stays single-view: split invocations live in the tab strip (md-up only) and AppLayout renders split only when !isMobile (useIsMobile, max-width 767px); BottomTabBar untouched. (7) Density/scale: panes render inside the app root under the root density-comfortable class (OM-23) and webview uiScale zoom — no pane-level special-casing.\n\nImplementation (commits 21b4947e, caed6192): src/navigation/panes.ts (pure pane operations: openInSplit, toggleSplit, closePane, focusPane, resizePane/setPaneWidth, prunePanes, MAX_PANES=3, MIN_PANE_FRACTION) + src/layouts/shell/usePaneStore.ts; src/layouts/shell/SplitView.tsx (pane row, snapshot panes, draggable pointer-capture dividers, singleView phone path); TabStrip gains a tab context menu with 'Open in split' and a split toggle (Columns2, aria-pressed); AppLayout wires panes into the shell's view panel only when split is visible and the active tab has a pane, prunes panes when tabs close, and activates neighbours on pane focus/close. i18n: common.split.* keys in en/ja/ko/zh-CN/zh-TW + regenerated types.generated.ts.\n\nTest evidence: new suites green — panes.test.ts 21 tests (cap, insertion right of focused, focus return right/left, per-pane tab independence, divider width sum/min/pair isolation, prune) and SplitView.test.tsx 4 tests (two panes render two different tabs — live content in the focused pane, the other tab's snapshot beside it; focus/close callbacks; singleView phone rendering; <2 panes single view). npm run build (tsc -b && vite build) green. Touched-area suites: viewRegistry, MobileTabsButton, screenOwnership.tabs, pluralRender green; shell.characterization (2 settings snapshots) + reachability.shell (folder picker) + stateScope.invariant (settingsArea unclassified, from OM-19) + i18n:validate (25 pre-existing missing keys per non-en locale) all fail identically at pre-implementation HEAD — verified by stash, pre-existing, not from this change.\n\nLeft out, deliberately: non-focused panes are snapshots, not second live screens — a simultaneously live second screen would need a second store, which the tab model's plan §3 forbids; the note records this as the design of record. Pane widths are session-only (not restored after relaunch), per the ticket's 'per window session' wording."
+    },
+    "issue": {
+      "id": "OM-43",
+      "title": "Split view: up to 3 panes side by side",
+      "status": "Todo",
+      "statusType": "unstarted",
+      "priority": "medium",
+      "labels": [
+        "ui"
+      ],
+      "assignee": null,
+      "createdBy": null,
+      "project": "Omnilogue (TeamBotics fork)",
+      "milestone": null,
+      "initiative": null,
+      "cycle": null,
+      "parent": null,
+      "createdAt": "2026-12-23T03:08:23.587Z",
+      "updatedAt": "2026-12-23T20:43:30.532Z",
+      "startedAt": null,
+      "completedAt": null,
+      "canceledAt": null,
+      "linearUrl": null,
+      "gitBranchName": null,
+      "description": "## Description\n\nNik's ask (2026-12-22): \"currently only one tab can be on screen at a time, we should have an option for up to 3 splits.\"\n\nFiled for a future build round — NOT implemented as part of filing.\n\n## Spec\n\n- Panes are vertical splits (side-by-side columns), up to 3 panes on screen at once.\n- Each pane shows one tab (session/place) with its own active-tab state; the existing tab strip remains the source of tabs.\n- Invocation: tab context menu \"Open in split\" (adds a pane to the right with that tab) plus a split toggle in the tab bar. Closing a pane collapses back and returns focus sensibly.\n- Pane widths: draggable dividers; widths remembered per window session (persist via the existing settings/window-state mechanisms if a natural home exists).\n\n## Scope notes\n\n- Primary use: sessions — compare two agents' work side by side, or watch one session live while reading another.\n- The place/tab model (VIEW_REGISTRY) must be respected. Implementation starts with a short architecture note on how panes interact with place history and the phone tab bar. Desktop-first; phone keeps the single view.\n- Panes must respect Compact/Comfortable density (OM-23) and UI scale.",
+      "comments": [
+        {
+          "author": "CLI",
+          "date": "2026-12-23T20:22:40.814Z",
+          "text": "Scope confirmed INTO the next build (Nik, 2026-12-23). This ticket was filed spec-first on 2026-12-22; during the 2026-12-23 test drive of the Omnibotics build Nik asked how to use split view and, on learning it was spec-only, directed it into the next build's scope ('add that to the next build'). The first implementation step remains the short architecture note on how panes interact with place history and the phone tab bar (see Scope notes) — the build starts from that note, not from code. Related, also slated for the same build: OM-45 (project context menu 'Open in new tab')."
+        },
+        {
+          "author": "CLI",
+          "date": "2026-12-23T20:43:30.532Z",
+          "text": "Implemented (Phase C, 2026-12-23). Architecture note first: docs/split-view-note.md (commit 94c4e87a). Key decisions: (1) Pane model — a pane holds a tab id only; there is one live store and the active tab IS it (documents.ts plan §3), so the focused pane (its tab = activeDocumentId) renders the real screen and every other pane renders its tab's snapshot (registry icon/title for its saved view, tab label, project/session, saved history depth). No second tab system, no second store. (2) History stays per tab unchanged: TabDocument.history / live placeHistory belongs to the focused tab; panes add no history of their own. (3) Cap behaviour: at 3 panes 'Open in split' is disabled — no silent eviction/replacement. Opening a tab that already has a pane focuses that pane. Adding a pane does not move focus. (4) Closing a pane returns focus to its right neighbour, else left (neighbourAfterClose rule); closing the live pane activates that neighbour; closing down to one pane exits split. (5) Persistence: pane membership, focus and divider widths are in-memory per window session in a standalone zustand store (usePaneStore) — the repo's persisted homes (settings.json via saveSetting, inspector.v1 localStorage) are cross-session preferences, not a natural home for per-window-session state, per the ticket's wording. (6) Phone stays single-view: split invocations live in the tab strip (md-up only) and AppLayout renders split only when !isMobile (useIsMobile, max-width 767px); BottomTabBar untouched. (7) Density/scale: panes render inside the app root under the root density-comfortable class (OM-23) and webview uiScale zoom — no pane-level special-casing.\n\nImplementation (commits 21b4947e, caed6192): src/navigation/panes.ts (pure pane operations: openInSplit, toggleSplit, closePane, focusPane, resizePane/setPaneWidth, prunePanes, MAX_PANES=3, MIN_PANE_FRACTION) + src/layouts/shell/usePaneStore.ts; src/layouts/shell/SplitView.tsx (pane row, snapshot panes, draggable pointer-capture dividers, singleView phone path); TabStrip gains a tab context menu with 'Open in split' and a split toggle (Columns2, aria-pressed); AppLayout wires panes into the shell's view panel only when split is visible and the active tab has a pane, prunes panes when tabs close, and activates neighbours on pane focus/close. i18n: common.split.* keys in en/ja/ko/zh-CN/zh-TW + regenerated types.generated.ts.\n\nTest evidence: new suites green — panes.test.ts 21 tests (cap, insertion right of focused, focus return right/left, per-pane tab independence, divider width sum/min/pair isolation, prune) and SplitView.test.tsx 4 tests (two panes render two different tabs — live content in the focused pane, the other tab's snapshot beside it; focus/close callbacks; singleView phone rendering; <2 panes single view). npm run build (tsc -b && vite build) green. Touched-area suites: viewRegistry, MobileTabsButton, screenOwnership.tabs, pluralRender green; shell.characterization (2 settings snapshots) + reachability.shell (folder picker) + stateScope.invariant (settingsArea unclassified, from OM-19) + i18n:validate (25 pre-existing missing keys per non-en locale) all fail identically at pre-implementation HEAD — verified by stash, pre-existing, not from this change.\n\nLeft out, deliberately: non-focused panes are snapshots, not second live screens — a simultaneously live second screen would need a second store, which the tab model's plan §3 forbids; the note records this as the design of record. Pane widths are session-only (not restored after relaunch), per the ticket's 'per window session' wording."
+        }
+      ]
+    }
+  }
+}
