@@ -25,6 +25,7 @@
   "project.groupingWorktree": "ワークツリー別",
   "project.hiddenPatterns": "非表示パターン",
   "project.openInNewWindow": "新しいウインドウで開く",
+  "project.openInNewTab": "新しいタブで開く",
   "project.copyPath": "パスをコピー",
   "project.copyLastKnownPath": "最後に確認されたパスをコピー",
   "project.discoverProviders": "他のプロバイダーを検索",

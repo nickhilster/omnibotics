@@ -25,6 +25,7 @@
   "project.groupingWorktree": "워크트리별",
   "project.hiddenPatterns": "숨김 패턴",
   "project.openInNewWindow": "새 창에서 열기",
+  "project.openInNewTab": "새 탭에서 열기",
   "project.copyPath": "경로 복사",
   "project.copyLastKnownPath": "마지막 확인 경로 복사",
   "project.discoverProviders": "다른 프로바이더 검색",

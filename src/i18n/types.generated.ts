@@ -5,8 +5,8 @@
  * 직접 수정하지 마세요.
  *
  * 생성 명령: pnpm run generate:i18n-types
- * 생성 시간: 2026-12-23T15:52:57.973Z
- * 총 키 개수: 2560
+ * 생성 시간: 2026-12-23T20:29:35.010Z
+ * 총 키 개수: 2561
  * Namespace 수: 13
  */
 
@@ -595,7 +595,7 @@ export type AnalyticsKeys =
   | 'analytics.weeklyActivity';
 
 /**
- * session namespace의 번역 키 (362개)
+ * session namespace의 번역 키 (363개)
  * 파일: locales/{lang}/session.json
  */
 export type SessionKeys =
@@ -668,6 +668,7 @@ export type SessionKeys =
   | 'project.listOptions'
   | 'project.main'
   | 'project.notFound'
+  | 'project.openInNewTab'
   | 'project.openInNewWindow'
   | 'project.pathCopied'
   | 'project.pathUnavailable'
@@ -3955,6 +3956,7 @@ export type TranslationKey =
   | 'project.listOptions'
   | 'project.main'
   | 'project.notFound'
+  | 'project.openInNewTab'
   | 'project.openInNewWindow'
   | 'project.pathCopied'
   | 'project.pathUnavailable'

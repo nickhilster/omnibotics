@@ -84,6 +84,28 @@ describe("ProjectContextMenu listener wiring", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  it("offers 'Open in new tab' alongside 'Open in New Window' only when the tree passes a handler (OM-45)", () => {
+    const { unmount } = render(<ProjectContextMenu {...makeProps()} />);
+    expect(screen.queryByText("project.openInNewTab")).not.toBeInTheDocument();
+    unmount();
+
+    const onClose = vi.fn();
+    const onOpenInNewTab = vi.fn();
+    const onOpenInNewWindow = vi.fn();
+    render(<ProjectContextMenu {...makeProps({ onClose, onOpenInNewTab, onOpenInNewWindow })} />);
+
+    const tabItem = screen.getByText("project.openInNewTab");
+    const windowItem = screen.getByText("project.openInNewWindow");
+    // Siblings, tab first — and the new-window item stays.
+    expect(tabItem.compareDocumentPosition(windowItem) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    fireEvent.click(tabItem);
+    expect(onOpenInNewTab).toHaveBeenCalledTimes(1);
+    expect(onOpenInNewTab).toHaveBeenCalledWith(project);
+    expect(onOpenInNewWindow).not.toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it("offers the unavailable-location clear only when the tree passes a handler", () => {
     const { unmount } = render(<ProjectContextMenu {...makeProps()} />);
     expect(screen.queryByText("project.clearUnavailable.menu")).not.toBeInTheDocument();

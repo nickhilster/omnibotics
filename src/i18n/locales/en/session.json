@@ -25,6 +25,7 @@
   "project.groupingWorktree": "Group by worktree",
   "project.hiddenPatterns": "Hidden patterns",
   "project.openInNewWindow": "Open in New Window",
+  "project.openInNewTab": "Open in New Tab",
   "project.copyPath": "Copy path",
   "project.copyLastKnownPath": "Copy last-known path",
   "project.discoverProviders": "Find other providers",

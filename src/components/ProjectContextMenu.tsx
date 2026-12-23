@@ -1,7 +1,7 @@
 // src/components/ProjectContextMenu.tsx
 import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { EyeOff, Eye, Copy, ArrowRightLeft, AppWindow, Trash } from "lucide-react";
+import { EyeOff, Eye, Copy, ArrowRightLeft, AppWindow, PanelTop, Trash } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -27,6 +27,8 @@ interface ProjectContextMenuProps {
   onClearUnavailable?: () => void;
   /** Open the project in a new window (desktop). Omitted: no such item. */
   onOpenInNewWindow?: (project: ClaudeProject) => void;
+  /** Open the project in a new tab of this window (OM-45). Omitted: no such item. */
+  onOpenInNewTab?: (project: ClaudeProject) => void;
 }
 
 export const ProjectContextMenu: React.FC<ProjectContextMenuProps> = ({
@@ -40,6 +42,7 @@ export const ProjectContextMenu: React.FC<ProjectContextMenuProps> = ({
   onSelectProject,
   onClearUnavailable,
   onOpenInNewWindow,
+  onOpenInNewTab,
 }) => {
   const { t } = useTranslation();
   const menuRef = useRef<HTMLDivElement>(null);
@@ -188,6 +191,19 @@ export const ProjectContextMenu: React.FC<ProjectContextMenuProps> = ({
             </button>
           );
         })}
+
+        {onOpenInNewTab && (
+          <button
+            onClick={() => {
+              onOpenInNewTab(project);
+              onClose();
+            }}
+            className={menuItemClass}
+          >
+            <PanelTop className="w-4 h-4" />
+            <span>{t("project.openInNewTab")}</span>
+          </button>
+        )}
 
         {onOpenInNewWindow && (
           <button

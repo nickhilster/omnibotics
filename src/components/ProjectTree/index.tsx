@@ -60,6 +60,7 @@ import {
 } from "../../utils/providers";
 import { useFormat } from "@/lib/format/useFormat";
 import { canOpenWindows, openInNewWindow, projectWindowTarget } from "@/navigation/windows";
+import { openInNewTab } from "@/navigation/tabs";
 
 type ProviderTabId = "all" | ProviderId;
 
@@ -1247,6 +1248,18 @@ export const ProjectTree: React.FC<ProjectTreeProps> = ({
           onOpenInNewWindow={
             canOpenWindows() ? (project) => openInNewWindow(projectWindowTarget(project)) : undefined
           }
+          onOpenInNewTab={(project) => {
+            // The app's tab convention (navigation/tabs.ts): a brand-new tab
+            // right after the active one, focused on open — an already-open
+            // tab for the same project is NOT reused. The project opens the
+            // same way a plain click opens it, inside the new tab (OM-45).
+            void openInNewTab(async () => {
+              handleProjectClick(project);
+            }).catch((error: unknown) => {
+              console.error("Failed to open the project in a new tab:", error);
+              toast.error(t("session.openError"));
+            });
+          }}
           onClearUnavailable={openClearForMenuLocation}
         />
       )}

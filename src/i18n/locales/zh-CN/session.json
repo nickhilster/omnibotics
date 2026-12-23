@@ -25,6 +25,7 @@
   "project.groupingWorktree": "按工作树",
   "project.hiddenPatterns": "隐藏模式",
   "project.openInNewWindow": "在新窗口中打开",
+  "project.openInNewTab": "在新标签页中打开",
   "project.copyPath": "复制路径",
   "project.copyLastKnownPath": "复制上次已知路径",
   "project.discoverProviders": "查找其他提供商",
