@@ -96,6 +96,12 @@ describe("Providers button legacy tooltip (OM-46)", () => {
     // HoverCard default shadow-md rather than stacking with it.
     expect(card.className).not.toContain("shadow-md");
     expect(card.className).not.toMatch(/bg-popover\//);
+
+    // OM-49: the card is portalled out of the sidebar subtree. Staying
+    // inside the <aside> put it in the sidebar's stacking/paint context,
+    // where the workspace pane painted over its right edge.
+    expect(card.closest("aside")).toBeNull();
+    expect(document.body.contains(card)).toBe(true);
   });
 
   it("collapsed rail: the Providers icon button has no title tooltip but keeps its aria-label", () => {
