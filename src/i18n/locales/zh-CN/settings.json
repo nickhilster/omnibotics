@@ -596,5 +596,7 @@
   "settings.claudeAiExports.added_other": "已添加 claude.ai 导出（{{count}} 个对话）。",
   "settings.claudeAiExports.remove": "移除导出",
   "settings.claudeAiExports.removeConfirm": "从应用中移除此导出？导出文件本身不会被删除。",
-  "settings.claudeAiExports.removeFailed": "无法移除导出：{{detail}}"
+  "settings.claudeAiExports.removeFailed": "无法移除导出：{{detail}}",
+  "settings.providers.onlyDetected": "仅显示已检测到的",
+  "settings.providers.noneDetected": "此计算机上尚未检测到任何提供商。"
 }

@@ -596,5 +596,7 @@
   "settings.claudeAiExports.added_other": "已新增 claude.ai 匯出（{{count}} 個對話）。",
   "settings.claudeAiExports.remove": "移除匯出",
   "settings.claudeAiExports.removeConfirm": "要從應用程式移除此匯出嗎？匯出檔案本身不會被刪除。",
-  "settings.claudeAiExports.removeFailed": "無法移除匯出：{{detail}}"
+  "settings.claudeAiExports.removeFailed": "無法移除匯出：{{detail}}",
+  "settings.providers.onlyDetected": "僅顯示已偵測到的",
+  "settings.providers.noneDetected": "此電腦上尚未偵測到任何提供者。"
 }

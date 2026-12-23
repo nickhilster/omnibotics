@@ -596,5 +596,7 @@
   "settings.claudeAiExports.added_other": "claude.ai 내보내기를 추가했습니다 (대화 {{count}}개).",
   "settings.claudeAiExports.remove": "내보내기 제거",
   "settings.claudeAiExports.removeConfirm": "이 내보내기를 앱에서 제거할까요? 내보내기 파일 자체는 삭제되지 않습니다.",
-  "settings.claudeAiExports.removeFailed": "내보내기를 제거하지 못했습니다: {{detail}}"
+  "settings.claudeAiExports.removeFailed": "내보내기를 제거하지 못했습니다: {{detail}}",
+  "settings.providers.onlyDetected": "감지된 것만",
+  "settings.providers.noneDetected": "이 컴퓨터에서 아직 감지된 제공자가 없습니다."
 }

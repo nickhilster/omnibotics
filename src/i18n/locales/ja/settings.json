@@ -596,5 +596,7 @@
   "settings.claudeAiExports.added_other": "claude.ai エクスポートを追加しました（会話 {{count}} 件）。",
   "settings.claudeAiExports.remove": "エクスポートを削除",
   "settings.claudeAiExports.removeConfirm": "このエクスポートをアプリから削除しますか？エクスポートファイル自体は削除されません。",
-  "settings.claudeAiExports.removeFailed": "エクスポートを削除できませんでした: {{detail}}"
+  "settings.claudeAiExports.removeFailed": "エクスポートを削除できませんでした: {{detail}}",
+  "settings.providers.onlyDetected": "検出済みのみ",
+  "settings.providers.noneDetected": "このマシンではまだプロバイダーが検出されていません。"
 }
