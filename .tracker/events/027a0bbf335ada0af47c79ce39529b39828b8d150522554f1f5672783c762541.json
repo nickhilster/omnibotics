@@ -1,0 +1,51 @@
+{
+  "eventVersion": 1,
+  "eventId": "027a0bbf335ada0af47c79ce39529b39828b8d150522554f1f5672783c762541",
+  "type": "issue.commented",
+  "createdAt": "2026-12-23T20:22:40.814Z",
+  "repository": {
+    "path": "/home/hatch/workspace/omnilogue-fork",
+    "name": "omnilogue-fork",
+    "idPrefix": "OM"
+  },
+  "issueId": "OM-43",
+  "payload": {
+    "comment": {
+      "author": "CLI",
+      "date": "2026-12-23T20:22:40.814Z",
+      "text": "Scope confirmed INTO the next build (Nik, 2026-12-23). This ticket was filed spec-first on 2026-12-22; during the 2026-12-23 test drive of the Omnibotics build Nik asked how to use split view and, on learning it was spec-only, directed it into the next build's scope ('add that to the next build'). The first implementation step remains the short architecture note on how panes interact with place history and the phone tab bar (see Scope notes) — the build starts from that note, not from code. Related, also slated for the same build: OM-45 (project context menu 'Open in new tab')."
+    },
+    "issue": {
+      "id": "OM-43",
+      "title": "Split view: up to 3 panes side by side",
+      "status": "Todo",
+      "statusType": "unstarted",
+      "priority": "medium",
+      "labels": [
+        "ui"
+      ],
+      "assignee": null,
+      "createdBy": null,
+      "project": "Omnilogue (TeamBotics fork)",
+      "milestone": null,
+      "initiative": null,
+      "cycle": null,
+      "parent": null,
+      "createdAt": "2026-12-23T03:08:23.587Z",
+      "updatedAt": "2026-12-23T20:22:40.814Z",
+      "startedAt": null,
+      "completedAt": null,
+      "canceledAt": null,
+      "linearUrl": null,
+      "gitBranchName": null,
+      "description": "## Description\n\nNik's ask (2026-12-22): \"currently only one tab can be on screen at a time, we should have an option for up to 3 splits.\"\n\nFiled for a future build round — NOT implemented as part of filing.\n\n## Spec\n\n- Panes are vertical splits (side-by-side columns), up to 3 panes on screen at once.\n- Each pane shows one tab (session/place) with its own active-tab state; the existing tab strip remains the source of tabs.\n- Invocation: tab context menu \"Open in split\" (adds a pane to the right with that tab) plus a split toggle in the tab bar. Closing a pane collapses back and returns focus sensibly.\n- Pane widths: draggable dividers; widths remembered per window session (persist via the existing settings/window-state mechanisms if a natural home exists).\n\n## Scope notes\n\n- Primary use: sessions — compare two agents' work side by side, or watch one session live while reading another.\n- The place/tab model (VIEW_REGISTRY) must be respected. Implementation starts with a short architecture note on how panes interact with place history and the phone tab bar. Desktop-first; phone keeps the single view.\n- Panes must respect Compact/Comfortable density (OM-23) and UI scale.",
+      "comments": [
+        {
+          "author": "CLI",
+          "date": "2026-12-23T20:22:40.814Z",
+          "text": "Scope confirmed INTO the next build (Nik, 2026-12-23). This ticket was filed spec-first on 2026-12-22; during the 2026-12-23 test drive of the Omnibotics build Nik asked how to use split view and, on learning it was spec-only, directed it into the next build's scope ('add that to the next build'). The first implementation step remains the short architecture note on how panes interact with place history and the phone tab bar (see Scope notes) — the build starts from that note, not from code. Related, also slated for the same build: OM-45 (project context menu 'Open in new tab')."
+        }
+      ]
+    }
+  }
+}
