@@ -38,6 +38,7 @@ import { CustomDirectoriesSection } from "./sections/CustomDirectoriesSection";
 import { ClaudeAiExportsSection } from "./sections/ClaudeAiExportsSection";
 import { WslSection } from "./sections/WslSection";
 import { SessionResumeSection } from "./sections/SessionResumeSection";
+import { AboutSection } from "./sections/AboutSection";
 import { Segmented, SegmentedItem } from "@/components/ui/segmented";
 import { CLAUDE_PROVIDER_SETTINGS_KEY, placeNameKey } from "@/navigation/placeNames";
 import {
@@ -149,6 +150,7 @@ export const UnifiedSettingsManager: React.FC<UnifiedSettingsManagerProps> = ({
   const [isCustomDirsExpanded, setIsCustomDirsExpanded] = React.useState(false);
   const [isClaudeAiExportsExpanded, setIsClaudeAiExportsExpanded] = React.useState(false);
   const [isSessionResumeExpanded, setIsSessionResumeExpanded] = React.useState(false);
+  const [isAboutExpanded, setIsAboutExpanded] = React.useState(false);
   const [isWslExpanded, setIsWslExpanded] = React.useState(false);
 
   // Pending changes state (shared across components for dirty tracking)
@@ -283,6 +285,15 @@ export const UnifiedSettingsManager: React.FC<UnifiedSettingsManagerProps> = ({
         setTimeout(() => {
           document
             .getElementById("session-resume-settings")
+            ?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
+        }, 100);
+      }
+      if (sectionId === "about") {
+        setSettingsArea("app");
+        setIsAboutExpanded(true);
+        setTimeout(() => {
+          document
+            .getElementById("about-settings")
             ?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
         }, 100);
       }
@@ -518,6 +529,14 @@ export const UnifiedSettingsManager: React.FC<UnifiedSettingsManagerProps> = ({
                 isExpanded={isSessionResumeExpanded}
                 onToggle={(open) => setIsSessionResumeExpanded(open)}
                 readOnly={serverReadOnly}
+              />
+            </Card>
+
+            {/* About — app-level: version, TeamBotics + upstream credits, license (OM-17) */}
+            <Card className="shrink-0" id="about-settings">
+              <AboutSection
+                isExpanded={isAboutExpanded}
+                onToggle={(open) => setIsAboutExpanded(open)}
               />
             </Card>
           </div>

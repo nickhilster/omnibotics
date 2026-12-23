@@ -5,8 +5,8 @@
  * 직접 수정하지 마세요.
  *
  * 생성 명령: pnpm run generate:i18n-types
- * 생성 시간: 2026-12-12T13:56:37.294Z
- * 총 키 개수: 2516
+ * 생성 시간: 2026-12-23T15:52:57.973Z
+ * 총 키 개수: 2560
  * Namespace 수: 13
  */
 
@@ -44,7 +44,7 @@ export type I18nNamespace =
   | 'webui';
 
 /**
- * common namespace의 번역 키 (329개)
+ * common namespace의 번역 키 (332개)
  * 파일: locales/{lang}/common.json
  */
 export type CommonKeys =
@@ -58,6 +58,7 @@ export type CommonKeys =
   | 'common.appDescription'
   | 'common.appName'
   | 'common.back'
+  | 'common.brand.forkOf'
   | 'common.cancel'
   | 'common.clear'
   | 'common.close'
@@ -223,6 +224,7 @@ export type CommonKeys =
   | 'common.place.claudeCodeSettings'
   | 'common.place.edits'
   | 'common.place.messages'
+  | 'common.place.settings'
   | 'common.provider.aider'
   | 'common.provider.amazonq'
   | 'common.provider.antigravity'
@@ -246,6 +248,7 @@ export type CommonKeys =
   | 'common.provider.kilo'
   | 'common.provider.kimi'
   | 'common.provider.kiro'
+  | 'common.provider.lastEnabledError'
   | 'common.provider.llm'
   | 'common.provider.ompi'
   | 'common.provider.opencode'
@@ -592,7 +595,7 @@ export type AnalyticsKeys =
   | 'analytics.weeklyActivity';
 
 /**
- * session namespace의 번역 키 (357개)
+ * session namespace의 번역 키 (362개)
  * 파일: locales/{lang}/session.json
  */
 export type SessionKeys =
@@ -648,10 +651,14 @@ export type SessionKeys =
   | 'project.grouping'
   | 'project.groupingDirectory'
   | 'project.groupingNone'
+  | 'project.groupingProvider'
   | 'project.groupingTime'
   | 'project.groupingWorktree'
   | 'project.hiddenPatterns'
   | 'project.hide'
+  | 'project.legend.counts'
+  | 'project.legend.empty'
+  | 'project.legend.title'
   | 'project.library.favorites'
   | 'project.library.favoritesEmpty'
   | 'project.library.locationUnknown'
@@ -668,6 +675,7 @@ export type SessionKeys =
   | 'project.pathUnavailableGroup'
   | 'project.pathUnavailablePath'
   | 'project.projects'
+  | 'project.providerUnknown'
   | 'project.providers'
   | 'project.removePattern'
   | 'project.resetProviderFilters'
@@ -955,7 +963,7 @@ export type SessionKeys =
   | 'sessionPicker.title';
 
 /**
- * settings namespace의 번역 키 (593개)
+ * settings namespace의 번역 키 (629개)
  * 파일: locales/{lang}/settings.json
  */
 export type SettingsKeys =
@@ -977,6 +985,25 @@ export type SettingsKeys =
   | 'folderPicker.selectedPath'
   | 'folderPicker.validating'
   | 'folderPicker.validationError'
+  | 'settings.about.builtBy'
+  | 'settings.about.description'
+  | 'settings.about.forkNote'
+  | 'settings.about.licenseNote'
+  | 'settings.about.title'
+  | 'settings.about.viewOrigin'
+  | 'settings.appearance.density'
+  | 'settings.appearance.densityComfortable'
+  | 'settings.appearance.densityCompact'
+  | 'settings.appearance.densityDescription'
+  | 'settings.appearance.description'
+  | 'settings.appearance.theme'
+  | 'settings.appearance.themeDescription'
+  | 'settings.appearance.title'
+  | 'settings.appearance.uiScale'
+  | 'settings.appearance.uiScaleDescription'
+  | 'settings.area.app'
+  | 'settings.area.claude'
+  | 'settings.area.label'
   | 'settings.claudeAiExports'
   | 'settings.claudeAiExports.add'
   | 'settings.claudeAiExports.added'
@@ -994,6 +1021,7 @@ export type SettingsKeys =
   | 'settings.claudeAiExports.removeConfirm'
   | 'settings.claudeAiExports.removeFailed'
   | 'settings.claudeAiExports.webPathHint'
+  | 'settings.claudePage.description'
   | 'settings.context.userWide'
   | 'settings.context.userWideDesc'
   | 'settings.customDirectories'
@@ -1012,6 +1040,21 @@ export type SettingsKeys =
   | 'settings.customDirectories.remove'
   | 'settings.customDirectories.removeConfirm'
   | 'settings.customDirectories.serverManaged'
+  | 'settings.providers.chooseHeading'
+  | 'settings.providers.configure'
+  | 'settings.providers.description'
+  | 'settings.providers.noneDetected'
+  | 'settings.providers.notScanned'
+  | 'settings.providers.onlyDetected'
+  | 'settings.providers.rescan'
+  | 'settings.providers.saveFailed'
+  | 'settings.providers.scan'
+  | 'settings.providers.statusDetected'
+  | 'settings.providers.statusNoSessions'
+  | 'settings.providers.statusNotDetected'
+  | 'settings.providers.summary'
+  | 'settings.providers.title'
+  | 'settings.providers.toggleLabel'
   | 'settings.sessionResume.description'
   | 'settings.sessionResume.errorInvalid'
   | 'settings.sessionResume.errorInvalidCharacters'
@@ -1110,6 +1153,7 @@ export type SettingsKeys =
   | 'settingsManager.analyzer.whyComplex.reason2'
   | 'settingsManager.analyzer.whyComplex.reason3'
   | 'settingsManager.analyzer.whyComplex.title'
+  | 'settingsManager.appDescription'
   | 'settingsManager.command.hint'
   | 'settingsManager.command.jumpTo'
   | 'settingsManager.command.noResults'
@@ -3104,6 +3148,7 @@ export type TranslationKey =
   | 'common.appDescription'
   | 'common.appName'
   | 'common.back'
+  | 'common.brand.forkOf'
   | 'common.cancel'
   | 'common.clear'
   | 'common.close'
@@ -3269,6 +3314,7 @@ export type TranslationKey =
   | 'common.place.claudeCodeSettings'
   | 'common.place.edits'
   | 'common.place.messages'
+  | 'common.place.settings'
   | 'common.provider.aider'
   | 'common.provider.amazonq'
   | 'common.provider.antigravity'
@@ -3292,6 +3338,7 @@ export type TranslationKey =
   | 'common.provider.kilo'
   | 'common.provider.kimi'
   | 'common.provider.kiro'
+  | 'common.provider.lastEnabledError'
   | 'common.provider.llm'
   | 'common.provider.ompi'
   | 'common.provider.opencode'
@@ -3891,10 +3938,14 @@ export type TranslationKey =
   | 'project.grouping'
   | 'project.groupingDirectory'
   | 'project.groupingNone'
+  | 'project.groupingProvider'
   | 'project.groupingTime'
   | 'project.groupingWorktree'
   | 'project.hiddenPatterns'
   | 'project.hide'
+  | 'project.legend.counts'
+  | 'project.legend.empty'
+  | 'project.legend.title'
   | 'project.library.favorites'
   | 'project.library.favoritesEmpty'
   | 'project.library.locationUnknown'
@@ -3911,6 +3962,7 @@ export type TranslationKey =
   | 'project.pathUnavailableGroup'
   | 'project.pathUnavailablePath'
   | 'project.projects'
+  | 'project.providerUnknown'
   | 'project.providers'
   | 'project.removePattern'
   | 'project.resetProviderFilters'
@@ -4298,6 +4350,25 @@ export type TranslationKey =
   | 'sessionPicker.empty'
   | 'sessionPicker.subtitle'
   | 'sessionPicker.title'
+  | 'settings.about.builtBy'
+  | 'settings.about.description'
+  | 'settings.about.forkNote'
+  | 'settings.about.licenseNote'
+  | 'settings.about.title'
+  | 'settings.about.viewOrigin'
+  | 'settings.appearance.density'
+  | 'settings.appearance.densityComfortable'
+  | 'settings.appearance.densityCompact'
+  | 'settings.appearance.densityDescription'
+  | 'settings.appearance.description'
+  | 'settings.appearance.theme'
+  | 'settings.appearance.themeDescription'
+  | 'settings.appearance.title'
+  | 'settings.appearance.uiScale'
+  | 'settings.appearance.uiScaleDescription'
+  | 'settings.area.app'
+  | 'settings.area.claude'
+  | 'settings.area.label'
   | 'settings.claudeAiExports'
   | 'settings.claudeAiExports.add'
   | 'settings.claudeAiExports.added'
@@ -4315,6 +4386,7 @@ export type TranslationKey =
   | 'settings.claudeAiExports.removeConfirm'
   | 'settings.claudeAiExports.removeFailed'
   | 'settings.claudeAiExports.webPathHint'
+  | 'settings.claudePage.description'
   | 'settings.context.userWide'
   | 'settings.context.userWideDesc'
   | 'settings.customDirectories'
@@ -4333,6 +4405,21 @@ export type TranslationKey =
   | 'settings.customDirectories.remove'
   | 'settings.customDirectories.removeConfirm'
   | 'settings.customDirectories.serverManaged'
+  | 'settings.providers.chooseHeading'
+  | 'settings.providers.configure'
+  | 'settings.providers.description'
+  | 'settings.providers.noneDetected'
+  | 'settings.providers.notScanned'
+  | 'settings.providers.onlyDetected'
+  | 'settings.providers.rescan'
+  | 'settings.providers.saveFailed'
+  | 'settings.providers.scan'
+  | 'settings.providers.statusDetected'
+  | 'settings.providers.statusNoSessions'
+  | 'settings.providers.statusNotDetected'
+  | 'settings.providers.summary'
+  | 'settings.providers.title'
+  | 'settings.providers.toggleLabel'
   | 'settings.sessionResume.description'
   | 'settings.sessionResume.errorInvalid'
   | 'settings.sessionResume.errorInvalidCharacters'
@@ -4431,6 +4518,7 @@ export type TranslationKey =
   | 'settingsManager.analyzer.whyComplex.reason2'
   | 'settingsManager.analyzer.whyComplex.reason3'
   | 'settingsManager.analyzer.whyComplex.title'
+  | 'settingsManager.appDescription'
   | 'settingsManager.command.hint'
   | 'settingsManager.command.jumpTo'
   | 'settingsManager.command.noResults'

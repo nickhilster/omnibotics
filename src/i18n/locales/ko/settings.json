@@ -1,4 +1,10 @@
 {
+  "settings.about.title": "정보",
+  "settings.about.description": "이 빌드의 버전, 크레딧 및 라이선스 정보입니다.",
+  "settings.about.builtBy": "TeamBotics가 만들고 유지 관리합니다.",
+  "settings.about.forkNote": "Omnibotics는 jhlee0409가 만든 오픈 소스 프로젝트 Omnilogue의 포크입니다.",
+  "settings.about.viewOrigin": "GitHub에서 Omnilogue 보기",
+  "settings.about.licenseNote": "MIT 라이선스로 배포됩니다. Omnilogue의 저작권은 원저작자에게 있으며, 전체 라이선스 전문은 이 앱에 포함된 LICENSE 파일에서 확인할 수 있습니다.",
   "settingsManager.writeScope.label": "설정 쓰기 범위",
   "settings.appearance.density": "밀도",
   "settings.appearance.densityDescription": "컴포터블은 목록, 행, 카드에 더 넓은 여백과 둥근 모서리를 제공합니다. 컴팩트는 앱의 기본인 촘촘한 레이아웃입니다.",

@@ -1,4 +1,10 @@
 {
+  "settings.about.title": "情報",
+  "settings.about.description": "このビルドのバージョン、クレジット、ライセンスです。",
+  "settings.about.builtBy": "TeamBotics が開発・保守しています。",
+  "settings.about.forkNote": "Omnibotics は、jhlee0409 が作成したオープンソースプロジェクト Omnilogue のフォークです。",
+  "settings.about.viewOrigin": "GitHub で Omnilogue を見る",
+  "settings.about.licenseNote": "MIT ライセンスで公開されています。Omnilogue の著作権は原著作者に帰属し、ライセンス全文はこのアプリに含まれる LICENSE ファイルに記載されています。",
   "settingsManager.writeScope.label": "設定の書き込み範囲",
   "settings.appearance.density": "密度",
   "settings.appearance.densityDescription": "コンフォートはリスト、行、カードにゆとりと丸みのある角を持たせます。コンパクトはアプリ標準のタイトなレイアウトです。",

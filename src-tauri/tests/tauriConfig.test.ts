@@ -47,7 +47,7 @@ describe('Tauri Configuration Tests', () => {
 
   describe('Product Information Validation', () => {
     it('should have correct product name', () => {
-      expect(config.productName).toBe('Omnilogue (TeamBotics Fork)');
+      expect(config.productName).toBe('Omnibotics');
       expect(typeof config.productName).toBe('string');
       expect(config.productName.length).toBeGreaterThan(0);
     });
@@ -123,7 +123,7 @@ describe('Tauri Configuration Tests', () => {
         // title bar falls back to productName / CFBundleName instead of the
         // window's own title. See PR #337.
         expect(mainWindow.title).toBe('');
-        expect(config.productName).toBe('Omnilogue (TeamBotics Fork)');
+        expect(config.productName).toBe('Omnibotics');
       });
 
       it('should have reasonable default window dimensions', () => {
@@ -349,7 +349,7 @@ describe('Tauri Configuration Tests', () => {
       // window[0].title is empty by design (PR #337); productName remains the
       // canonical app name surfaced via CFBundleName.
       expect(config.app.windows[0].title).toBe('');
-      expect(config.productName).toBe('Omnilogue (TeamBotics Fork)');
+      expect(config.productName).toBe('Omnibotics');
       expect(config.productName).not.toContain('undefined');
       expect(config.productName).not.toContain('null');
     });

@@ -1,4 +1,10 @@
 {
+  "settings.about.title": "About",
+  "settings.about.description": "Version, credits and license for this build.",
+  "settings.about.builtBy": "Built and maintained by TeamBotics.",
+  "settings.about.forkNote": "Omnibotics is a fork of Omnilogue, the open-source project created by jhlee0409.",
+  "settings.about.viewOrigin": "Omnilogue on GitHub",
+  "settings.about.licenseNote": "Released under the MIT License. Omnilogue is © its original authors, and the full license text is included with this app in the LICENSE file.",
   "settingsManager.writeScope.label": "Settings write scope",
   "settingsManager.writeScope.editing": "Editing: {{scope}}",
   "settingsManager.writeScope.loading": "Checking file…",

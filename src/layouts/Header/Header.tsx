@@ -15,7 +15,8 @@ import { SCREEN_ICONS } from "@/components/icon/screenIcons";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { getAssetPath, isActionModifier, isMacOS, isTauri } from "@/utils/platform";
+import { getAssetPath, isActionModifier, isMacOS, isTauri, openExternalUrl } from "@/utils/platform";
+import { ORIGIN_REPO_URL } from "@/constants/brand";
 import { openInNewTab } from "@/navigation/tabs";
 import { MobileTabsButton } from "@/layouts/shell/MobileTabsButton";
 import { SettingDropdown } from "./SettingDropdown";
@@ -218,11 +219,24 @@ export const Header = ({ analyticsActions, analyticsComputed, updater }: HeaderP
 
       {/* Left: history + location. flex-1 on both sides keeps the tabs centred. */}
       <div className="relative z-10 flex min-w-0 flex-1 basis-0 items-center gap-1">
-        <div className={cn("pointer-events-none shrink-0 items-center gap-1", location.length > 0 ? "hidden md:flex" : "flex")}>
+        <div className={cn("pointer-events-none shrink-0 items-center gap-2", location.length > 0 ? "hidden md:flex" : "flex")}>
           <img src={getAssetPath("app-icon.png")} alt="" width={24} height={24} />
-          <span className="text-list font-semibold text-foreground">
-            {t("common.appName")}
-          </span>
+          <div className="flex flex-col justify-center leading-tight">
+            <span className="text-list font-semibold text-foreground">
+              {t("common.appName")}
+            </span>
+            {/* Upstream credit (OM-17 rebrand): the fork's name carries its
+                origin with it — "fork of Omnilogue", linking to the origin
+                repo through the app's external-link opener, never a raw
+                anchor (the webview must not navigate away). */}
+            <button
+              type="button"
+              onClick={() => void openExternalUrl(ORIGIN_REPO_URL)}
+              className="pointer-events-auto self-start text-caption text-muted-foreground transition-colors hover:text-foreground hover:underline"
+            >
+              {t("common.brand.forkOf")}
+            </button>
+          </div>
         </div>
         <ToolbarIconButton
           icon={ChevronLeft}

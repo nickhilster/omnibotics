@@ -20,7 +20,7 @@ describe('Tauri Configuration Import Tests', () => {
   });
 
   it('should maintain product information when imported', () => {
-    expect(tauriConfig.productName).toBe('Omnilogue (TeamBotics Fork)');
+    expect(tauriConfig.productName).toBe('Omnibotics');
     // Version should match semver format (stable or prerelease)
     expect(tauriConfig.version).toMatch(/^\d+\.\d+\.\d+(-[a-zA-Z0-9.-]+)?$/);
     expect(tauriConfig.identifier).toBe('app.teambotics.omnilogue-fork');

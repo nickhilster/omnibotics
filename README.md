@@ -11,6 +11,8 @@ Search and revisit sessions already on your machine, from Claude Code, Codex CLI
 
 [English](README.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md)
 
+> **About this fork:** this repository is **Omnibotics**, a TeamBotics fork of [Omnilogue](https://github.com/jhlee0409/omnilogue) by jhlee0409. The fork builds its own layer on the upstream app — the documentation below is upstream's and still describes the shared core. Omnibotics is distributed under the same [MIT License](LICENSE) as Omnilogue; the original copyright and license terms are retained in `LICENSE`.
+
 ![Omnilogue showing a sample conversation, project sidebar, tool calls, and message outline](docs/assets/transcript.webp)
 
 ## Installation

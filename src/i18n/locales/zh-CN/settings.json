@@ -1,4 +1,10 @@
 {
+  "settings.about.title": "关于",
+  "settings.about.description": "此版本的版本号、致谢与许可证信息。",
+  "settings.about.builtBy": "由 TeamBotics 构建与维护。",
+  "settings.about.forkNote": "Omnibotics 是 jhlee0409 创建的开源项目 Omnilogue 的分支。",
+  "settings.about.viewOrigin": "在 GitHub 上查看 Omnilogue",
+  "settings.about.licenseNote": "以 MIT 许可证发布。Omnilogue 的版权归其原作者所有，完整许可证文本见本应用随附的 LICENSE 文件。",
   "settingsManager.writeScope.label": "设置写入范围",
   "settings.appearance.density": "密度",
   "settings.appearance.densityDescription": "舒适模式让列表、行和卡片更宽松，圆角更圆润。紧凑模式是应用默认的紧凑布局。",

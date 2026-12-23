@@ -1,4 +1,10 @@
 {
+  "settings.about.title": "關於",
+  "settings.about.description": "此版本的版本號、致謝與授權資訊。",
+  "settings.about.builtBy": "由 TeamBotics 建構與維護。",
+  "settings.about.forkNote": "Omnibotics 是 jhlee0409 建立的開源專案 Omnilogue 的分支。",
+  "settings.about.viewOrigin": "在 GitHub 上查看 Omnilogue",
+  "settings.about.licenseNote": "以 MIT 授權發布。Omnilogue 的版權歸其原作者所有，完整授權文字見本應用隨附的 LICENSE 檔案。",
   "settingsManager.writeScope.label": "設定寫入範圍",
   "settings.appearance.density": "密度",
   "settings.appearance.densityDescription": "舒適模式讓清單、列和卡片更寬鬆，圓角更圓潤。緊湊模式是應用程式預設的緊湊佈局。",
