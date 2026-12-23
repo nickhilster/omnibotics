@@ -188,8 +188,12 @@ Decisions recorded 2026-12-22 (also on OM-11):
 4. Digest generation in Phase 3: acceptable to spend the user's own configured
    model calls (CodexSidecar curation precedent), or keep handoff 100%
    deterministic/local forever?
-   **OPEN:** Nik asked for a fuller explanation before deciding (2026-12-22).
-   No decision recorded.
+   **DECIDED:** the model-digest capability is allowed to exist in Phase 3
+   (OM-38) — opt-in per handoff, using the user's own configured model, with
+   the digest always user-reviewed and editable in the preview before
+   delivery. The deterministic brief remains the default. (Decided 2026-12-22
+   after the fuller explanation; all five questions in this section are now
+   decided.)
 5. Does handoff need to exist in Server Mode (phone-initiated), or desktop-only
    for now?
    **DECIDED:** desktop-only for now; handoff becomes a first-class feature of
