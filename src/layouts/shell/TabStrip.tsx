@@ -19,7 +19,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, CircleAlert, Plus, X } from "lucide-react";
+import { ChevronDown, CircleAlert, Columns2, Plus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { TooltipButton } from "@/shared/TooltipButton";
 import {
@@ -31,6 +31,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { activateTab, closeTab, type TabScreens } from "@/navigation/tabs";
 import { neighbourAfterClose } from "@/navigation/documents";
+import { canOpenInSplit } from "@/navigation/panes";
+import { usePaneStore } from "./usePaneStore";
 import { useCommandRunner } from "@/commands/CommandRunner";
 import { shortcutLabel } from "@/commands/keys";
 import { getCommand } from "@/commands/registry";
@@ -73,6 +75,46 @@ export function TabStrip({ screens }: TabStripProps) {
   const [focusId, setFocusId] = useState<string | null>(null);
   const activeId = items.find((item) => item.active)?.id ?? null;
   const stopId = focusId && items.some((item) => item.id === focusId) ? focusId : activeId;
+  // Split view (OM-43): the strip stays the source of tabs; its context
+  // menu and toggle only name panes over existing tabs.
+  const paneStore = usePaneStore();
+  const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
+
+  useEffect(() => {
+    if (!menu) return;
+    const close = () => setMenu(null);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") close();
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", onKey);
+    window.addEventListener("resize", close);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", close);
+    };
+  }, [menu]);
+
+  const openInSplit = (id: string) => {
+    const store = usePaneStore.getState();
+    if (store.tabIds.includes(id)) {
+      // Already in a pane: "Open in split" focuses that pane (activates it).
+      store.focusPane(store.tabIds.indexOf(id));
+      void activateTab(id, screens);
+    } else if (activeId) {
+      store.openInSplit(id, activeId);
+    }
+    setMenu(null);
+  };
+
+  const toggleSplit = () => {
+    if (!activeId) return;
+    usePaneStore.getState().toggleSplit(
+      items.map((item) => item.id),
+      activeId,
+    );
+  };
 
   useEffect(() => setFocusId(null), [activeId]);
 
@@ -165,6 +207,7 @@ export function TabStrip({ screens }: TabStripProps) {
               });
             }}
             onOpen={() => open(item.id)}
+            onContextMenu={(x, y) => setMenu({ id: item.id, x, y })}
             onClose={() => close(item.id)}
             onCloseFromKeyboard={() => {
               focusNextRef.current = neighbourAfterClose(items, item.id);
@@ -202,6 +245,41 @@ export function TabStrip({ screens }: TabStripProps) {
 
       <TooltipButton
         type="button"
+        onClick={toggleSplit}
+        aria-label={t("common.split.toggle")}
+        aria-pressed={paneStore.tabIds.length > 0}
+        content={t("common.split.toggle")}
+        className={cn(
+          "mb-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md hover:text-foreground hover:bg-muted",
+          paneStore.tabIds.length > 0 ? "text-foreground bg-muted" : "text-muted-foreground"
+        )}
+      >
+        <Columns2 className="w-4 h-4" />
+      </TooltipButton>
+
+      {menu && (
+        <div
+          role="menu"
+          aria-label={t("common.split.openInSplit")}
+          className="fixed z-50 min-w-44 rounded-md border border-border bg-popover p-1 shadow-md"
+          style={{ left: menu.x, top: menu.y }}
+          onMouseDown={(event) => event.stopPropagation()}
+        >
+          <button
+            type="button"
+            role="menuitem"
+            disabled={!canOpenInSplit(paneStore, menu.id)}
+            onClick={() => openInSplit(menu.id)}
+            className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-list text-popover-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Columns2 className="h-4 w-4 shrink-0 text-muted-foreground" />
+            {t("common.split.openInSplit")}
+          </button>
+        </div>
+      )}
+
+      <TooltipButton
+        type="button"
         onClick={() => commands.run("tab.new")}
         aria-label={t("common.command.newTab")}
         content={withShortcut(t("common.command.newTab"), "tab.new")}
@@ -219,13 +297,15 @@ interface DocumentTabProps {
   onFocus: () => void;
   onBlur: () => void;
   onOpen: () => void;
+  /** Right-click: the strip's context menu opens at the pointer (OM-43). */
+  onContextMenu: (x: number, y: number) => void;
   onClose: () => void;
   /** Delete / Backspace on the focused tab: focus goes to the tab taking its place. */
   onCloseFromKeyboard: () => void;
   closeLabel: string;
 }
 
-function DocumentTab({ item, tabStop, onFocus, onBlur, onOpen, onClose, onCloseFromKeyboard, closeLabel }: DocumentTabProps) {
+function DocumentTab({ item, tabStop, onFocus, onBlur, onOpen, onContextMenu, onClose, onCloseFromKeyboard, closeLabel }: DocumentTabProps) {
   const Glyph = item.unavailable ? CircleAlert : item.icon;
   return (
     <button
@@ -240,6 +320,10 @@ function DocumentTab({ item, tabStop, onFocus, onBlur, onOpen, onClose, onCloseF
       title={item.label}
       onFocus={onFocus}
       onBlur={onBlur}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        onContextMenu(event.clientX, event.clientY);
+      }}
       onClick={() => {
         if (!item.active) onOpen();
       }}

@@ -45,6 +45,11 @@ import { ContentHeader } from "@/layouts/shell/ContentHeader";
 import { MobileAnalyticsSubNav } from "@/layouts/shell/MobileAnalyticsSubNav";
 import { StatusBar } from "@/layouts/shell/StatusBar";
 import { TabStrip } from "@/layouts/shell/TabStrip";
+import { SplitView, type SplitPaneInfo } from "@/layouts/shell/SplitView";
+import { usePaneStore } from "@/layouts/shell/usePaneStore";
+import { useTabItems } from "@/layouts/shell/useTabItems";
+import { activateTab } from "@/navigation/tabs";
+import { isSplitVisible } from "@/navigation/panes";
 import { TabUnavailableNotice } from "@/layouts/shell/TabUnavailableNotice";
 import {
   VIEW_REGISTRY,
@@ -198,6 +203,50 @@ export const AppLayout: React.FC<AppLayoutProps> = (props) => {
   const run = (id: Parameters<typeof dispatchCommand>[0]) => dispatchCommand(id, getCommandContext);
   // Opening a tab loads its screen's data the way the toolbar tabs do.
   const tabScreens = { openView: analyticsActions.openView };
+  // Split view (OM-43, docs/split-view-note.md): panes name tabs; the
+  // focused pane is the live store, the others render their tab snapshots.
+  // Phones never render it (`isMobile`, the max-width 767px breakpoint).
+  const documents = useAppStore((s) => s.documents);
+  const activeDocumentId = useAppStore((s) => s.activeDocumentId);
+  const paneTabIds = usePaneStore((s) => s.tabIds);
+  const paneWidths = usePaneStore((s) => s.widths);
+  const tabItems = useTabItems();
+  React.useEffect(() => {
+    usePaneStore.getState().prunePanes(new Set(documents.map((d) => d.id)));
+  }, [documents]);
+  const splitVisible =
+    !isMobile &&
+    isSplitVisible({ tabIds: paneTabIds, focusedIndex: 0, widths: paneWidths }) &&
+    paneTabIds.includes(activeDocumentId);
+  const paneInfos: SplitPaneInfo[] = paneTabIds.map((id) => {
+    const doc = documents.find((d) => d.id === id);
+    const item = tabItems.find((i) => i.id === id);
+    return {
+      id,
+      icon: item?.icon ?? VIEW_REGISTRY[doc?.view ?? "conversation"].icon,
+      label: item?.label ?? doc?.title ?? "",
+      viewTitle: doc ? t(VIEW_REGISTRY[doc.view].titleKey) : (item?.label ?? ""),
+      projectName: doc?.projectName ?? null,
+      sessionTitle: doc?.title ?? null,
+      historyDepth: doc?.history.back.length ?? 0,
+      unavailable: doc?.unavailable != null,
+    };
+  });
+  const focusPaneById = (id: string) => {
+    const store = usePaneStore.getState();
+    store.focusPane(store.tabIds.indexOf(id));
+    void activateTab(id, tabScreens);
+  };
+  const closePaneById = (id: string) => {
+    const store = usePaneStore.getState();
+    const index = store.tabIds.indexOf(id);
+    if (index === -1) return;
+    // Focus returns to the right neighbour, else the left (the note).
+    const neighbour = store.tabIds[index + 1] ?? store.tabIds[index - 1];
+    const wasLive = id === activeDocumentId;
+    store.closePane(index);
+    if (wasLive && neighbour) void activateTab(neighbour, tabScreens);
+  };
   // Legacy favourites learn where they live once their project is open.
   useFavoriteRefBackfill();
   // Highlights are projections of the place (plan C3); primitives only, so
@@ -393,15 +442,37 @@ export const AppLayout: React.FC<AppLayoutProps> = (props) => {
         </>
       }
       main={
-        <Frame>
-          <Screen
-            view={screen}
-            analyticsState={analyticsState}
-            analyticsActions={analyticsActions}
-            onTokenStatClick={handleTokenStatClick}
-            isMobile={isMobile}
+        splitVisible ? (
+          <SplitView
+            panes={paneInfos}
+            activePaneId={activeDocumentId}
+            widths={paneWidths}
+            liveContent={
+              <Frame>
+                <Screen
+                  view={screen}
+                  analyticsState={analyticsState}
+                  analyticsActions={analyticsActions}
+                  onTokenStatClick={handleTokenStatClick}
+                  isMobile={isMobile}
+                />
+              </Frame>
+            }
+            onFocusPane={focusPaneById}
+            onClosePane={closePaneById}
+            onResizePane={(divider, delta) => usePaneStore.getState().resizePane(divider, delta)}
           />
-        </Frame>
+        ) : (
+          <Frame>
+            <Screen
+              view={screen}
+              analyticsState={analyticsState}
+              analyticsActions={analyticsActions}
+              onTokenStatClick={handleTokenStatClick}
+              isMobile={isMobile}
+            />
+          </Frame>
+        )
       }
       mainLabelledBy={viewPanelLabel}
       inspector={

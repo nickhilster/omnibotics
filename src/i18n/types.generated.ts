@@ -5,8 +5,8 @@
  * 직접 수정하지 마세요.
  *
  * 생성 명령: pnpm run generate:i18n-types
- * 생성 시간: 2026-12-23T20:29:35.010Z
- * 총 키 개수: 2561
+ * 생성 시간: 2026-12-23T20:39:48.454Z
+ * 총 키 개수: 2569
  * Namespace 수: 13
  */
 
@@ -44,7 +44,7 @@ export type I18nNamespace =
   | 'webui';
 
 /**
- * common namespace의 번역 키 (332개)
+ * common namespace의 번역 키 (340개)
  * 파일: locales/{lang}/common.json
  */
 export type CommonKeys =
@@ -306,6 +306,14 @@ export type CommonKeys =
   | 'common.settings.view.showMinimap'
   | 'common.settings.view.title'
   | 'common.show'
+  | 'common.split.closePane'
+  | 'common.split.closePaneNamed'
+  | 'common.split.historyDepth'
+  | 'common.split.openInSplit'
+  | 'common.split.resizePane'
+  | 'common.split.showLive'
+  | 'common.split.snapshot'
+  | 'common.split.toggle'
   | 'common.tabs.all'
   | 'common.tabs.closeNamed'
   | 'common.tabs.closeThis'
@@ -3397,6 +3405,14 @@ export type TranslationKey =
   | 'common.settings.view.showMinimap'
   | 'common.settings.view.title'
   | 'common.show'
+  | 'common.split.closePane'
+  | 'common.split.closePaneNamed'
+  | 'common.split.historyDepth'
+  | 'common.split.openInSplit'
+  | 'common.split.resizePane'
+  | 'common.split.showLive'
+  | 'common.split.snapshot'
+  | 'common.split.toggle'
   | 'common.tabs.all'
   | 'common.tabs.closeNamed'
   | 'common.tabs.closeThis'
