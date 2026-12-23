@@ -16,9 +16,22 @@ export const METADATA_SCHEMA_VERSION = 1;
 // ============================================================================
 
 /** Metadata for individual sessions */
+/** One confirmed handoff of a session (OM-36): app-owned state only —
+ * never written into either provider's session store (spec §5.4). */
+export interface HandoffRecord {
+  targetProvider: string;
+  /** ISO timestamp of the confirmed handoff. */
+  at: string;
+  /** Absolute path of the package folder that was written. */
+  packagePath: string;
+  deliveryMode: "clipboard" | "package-only";
+}
+
 export interface SessionMetadata {
   /** Custom name for the session (overrides auto-generated summary) */
   customName?: string;
+  /** Confirmed handoffs of this session, oldest first (OM-36). */
+  handoffs?: HandoffRecord[];
   /** Whether the session is starred/favorited */
   starred?: boolean;
   /** User-defined tags for organization */
@@ -123,6 +136,8 @@ export interface UserSettings {
   resumeCliArgs?: Record<string, string>;
   /** Desktop live refresh (watching the history folders); absent means on (#820) */
   liveRefresh?: boolean;
+  /** Handoff package base directory (OM-36); absent = ~/Documents/Omnilogue Handoffs/ */
+  handoffBaseDir?: string;
 }
 
 /** Whether desktop live refresh is on: unless it was turned off (#820). */
@@ -170,7 +185,8 @@ export const isSessionMetadataEmpty = (metadata: SessionMetadata): boolean => {
     (!metadata.tags || metadata.tags.length === 0) &&
     !metadata.notes &&
     !metadata.hasClaudeCodeName &&
-    !metadata.ref
+    !metadata.ref &&
+    (!metadata.handoffs || metadata.handoffs.length === 0)
   );
 };
 

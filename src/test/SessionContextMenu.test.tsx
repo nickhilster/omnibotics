@@ -129,6 +129,30 @@ describe("SessionContextMenu listener wiring", () => {
     });
   });
 
+  it("shows the handoff item and fires onHandOff when enabled (OM-36)", async () => {
+    const onHandOff = vi.fn();
+    render(<SessionContextMenu {...makeProps({ onHandOff, supportsHandoff: true })} />);
+    const item = Array.from(document.querySelectorAll('[role="menuitem"]')).find((el) =>
+      el.textContent?.includes("Hand off to…"),
+    );
+    expect(item).toBeDefined();
+    expect(item).not.toHaveAttribute("disabled");
+    (item as HTMLElement).click();
+    expect(onHandOff).toHaveBeenCalledTimes(1);
+  });
+
+  it("disables the handoff item when the session has no cwd (OM-36)", async () => {
+    const onHandOff = vi.fn();
+    render(<SessionContextMenu {...makeProps({ onHandOff, supportsHandoff: false })} />);
+    const item = Array.from(document.querySelectorAll('[role="menuitem"]')).find((el) =>
+      el.textContent?.includes("Hand off to…"),
+    );
+    expect(item).toBeDefined();
+    expect(item).toHaveAttribute("disabled");
+    (item as HTMLElement).click();
+    expect(onHandOff).not.toHaveBeenCalled();
+  });
+
   it("removes both listeners on unmount (cleanup symmetric with capture flag)", async () => {
     const onClose = vi.fn();
     const { unmount } = render(<SessionContextMenu {...makeProps({ onClose })} />);

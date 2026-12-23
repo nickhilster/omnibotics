@@ -2,6 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   AppWindow,
+  ArrowRightLeft,
   Pencil,
   RotateCcw,
   SquareTerminal,
@@ -46,6 +47,10 @@ interface SessionContextMenuProps {
   onRevealInFinder: (e: React.MouseEvent) => void;
   onMoveSession: (e: React.MouseEvent) => void;
   onDeleteSession: (e: React.MouseEvent) => void;
+  /** Hand off to another provider (OM-36). Omitted: no handoff item. */
+  onHandOff?: (e: React.MouseEvent) => void;
+  /** Handoff needs the session's working directory; false disables the item. */
+  supportsHandoff?: boolean;
   /** Starred (the sidebar's favourites). Omitted: no favourite item. */
   isFavorite?: boolean;
   onToggleFavorite?: () => void;
@@ -90,6 +95,8 @@ export const SessionContextMenu: React.FC<SessionContextMenuProps> = ({
   onRevealInFinder,
   onMoveSession,
   onDeleteSession,
+  onHandOff,
+  supportsHandoff = true,
   isFavorite = false,
   onToggleFavorite,
   onOpenInNewWindow,
@@ -317,6 +324,32 @@ export const SessionContextMenu: React.FC<SessionContextMenuProps> = ({
             <span>{t("session.move.menuItem", "Move to project…")}</span>
           </button>
         )}
+
+        {onHandOff &&
+          (supportsHandoff ? (
+            <button type="button" role="menuitem" onClick={handleAction(onHandOff)} className={menuItemClass}>
+              <ArrowRightLeft className="w-3.5 h-3.5" />
+              <span>{t("session.handoff.menuItem", "Hand off to…")}</span>
+            </button>
+          ) : (
+            <MenuItemHint
+              hint={t(
+                "session.handoff.noCwd",
+                "Handoff needs the session's working directory, which is unknown for this session.",
+              )}
+            >
+              <button
+                type="button"
+                role="menuitem"
+                disabled
+                aria-disabled="true"
+                className={cn(menuItemClass, "cursor-not-allowed opacity-50 hover:bg-transparent")}
+              >
+                <ArrowRightLeft className="w-3.5 h-3.5" />
+                <span>{t("session.handoff.menuItem", "Hand off to…")}</span>
+              </button>
+            </MenuItemHint>
+          ))}
 
         {supportsSessionDeletion && (
           <>

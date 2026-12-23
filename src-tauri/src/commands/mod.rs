@@ -4,6 +4,7 @@ pub mod claude_ai_export;
 pub mod claude_settings;
 pub mod feedback;
 pub mod fs_utils;
+pub mod handoff;
 pub mod mcp_presets;
 pub mod metadata;
 pub mod multi_provider;

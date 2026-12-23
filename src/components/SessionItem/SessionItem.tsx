@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from "react";
-import { Check, ChevronDown, ChevronRight, Ellipsis, RotateCcwClock, Star } from "lucide-react";
+import { ArrowRightLeft, Check, ChevronDown, ChevronRight, Ellipsis, RotateCcwClock, Star } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { Num } from "@/lib/format/Num";
@@ -12,6 +12,9 @@ import { SessionNameEditor } from "./components/SessionNameEditor";
 import { SessionContextMenu } from "./components/SessionContextMenu";
 import { SessionDeleteDialog } from "./components/SessionDeleteDialog";
 import { SessionMoveDialog } from "./components/SessionMoveDialog";
+import { SessionHandoffDialog } from "./components/SessionHandoffDialog";
+import { joinPath, revealPackageFile } from "@/services/handoff/handoffApi";
+import { isTauri } from "@/utils/platform";
 import { SessionMeta } from "./components/SessionMeta";
 import type { SessionItemProps } from "./types";
 import { useOpenSessionInNewTab } from "@/contexts/openInNewTab";
@@ -59,6 +62,9 @@ export const SessionItem: React.FC<SessionItemProps> = ({
   const [contextMenu, setContextMenu] = useState<ContextMenuPosition | null>(null);
   const isFavorite = useAppStore((s) => s.userMetadata.sessions[session.session_id]?.starred === true);
   const toggleSessionFavorite = useAppStore((s) => s.toggleSessionFavorite);
+  const [isHandoffDialogOpen, setIsHandoffDialogOpen] = useState(false);
+  const handoffs = useAppStore((s) => s.userMetadata.sessions[session.session_id]?.handoffs);
+  const latestHandoff = handoffs && handoffs.length > 0 ? handoffs[handoffs.length - 1] : undefined;
 
   const openInNewTab = useOpenSessionInNewTab();
 
@@ -146,6 +152,8 @@ export const SessionItem: React.FC<SessionItemProps> = ({
           onRevealInFinder={editing.handleRevealInFinder}
           onMoveSession={editing.handleMoveSession}
           onDeleteSession={editing.handleDeleteSession}
+          onHandOff={() => setIsHandoffDialogOpen(true)}
+          supportsHandoff={!!editing.projectCwd}
           isFavorite={isFavorite}
           onToggleFavorite={() => void toggleSessionFavorite(session, project)}
           onOpenInNewWindow={
@@ -175,6 +183,15 @@ export const SessionItem: React.FC<SessionItemProps> = ({
         onConfirm={editing.handleConfirmDeleteSession}
       />
 
+      <SessionHandoffDialog
+        open={isHandoffDialogOpen}
+        onOpenChange={setIsHandoffDialogOpen}
+        session={session}
+        providerId={editing.providerId}
+        title={name}
+        cwd={editing.projectCwd ?? null}
+      />
+
       {editing.supportsSessionMove && (
         <SessionMoveDialog
           open={editing.isMoveDialogOpen}
@@ -201,6 +218,31 @@ export const SessionItem: React.FC<SessionItemProps> = ({
       <RotateCcwClock className="w-3.5 h-3.5" aria-hidden="true" />
       <span className="sr-only">{t("session.promptHistory.label")}</span>
     </span>
+  );
+
+  // Provenance badge (OM-36): the latest confirmed handoff, recorded in
+  // app-owned metadata only. Clicking reveals the package folder.
+  const handoffMark = latestHandoff && (
+    <button
+      type="button"
+      title={t("session.handoff.badge", "Handed off → {{provider}} at {{time}}", {
+        provider: latestHandoff.targetProvider,
+        time: new Date(latestHandoff.at).toLocaleString(),
+      })}
+      aria-label={t("session.handoff.badge", "Handed off → {{provider}} at {{time}}", {
+        provider: latestHandoff.targetProvider,
+        time: new Date(latestHandoff.at).toLocaleString(),
+      })}
+      className="shrink-0 text-muted-foreground hover:text-foreground"
+      onClick={(e) => {
+        e.stopPropagation();
+        if (isTauri()) {
+          void revealPackageFile(joinPath(latestHandoff.packagePath, "BRIEF.md")).catch(() => undefined);
+        }
+      }}
+    >
+      <ArrowRightLeft className="w-3.5 h-3.5" aria-hidden="true" />
+    </button>
   );
 
   if (variant === "compact") {
@@ -312,6 +354,7 @@ export const SessionItem: React.FC<SessionItemProps> = ({
           </span>
         )}
         {promptHistoryMark}
+        {handoffMark}
         {favoriteMark}
         {disclose && (
           <span
@@ -465,6 +508,7 @@ export const SessionItem: React.FC<SessionItemProps> = ({
             onContextMenuOpenChange={editing.setIsContextMenuOpen}
           />
           )}
+          {handoffMark}
           {favoriteMark}
         </div>
       </div>

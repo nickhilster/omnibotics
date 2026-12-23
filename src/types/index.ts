@@ -130,6 +130,7 @@ export type {
   WslDistro,
   WslSettings,
   SessionMetadata,
+  HandoffRecord,
   ProjectMetadata,
   GroupingMode,
   UserSettings,

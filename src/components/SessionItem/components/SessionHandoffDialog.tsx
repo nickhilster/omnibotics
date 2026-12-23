@@ -1,0 +1,404 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { ArrowRightLeft, ClipboardCopy, FolderOpen, LoaderCircle, TriangleAlert } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  Textarea,
+} from "@/components/ui";
+import type { ClaudeSession, ProviderId } from "@/types";
+import { useAppStore } from "@/store/useAppStore";
+import { getProviderLabel, getResumeCommand, PROVIDER_IDS } from "@/utils/providers";
+import { parseResumeArgs } from "@/utils/resumeArgs";
+import { copyTextToClipboard } from "@/utils/clipboard";
+import { isTauri } from "@/utils/platform";
+import {
+  buildHandoffPackage,
+  buildSeedPrompt,
+  type HandoffGitState,
+  type HandoffPackage,
+} from "@/services/handoff/package";
+import {
+  createHandoffPackageDir,
+  getHandoffDefaultDir,
+  getHandoffGitState,
+  joinPath,
+  loadSessionMessages,
+  revealPackageFile,
+  writeHandoffFile,
+} from "@/services/handoff/handoffApi";
+import type { ClaudeMessage } from "@/types";
+
+interface SessionHandoffDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  session: ClaudeSession;
+  providerId: string;
+  title: string;
+  /** The session's working directory; the menu entry is disabled without one. */
+  cwd: string | null;
+}
+
+type DeliveryMode = "clipboard" | "package-only";
+type ClipboardContent = "seed" | "full-brief";
+
+/** move_session.rs's recent-write window: inside it the transcript may still grow. */
+const ACTIVE_WINDOW_MS = 120_000;
+
+/**
+ * Hand off to… (OM-36, docs/handoff-spec.md §5): target picker, mandatory
+ * preview & confirm with an editable brief, then package write + clipboard
+ * or package-only delivery. Nothing is written or copied before confirm,
+ * and no process is launched (seeded launch is OM-37).
+ */
+export const SessionHandoffDialog: React.FC<SessionHandoffDialogProps> = ({
+  open,
+  onOpenChange,
+  session,
+  providerId,
+  title,
+  cwd,
+}) => {
+  const { t } = useTranslation();
+  const detectedProviders = useAppStore((s) => s.providers);
+  const disabledProviderIds = useAppStore((s) => s.userMetadata?.settings?.disabledProviderIds);
+  const savedBaseDir = useAppStore((s) => s.userMetadata?.settings?.handoffBaseDir);
+  const resumeCliArgs = useAppStore((s) => s.userMetadata?.settings?.resumeCliArgs);
+  const existingHandoffs = useAppStore((s) => s.userMetadata.sessions[session.session_id]?.handoffs);
+  const updateUserSettings = useAppStore((s) => s.updateUserSettings);
+  const updateSessionMetadata = useAppStore((s) => s.updateSessionMetadata);
+
+  const [isLoading, setIsLoading] = useState(false);
+  const [isConfirming, setIsConfirming] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [messages, setMessages] = useState<ClaudeMessage[] | null>(null);
+  const [git, setGit] = useState<HandoffGitState | null>(null);
+  const [forkVersion, setForkVersion] = useState("unknown");
+  const [targetProvider, setTargetProvider] = useState<string>(providerId);
+  const [deliveryMode, setDeliveryMode] = useState<DeliveryMode>("clipboard");
+  const [clipboardContent, setClipboardContent] = useState<ClipboardContent>("seed");
+  const [baseDir, setBaseDir] = useState("");
+  const [editedBrief, setEditedBrief] = useState<string | null>(null);
+
+  // Target candidates: providers disabled in Settings → Providers are
+  // excluded; detected providers come first (spec §5.2). Same-provider
+  // targets stay in the list and are labelled (Q3).
+  const candidates = useMemo(() => {
+    const disabled = new Set(disabledProviderIds ?? []);
+    const detected = new Set(
+      detectedProviders.filter((p) => p.is_available).map((p) => p.id as string),
+    );
+    return PROVIDER_IDS.filter((id) => !disabled.has(id as ProviderId)).sort((a, b) => {
+      const da = detected.has(a) ? 0 : 1;
+      const db = detected.has(b) ? 0 : 1;
+      return da - db;
+    });
+  }, [detectedProviders, disabledProviderIds]);
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    setIsLoading(true);
+    setLoadError(null);
+    setMessages(null);
+    setEditedBrief(null);
+    setDeliveryMode("clipboard");
+    setClipboardContent("seed");
+    // Default target: first detected provider other than the source, else
+    // the source itself (same-provider handoff is in scope).
+    const detectedIds = detectedProviders.filter((p) => p.is_available).map((p) => p.id as string);
+    const enabledDetected = detectedIds.filter((id) => !(disabledProviderIds ?? []).includes(id as ProviderId));
+    setTargetProvider(enabledDetected.find((id) => id !== providerId) ?? providerId);
+
+    (async () => {
+      try {
+        const [msgs, gitState, defaultDir, version] = await Promise.all([
+          loadSessionMessages(providerId, session.file_path),
+          cwd ? getHandoffGitState(cwd).catch(() => null) : Promise.resolve(null),
+          savedBaseDir ? Promise.resolve(savedBaseDir) : getHandoffDefaultDir().catch(() => ""),
+          import("@tauri-apps/api/app")
+            .then(({ getVersion }) => getVersion())
+            .catch(() => "unknown"),
+        ]);
+        if (cancelled) return;
+        setMessages(msgs);
+        setGit(gitState);
+        setBaseDir(defaultDir);
+        setForkVersion(version);
+      } catch (error) {
+        if (!cancelled) setLoadError(String(error));
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, session.file_path]);
+
+  const resumeCommand = useMemo(() => {
+    const rawArgs = resumeCliArgs?.[providerId] ?? "";
+    const { tokens } = parseResumeArgs(rawArgs);
+    return getResumeCommand(
+      providerId,
+      session.actual_session_id,
+      cwd ?? undefined,
+      session.entrypoint,
+      tokens.length > 0 ? tokens.join(" ") : undefined,
+    );
+  }, [resumeCliArgs, providerId, session.actual_session_id, session.entrypoint, cwd]);
+
+  const pkg: HandoffPackage | null = useMemo(() => {
+    if (!messages) return null;
+    try {
+      return buildHandoffPackage({
+        source: {
+          provider: providerId,
+          sessionId: session.actual_session_id,
+          title,
+          filePath: session.file_path,
+        },
+        targetProvider,
+        cwd,
+        git,
+        messages,
+        generatedAt: new Date(),
+        forkVersion,
+        resumeCommand,
+      });
+    } catch {
+      return null;
+    }
+  }, [messages, providerId, session.actual_session_id, session.file_path, title, targetProvider, cwd, git, forkVersion, resumeCommand]);
+
+  // The brief follows the target; a target change resets the user's edits.
+  useEffect(() => {
+    if (pkg) setEditedBrief(pkg.brief);
+  }, [pkg]);
+
+  const lastModifiedMs = Date.parse(session.last_modified);
+  const isRecentlyActive = Number.isFinite(lastModifiedMs) && Date.now() - lastModifiedMs < ACTIVE_WINDOW_MS;
+  const packageDir = pkg && baseDir ? joinPath(baseDir, pkg.dirName) : "";
+  const briefPath = packageDir ? joinPath(packageDir, "BRIEF.md") : "";
+
+  const handleConfirm = async () => {
+    if (!pkg || !editedBrief || !packageDir) return;
+    setIsConfirming(true);
+    try {
+      await createHandoffPackageDir(packageDir);
+      await writeHandoffFile(joinPath(packageDir, "BRIEF.md"), editedBrief);
+      await writeHandoffFile(joinPath(packageDir, "transcript.md"), pkg.transcript);
+      await writeHandoffFile(joinPath(packageDir, "handoff.json"), pkg.manifestJson);
+
+      if (baseDir && baseDir !== savedBaseDir) {
+        await updateUserSettings({ handoffBaseDir: baseDir });
+      }
+
+      // Provenance badge: app-owned metadata only (spec §5.4).
+      await updateSessionMetadata(session.session_id, {
+        handoffs: [
+          ...(existingHandoffs ?? []),
+          {
+            targetProvider,
+            at: new Date().toISOString(),
+            packagePath: packageDir,
+            deliveryMode,
+          },
+        ],
+      });
+
+      if (deliveryMode === "clipboard") {
+        const text =
+          clipboardContent === "full-brief"
+            ? editedBrief
+            : buildSeedPrompt({ sourceProvider: providerId, briefPath, cwd });
+        await copyTextToClipboard(text);
+        toast.success(t("session.handoff.doneClipboard", "Handoff package written — seed prompt copied to the clipboard"));
+      } else {
+        if (isTauri()) {
+          await revealPackageFile(briefPath).catch(() => undefined);
+        }
+        toast.success(t("session.handoff.donePackageOnly", "Handoff package written"));
+      }
+      onOpenChange(false);
+    } catch (error) {
+      console.error("[handoff] confirm failed:", error);
+      toast.error(t("session.handoff.error", "Handoff failed"));
+    } finally {
+      setIsConfirming(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        className="sm:max-w-2xl"
+        showCloseButton={!isConfirming}
+        onClick={(e) => e.stopPropagation()}
+        onPointerDown={(e) => e.stopPropagation()}
+        onKeyDown={(e) => e.stopPropagation()}
+      >
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <ArrowRightLeft className="h-4 w-4" aria-hidden="true" />
+            {t("session.handoff.title", "Hand off session")}
+          </DialogTitle>
+          <DialogDescription className="text-body leading-relaxed">
+            {t(
+              "session.handoff.description",
+              "Assemble a handoff package (brief, transcript, manifest) for another tool to continue this work. Nothing is written until you confirm.",
+            )}
+          </DialogDescription>
+        </DialogHeader>
+
+        {isLoading ? (
+          <p className="flex items-center gap-2 py-6 text-list text-muted-foreground">
+            <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
+            {t("session.handoff.loading", "Assembling the handoff package…")}
+          </p>
+        ) : loadError || !pkg ? (
+          <p className="py-4 text-list text-destructive">
+            {t("session.handoff.loadError", "Could not assemble the handoff package.")} {loadError ?? ""}
+          </p>
+        ) : (
+          <div className="flex max-h-[65vh] flex-col gap-3 overflow-y-auto pr-1">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="flex flex-col gap-1 text-list">
+                <span className="font-medium">{t("session.handoff.target", "Target provider")}</span>
+                <select
+                  value={targetProvider}
+                  onChange={(e) => setTargetProvider(e.target.value)}
+                  disabled={isConfirming}
+                  className="h-9 rounded-md border border-border bg-background px-2 text-list"
+                >
+                  {candidates.map((id) => (
+                    <option key={id} value={id}>
+                      {getProviderLabel((key, fallback) => t(key, fallback), id)}
+                      {id === providerId ? ` — ${t("session.handoff.sameProvider", "same provider")}` : ""}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="flex flex-col gap-1 text-list">
+                <span className="font-medium">{t("session.handoff.delivery", "Delivery")}</span>
+                <select
+                  value={deliveryMode}
+                  onChange={(e) => setDeliveryMode(e.target.value as DeliveryMode)}
+                  disabled={isConfirming}
+                  className="h-9 rounded-md border border-border bg-background px-2 text-list"
+                >
+                  <option value="clipboard">{t("session.handoff.deliveryClipboard", "Clipboard (package + seed prompt)")}</option>
+                  <option value="package-only">{t("session.handoff.deliveryPackageOnly", "Package only")}</option>
+                </select>
+              </label>
+            </div>
+
+            {deliveryMode === "clipboard" && (
+              <div className="flex gap-4 text-list">
+                <label className="flex items-center gap-1.5">
+                  <input
+                    type="radio"
+                    name="handoff-clipboard-content"
+                    checked={clipboardContent === "seed"}
+                    onChange={() => setClipboardContent("seed")}
+                    disabled={isConfirming}
+                  />
+                  {t("session.handoff.clipboardSeed", "Copy seed prompt (names the brief file)")}
+                </label>
+                <label className="flex items-center gap-1.5">
+                  <input
+                    type="radio"
+                    name="handoff-clipboard-content"
+                    checked={clipboardContent === "full-brief"}
+                    onChange={() => setClipboardContent("full-brief")}
+                    disabled={isConfirming}
+                  />
+                  {t("session.handoff.clipboardFullBrief", "Copy the full brief")}
+                </label>
+              </div>
+            )}
+
+            <label className="flex flex-col gap-1 text-list">
+              <span className="font-medium">{t("session.handoff.baseDir", "Package folder (base directory)")}</span>
+              <Input value={baseDir} onChange={(e) => setBaseDir(e.target.value)} disabled={isConfirming} />
+              <span className="break-all text-caption text-muted-foreground">{packageDir}</span>
+            </label>
+
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-1 rounded-md border border-border p-3 text-list sm:grid-cols-3">
+              <div>
+                <dt className="text-muted-foreground">{t("session.handoff.summaryCwd", "Working directory")}</dt>
+                <dd className="break-all font-medium">{cwd ?? "—"}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">{t("session.handoff.summaryGit", "Git")}</dt>
+                <dd className="font-medium">
+                  {git?.available
+                    ? `${git.branch ?? "—"} · ${git.changed_entries === 0 ? t("session.handoff.gitClean", "clean") : `${git.changed_entries} changed`}`
+                    : t("session.handoff.gitUnavailable", "not a git repo / unavailable")}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">{t("session.handoff.summaryFiles", "Files touched")}</dt>
+                <dd className="font-medium">{pkg.stats.filesTouchedCount}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">{t("session.handoff.summaryTranscript", "Transcript size")}</dt>
+                <dd className="font-medium">{pkg.stats.transcriptChars.toLocaleString()} chars</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">{t("session.handoff.summaryRedactions", "Redactions")}</dt>
+                <dd className="font-medium">{pkg.stats.redactionCount}</dd>
+              </div>
+            </dl>
+
+            {isRecentlyActive && (
+              <p className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 p-2 text-list">
+                <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                {t(
+                  "session.handoff.activeWarning",
+                  "This session was modified in the last two minutes — the transcript in the package may be incomplete.",
+                )}
+              </p>
+            )}
+
+            <label className="flex flex-col gap-1 text-list">
+              <span className="font-medium">{t("session.handoff.briefLabel", "Brief (editable — the confirmed text is what gets written)")}</span>
+              <Textarea
+                value={editedBrief ?? ""}
+                onChange={(e) => setEditedBrief(e.target.value)}
+                disabled={isConfirming}
+                rows={14}
+                className="font-mono text-caption leading-relaxed"
+              />
+            </label>
+          </div>
+        )}
+
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isConfirming}>
+            {t("common.cancel", "Cancel")}
+          </Button>
+          <Button type="button" onClick={() => void handleConfirm()} disabled={isConfirming || isLoading || !pkg || !editedBrief || !baseDir}>
+            {isConfirming ? (
+              <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            ) : deliveryMode === "clipboard" ? (
+              <ClipboardCopy className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <FolderOpen className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            {t("session.handoff.confirm", "Write package & deliver")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+};

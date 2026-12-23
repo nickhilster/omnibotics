@@ -52,6 +52,7 @@ use crate::commands::{
         write_text_file,
     },
     feedback::{get_system_info, open_github_issues, send_feedback},
+    handoff::{create_handoff_package_dir, get_handoff_default_dir, get_handoff_git_state},
     mcp_presets::{delete_mcp_preset, get_mcp_preset, load_mcp_presets, save_mcp_preset},
     metadata::{
         get_metadata_folder_path, get_session_display_name, is_project_hidden, load_user_metadata,
@@ -310,6 +311,10 @@ fn run_tauri() {
             get_all_mcp_servers,
             save_mcp_servers,
             get_claude_json_config,
+            // Handoff commands (OM-36): read-only git probe + package dir
+            get_handoff_git_state,
+            get_handoff_default_dir,
+            create_handoff_package_dir,
             // File I/O commands for export/import
             write_text_file,
             read_text_file,

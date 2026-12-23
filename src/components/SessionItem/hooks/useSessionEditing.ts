@@ -581,6 +581,8 @@ export function useSessionEditing(session: ClaudeSession, owner?: ClaudeProject)
     isMovingSession,
     moveTargets,
     localSummary,
+    projectCwd,
+    projectPathUnavailable,
     displayName,
     hasCustomName,
     hasClaudeCodeName,

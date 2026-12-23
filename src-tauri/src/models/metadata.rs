@@ -171,6 +171,24 @@ pub struct SessionMetadata {
     /// existed have none until their project is opened (plan T7).
     #[serde(rename = "ref", default, skip_serializing_if = "Option::is_none")]
     pub session_ref: Option<SessionRefMetadata>,
+
+    /// Confirmed handoffs of this session (OM-36): app-owned state only,
+    /// never written into either provider's session store.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub handoffs: Vec<HandoffRecord>,
+}
+
+/// One confirmed handoff of a session (OM-36, docs/handoff-spec.md §5.4).
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct HandoffRecord {
+    pub target_provider: String,
+    /// ISO timestamp of the confirmed handoff.
+    pub at: String,
+    /// Absolute path of the package folder that was written.
+    pub package_path: String,
+    /// "clipboard" or "package-only".
+    pub delivery_mode: String,
 }
 
 /// A session's location: it loads by `file_path` + `provider`; `session_id`
@@ -198,6 +216,7 @@ impl SessionMetadata {
             && self.tags.is_empty()
             && self.notes.is_none()
             && self.session_ref.is_none()
+            && self.handoffs.is_empty()
     }
 }
 
@@ -318,6 +337,11 @@ pub struct UserSettings {
     /// Desktop live refresh (watching the history folders); `None` is on.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub live_refresh: Option<bool>,
+
+    /// Handoff package base directory (OM-36); `None` = the default
+    /// `~/Documents/Omnilogue Handoffs/`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub handoff_base_dir: Option<String>,
 }
 
 #[cfg(test)]
@@ -549,6 +573,40 @@ mod tests {
         assert!(!serde_json::to_string(&metadata)
             .unwrap()
             .contains("disabledProviderIds"));
+    }
+
+    #[test]
+    fn test_handoff_fields_roundtrip() {
+        let mut metadata = UserMetadata::new();
+        metadata.settings.handoff_base_dir = Some("/tmp/handoffs".to_string());
+        let session = metadata.get_session_mut("sess-1");
+        session.handoffs = vec![HandoffRecord {
+            target_provider: "codex".to_string(),
+            at: "2026-12-23T15:00:00Z".to_string(),
+            package_path: "/tmp/handoffs/pkg".to_string(),
+            delivery_mode: "clipboard".to_string(),
+        }];
+        assert!(!session.is_empty());
+
+        let json = serde_json::to_string(&metadata).unwrap();
+        assert!(json.contains("handoffBaseDir"));
+        assert!(json.contains("targetProvider"));
+
+        let deserialized: UserMetadata = serde_json::from_str(&json).unwrap();
+        assert_eq!(
+            deserialized.settings.handoff_base_dir.as_deref(),
+            Some("/tmp/handoffs")
+        );
+        assert_eq!(deserialized.sessions["sess-1"].handoffs.len(), 1);
+        assert_eq!(
+            deserialized.sessions["sess-1"].handoffs[0].delivery_mode,
+            "clipboard"
+        );
+
+        // Absent in older metadata files: defaults apply.
+        let legacy = r#"{"sessions":{},"projects":{},"settings":{}}"#;
+        let metadata: UserMetadata = serde_json::from_str(legacy).unwrap();
+        assert!(metadata.settings.handoff_base_dir.is_none());
     }
 
     #[test]
