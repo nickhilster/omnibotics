@@ -14,6 +14,8 @@ const { state } = vi.hoisted(() => {
     detectProviders: vi.fn(async () => true),
     discoverProviders: vi.fn(async () => {}),
     setProviderEnabled: vi.fn(async () => {}),
+    providersOnlyDetected: false,
+    setProvidersOnlyDetected: vi.fn(async () => {}),
     userMetadata: {
       settings: { disabledProviderIds: [] as string[] },
     },

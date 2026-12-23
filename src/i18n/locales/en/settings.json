@@ -588,6 +588,8 @@
   "settings.providers.statusNotDetected": "Not detected",
   "settings.providers.saveFailed": "Failed to save provider settings",
   "settings.providers.toggleLabel": "Include {{name}} in browsing",
+  "settings.providers.onlyDetected": "Only detected",
+  "settings.providers.noneDetected": "No providers detected on this machine yet.",
   "settings.sessionResume.title": "Session Resume Arguments",
   "settings.sessionResume.description": "Configure extra CLI arguments when resuming sessions in terminal.",
   "settings.sessionResume.placeholder": "e.g. --dangerously-skip-permissions",

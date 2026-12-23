@@ -172,6 +172,8 @@ export interface AppStoreState {
   showInlineTokenUsage: boolean;
   /** Long message text starts expanded; a message's own choice wins (#574). */
   expandLongMessages: boolean;
+  /** The Providers surface's "Only detected" filter (OM-42); a view preference, never a provider state change. */
+  providersOnlyDetected: boolean;
 
   // Global stats state
   globalSummary: GlobalStatsSummary | null;
@@ -421,6 +423,7 @@ export interface AppStoreActions {
   toggleInlineTokenUsage: () => void;
   setExpandLongMessages: (expand: boolean) => Promise<void>;
   toggleExpandLongMessages: () => void;
+  setProvidersOnlyDetected: (only: boolean) => Promise<void>;
   /** A preference saved by another window (`settingsSync.ts`): applied in memory. */
   applySharedSetting: (key: string, value: unknown) => void;
 

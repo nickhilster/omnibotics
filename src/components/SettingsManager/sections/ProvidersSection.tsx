@@ -30,6 +30,10 @@ import {
   getProviderLabel,
   normalizeProviderIds,
 } from "@/utils/providers";
+import {
+  visibleProviderRows,
+  type ProviderStatus,
+} from "./providersFilterUtils";
 import type { ProviderId } from "@/types";
 
 interface ProvidersSectionProps {
@@ -38,7 +42,7 @@ interface ProvidersSectionProps {
   readOnly?: boolean;
 }
 
-type ProviderStatus = "detected" | "no-sessions" | "not-detected";
+
 
 /**
  * Providers with their own settings page inside Settings (OM-19). Claude
@@ -68,6 +72,8 @@ export function ProvidersSection({
     detectProviders,
     discoverProviders,
     setProviderEnabled,
+    providersOnlyDetected,
+    setProvidersOnlyDetected,
     userMetadata,
   } = useAppStore();
 
@@ -105,6 +111,11 @@ export function ProvidersSection({
         return { id, info, status };
       }),
     [providers]
+  );
+
+  const visibleRows = useMemo(
+    () => visibleProviderRows(rows, providersOnlyDetected),
+    [rows, providersOnlyDetected]
   );
 
   const detectedCount = rows.filter((row) => row.status === "detected").length;
@@ -197,15 +208,41 @@ export function ProvidersSection({
             </Button>
           </div>
 
-          <h4 className="text-list font-medium text-foreground">
-            {t(
-              "settings.providers.chooseHeading",
-              "Choose which providers to scan and browse"
-            )}
-          </h4>
+          <div className="flex items-center justify-between gap-2">
+            <h4 className="text-list font-medium text-foreground">
+              {t(
+                "settings.providers.chooseHeading",
+                "Choose which providers to scan and browse"
+              )}
+            </h4>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="text-list text-muted-foreground">
+                {t("settings.providers.onlyDetected", "Only detected")}
+              </span>
+              <Switch
+                checked={providersOnlyDetected}
+                onCheckedChange={(checked) =>
+                  void setProvidersOnlyDetected(checked)
+                }
+                disabled={readOnly}
+                aria-label={t(
+                  "settings.providers.onlyDetected",
+                  "Only detected"
+                )}
+              />
+            </div>
+          </div>
 
           <div className="space-y-2">
-            {rows.map(({ id, info, status }) => {
+            {visibleRows.length === 0 && (
+              <p className="text-list text-muted-foreground px-3.5 py-2.5">
+                {t(
+                  "settings.providers.noneDetected",
+                  "No providers detected on this machine yet."
+                )}
+              </p>
+            )}
+            {visibleRows.map(({ id, info, status }) => {
               const label = getProviderLabel(
                 (key, fallback) => t(key, fallback),
                 id

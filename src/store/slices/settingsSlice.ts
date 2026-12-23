@@ -51,6 +51,12 @@ export interface SettingsSliceState {
    * A message's own Show more / Show less choice still wins.
    */
   expandLongMessages: boolean;
+  /**
+   * The Providers surface's "Only detected" filter (OM-42): when on, the
+   * provider list hides the providers detection never found. A view
+   * preference only — it never changes a provider's enabled state.
+   */
+  providersOnlyDetected: boolean;
 }
 
 export interface SettingsSliceActions {
@@ -73,6 +79,7 @@ export interface SettingsSliceActions {
   toggleInlineTokenUsage: () => void;
   setExpandLongMessages: (expand: boolean) => Promise<void>;
   toggleExpandLongMessages: () => void;
+  setProvidersOnlyDetected: (only: boolean) => Promise<void>;
   /**
    * Apply preference `key` saved by another window (`settings.json` keys this
    * store holds): in memory only - that window saved it. Unknown keys and
@@ -133,6 +140,7 @@ const initialSettingsState: SettingsSliceState = {
   sessionEntrypointFilter: "all",
   showInlineTokenUsage: false,
   expandLongMessages: false,
+  providersOnlyDetected: false,
 };
 
 // ============================================================================
@@ -252,6 +260,7 @@ export const createSettingsSlice: StateCreator<
       const savedHighContrast = await store.get<boolean>("highContrast");
       const savedInlineTokenUsage = await store.get<boolean>("showInlineTokenUsage");
       const savedExpandLongMessages = await store.get<boolean>("expandLongMessages");
+      const savedProvidersOnlyDetected = await store.get<boolean>("providersOnlyDetected");
       set({
         fontScale: normalizeFontScale(savedFontScale),
         uiScale: normalizeUiScale(savedUiScale),
@@ -259,6 +268,7 @@ export const createSettingsSlice: StateCreator<
         highContrast: typeof savedHighContrast === "boolean" ? savedHighContrast : null,
         showInlineTokenUsage: savedInlineTokenUsage === true,
         expandLongMessages: savedExpandLongMessages === true,
+        providersOnlyDetected: savedProvidersOnlyDetected === true,
       });
     } catch (error) {
       console.warn("Failed to load persisted settings:", error);
@@ -347,6 +357,17 @@ export const createSettingsSlice: StateCreator<
     void get().setExpandLongMessages(!get().expandLongMessages);
   },
 
+  setProvidersOnlyDetected: async (only: boolean) => {
+    set({ providersOnlyDetected: only });
+
+    try {
+      await saveSetting("providersOnlyDetected", only);
+    } catch (error) {
+      // Intentionally non-blocking: the filter is already applied in-memory for this session.
+      console.warn("Failed to save providers-only-detected setting:", error);
+    }
+  },
+
   applySharedSetting: (key: string, value: unknown) => {
     switch (key) {
       case "fontScale":
@@ -366,6 +387,9 @@ export const createSettingsSlice: StateCreator<
         return;
       case "expandLongMessages":
         set({ expandLongMessages: value === true });
+        return;
+      case "providersOnlyDetected":
+        set({ providersOnlyDetected: value === true });
         return;
       case "sessionSortOrder":
         if (value === "newest" || value === "oldest") set({ sessionSortOrder: value });
