@@ -1,0 +1,53 @@
+{
+  "eventVersion": 1,
+  "eventId": "78ec1062f8d918dfe99f1f052e7ca313b2d6485a4e9f22fd2f158a85e0c18e49",
+  "type": "issue.commented",
+  "createdAt": "2026-12-23T03:04:42.857Z",
+  "repository": {
+    "path": "/home/hatch/workspace/omnilogue-fork",
+    "name": "omnilogue-fork",
+    "idPrefix": "OM"
+  },
+  "issueId": "OM-18",
+  "payload": {
+    "comment": {
+      "author": "CLI",
+      "date": "2026-12-23T03:04:42.857Z",
+      "text": "Product decision from Nik (2026-12-22): cross-provider session handoff (docs/handoff-spec.md, OM-11) is a FIRST-CLASS feature of the mobile companion when it is built. Handoff ships desktop-only first (OM-36 MVP); the companion design must treat Hand off as a core action from the start, not a later add-on. See also the Muse Code brief at docs/mobile-companion-brief.md on branch feat/mobile-companion."
+    },
+    "issue": {
+      "id": "OM-18",
+      "title": "Mobile companion: LAN companion on the existing server build",
+      "status": "Todo",
+      "statusType": "unstarted",
+      "priority": "high",
+      "assignee": null,
+      "createdBy": null,
+      "project": "Omnilogue (TeamBotics fork)",
+      "milestone": null,
+      "initiative": null,
+      "cycle": null,
+      "parent": null,
+      "createdAt": "2026-12-21T22:30:29.391Z",
+      "updatedAt": "2026-12-23T03:04:42.857Z",
+      "startedAt": null,
+      "completedAt": null,
+      "canceledAt": null,
+      "linearUrl": null,
+      "gitBranchName": null,
+      "description": "",
+      "comments": [
+        {
+          "author": "CLI",
+          "date": "2026-12-21T22:30:41.020Z",
+          "text": "Researched against upstream jhlee0409/omnilogue (2026-12-21): upstream has no mobile roadmap, no milestones, Discussions disabled, and no native mobile plan or scaffolding (Tauri 2.11.2 but no gen/android or gen/apple). BUT a de-facto companion already shipped as Server Mode (WebUI): cchv-server (same binary, --features webui-server, Axum) binds 0.0.0.0:3727 and serves the full WebUI + /api mirroring the desktop commands — browse/search/review sessions, analytics, even file restore; per-start UUID token auth (or --token / --no-auth), SSE live updates. The phone UX is deliberately maintained upstream: CHANGELOG v1.6.0 shipped a 390px mobile UI with bottom tab bar; ongoing phone fixes (#779, #695, #342 iOS Safari). A community contributor's #840 (closed, PR #896 merged, Windows server build) states the companion use case verbatim: reading sessions from his phone via the WebUI server.\n\nFork scope:\n- Phase 1: one-click 'Serve on LAN' in the fork desktop app (start/stop the server, show token link/QR, optional fixed token) so the phone browser is the companion with zero new client code.\n- Then: phone-UX hardening pass on the 390px WebUI top flows.\n- LAN security decision: token-in-URL over plain HTTP today — PIN/pairing or an HTTPS option is required before promoting LAN use.\n- PWA shell evaluation (manifest + install prompt; upstream has none).\n- Native Tauri mobile only as a later thin-client spike (a phone has no local provider dirs; local-first, no cloud sync/accounts)."
+        },
+        {
+          "author": "CLI",
+          "date": "2026-12-23T03:04:42.857Z",
+          "text": "Product decision from Nik (2026-12-22): cross-provider session handoff (docs/handoff-spec.md, OM-11) is a FIRST-CLASS feature of the mobile companion when it is built. Handoff ships desktop-only first (OM-36 MVP); the companion design must treat Hand off as a core action from the start, not a later add-on. See also the Muse Code brief at docs/mobile-companion-brief.md on branch feat/mobile-companion."
+        }
+      ]
+    }
+  }
+}

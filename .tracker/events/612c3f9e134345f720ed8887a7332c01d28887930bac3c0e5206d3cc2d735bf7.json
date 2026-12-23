@@ -1,0 +1,51 @@
+{
+  "eventVersion": 1,
+  "eventId": "612c3f9e134345f720ed8887a7332c01d28887930bac3c0e5206d3cc2d735bf7",
+  "type": "issue.commented",
+  "createdAt": "2026-12-23T03:04:42.697Z",
+  "repository": {
+    "path": "/home/hatch/workspace/omnilogue-fork",
+    "name": "omnilogue-fork",
+    "idPrefix": "OM"
+  },
+  "issueId": "OM-36",
+  "payload": {
+    "comment": {
+      "author": "CLI",
+      "date": "2026-12-23T03:04:42.697Z",
+      "text": "Nik decisions (2026-12-22) applying to this MVP: Q1 — package location default is ~/Documents/Omnilogue Handoffs/ (configurable). Q2 — brief-as-file is the primary seed, and 'paste full brief' is also offered in the preview. Q3 — same-provider handoff is in scope for the MVP. Full record on OM-11; spec section 8 updated in docs/handoff-spec.md."
+    },
+    "issue": {
+      "id": "OM-36",
+      "title": "OM-11a — Handoff MVP: package assembly + clipboard/package-only delivery",
+      "status": "Todo",
+      "statusType": "unstarted",
+      "priority": "high",
+      "labels": [
+        "layer-plan"
+      ],
+      "assignee": null,
+      "createdBy": null,
+      "project": "Omnilogue (TeamBotics fork)",
+      "milestone": null,
+      "initiative": null,
+      "cycle": null,
+      "parent": "OM-11",
+      "createdAt": "2026-12-22T20:35:41.424Z",
+      "updatedAt": "2026-12-23T03:04:42.698Z",
+      "startedAt": null,
+      "completedAt": null,
+      "canceledAt": null,
+      "linearUrl": null,
+      "gitBranchName": null,
+      "description": "Sub-ticket of OM-11 (handoff MVP, Phase 1 of docs/handoff-spec.md). Build the handoff package and the two no-launch delivery modes: assemble BRIEF.md (provenance header, goal/state, cwd + git branch/worktree/status, files touched, pending task state, resume pointer) + transcript.md + schema-versioned handoff.json from any session via the existing read-only parsers; run the deterministic credential-redaction pass (pattern set borrowed from CodexSidecar's curation module) and show the redaction count in the mandatory preview/confirm with an editable brief; deliver by clipboard+terminal or package-only (user opens it in the target tool themselves). Provenance badge recorded in app-owned state only. Never write into either provider's session store.\n\nBlocked on the same five open questions as OM-11 (docs/handoff-spec.md §8) — at minimum Q1 (package location default) and Q3 (same-provider in MVP scope?).",
+      "comments": [
+        {
+          "author": "CLI",
+          "date": "2026-12-23T03:04:42.697Z",
+          "text": "Nik decisions (2026-12-22) applying to this MVP: Q1 — package location default is ~/Documents/Omnilogue Handoffs/ (configurable). Q2 — brief-as-file is the primary seed, and 'paste full brief' is also offered in the preview. Q3 — same-provider handoff is in scope for the MVP. Full record on OM-11; spec section 8 updated in docs/handoff-spec.md."
+        }
+      ]
+    }
+  }
+}
