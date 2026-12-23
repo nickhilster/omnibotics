@@ -2,7 +2,7 @@
 import { useTranslation } from "react-i18next";
 import { ProviderMark } from "@/components/ui/providerMark";
 import { getProviderLabel } from "../../../utils/providers";
-import type { ProviderLegendEntry } from "./providerLegend";
+import type { ProviderLegendEntry } from "./providerLegendUtils";
 
 /**
  * The provider legend (OM-24): what each provider mark in the sidebar means.

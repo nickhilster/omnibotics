@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import type { ClaudeProject } from "../../../../types";
-import { buildProviderLegend } from "../providerLegend";
+import { buildProviderLegend } from "../providerLegendUtils";
 
 function createProject(
   name: string,

@@ -1,4 +1,4 @@
-// src/components/ProjectTree/components/providerLegend.ts
+// src/components/ProjectTree/components/providerLegendUtils.ts
 import type { ClaudeProject, ProviderId } from "../../../types";
 import { PROVIDER_IDS } from "../../../utils/providers";
 import {

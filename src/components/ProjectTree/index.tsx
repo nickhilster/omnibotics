@@ -26,7 +26,7 @@ import { GroupedProjectList } from "./components/GroupedProjectList";
 import { LibrarySection } from "./components/LibrarySection";
 import { ProvidersDialog } from "./components/ProvidersDialog";
 import { ProviderLegend } from "./components/ProviderLegend";
-import { buildProviderLegend } from "./components/providerLegend";
+import { buildProviderLegend } from "./components/providerLegendUtils";
 import {
   HoverCard,
   HoverCardContent,
