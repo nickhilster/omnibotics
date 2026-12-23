@@ -7,7 +7,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-import { Settings, RefreshCw, LoaderCircle, Blocks } from "lucide-react";
+import { Settings, RefreshCw, LoaderCircle, Blocks, Palette } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -72,9 +72,21 @@ export const SettingDropdown = ({ updater }: SettingDropdownProps) => {
         <DropdownMenuContent align="end" className="w-60">
           <DropdownMenuLabel>{t('common.settings.title')}</DropdownMenuLabel>
           <DropdownMenuSeparator />
-          {/* Providers leads the menu: it is the app-level, all-providers
-              entry. Changing the Claude folder is not here (OM-39): it is
-              Claude-specific, and lives on the Claude Code settings page. */}
+          {/* The app-settings links lead the menu (OM-40): Appearance —
+              theme, scale, density — and Providers, the all-providers
+              entry. Both deep-link into Settings with their section
+              expanded on arrival. Changing the Claude folder is not here
+              (OM-39): it is Claude-specific, and lives on the Claude Code
+              settings page. */}
+          <DropdownMenuItem
+            onClick={() => {
+              openSettingsSection("appearance");
+              switchToSettings();
+            }}
+          >
+            <Palette className="mr-2 h-4 w-4 text-foreground" />
+            <span>{t('settings.appearance.title')}</span>
+          </DropdownMenuItem>
           <DropdownMenuItem
             onClick={() => {
               openSettingsSection("providers");

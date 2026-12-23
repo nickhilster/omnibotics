@@ -6,6 +6,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { SettingDropdown } from "./index";
 import { OPEN_PREFERENCES_EVENT } from "@/commands/appEvents";
+import { OPEN_SETTINGS_SECTION_EVENT } from "@/components/SettingsManager/settingsNavigation";
+import { useAppStore } from "@/store/useAppStore";
 import type { UseUpdaterReturn } from "@/hooks/useUpdater";
 
 vi.mock("react-i18next", async (original) => ({
@@ -44,6 +46,27 @@ describe("SettingDropdown", () => {
     });
     expect(screen.getByRole("menu")).toBeTruthy();
     expect(screen.queryByText("common.settings.changeFolder")).toBeNull();
+  });
+
+  // OM-40: Appearance leads the menu with Providers, and choosing it
+  // deep-links into Settings with the Appearance section as the target
+  // (the manager expands it on arrival) and switches the view to Settings.
+  it("offers Appearance, deep-linking to the appearance section", async () => {
+    const requested: string[] = [];
+    const listener = (e: Event) => requested.push((e as CustomEvent<string>).detail);
+    window.addEventListener(OPEN_SETTINGS_SECTION_EVENT, listener);
+    render(<SettingDropdown updater={updater} />);
+    act(() => {
+      window.dispatchEvent(new Event(OPEN_PREFERENCES_EVENT));
+    });
+    const label = screen.getByText("settings.appearance.title");
+    const item = label.closest('[role="menuitem"]') ?? label;
+    await act(async () => {
+      item.click();
+    });
+    window.removeEventListener(OPEN_SETTINGS_SECTION_EVENT, listener);
+    expect(requested).toEqual(["appearance"]);
+    expect(useAppStore.getState().view).toBe("settingsManager");
   });
 
   it("stops listening once unmounted", () => {

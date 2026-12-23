@@ -286,6 +286,36 @@ export const UnifiedSettingsManager: React.FC<UnifiedSettingsManagerProps> = ({
             ?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
         }, 100);
       }
+      // The Claude page's own sections (OM-40): a deep link lands on the
+      // Claude area with the asked-for card expanded, the same rule the
+      // app area's sections follow — no section is a second-class target.
+      if (sectionId === "custom-directories") {
+        setSettingsArea("claude");
+        setIsCustomDirsExpanded(true);
+        setTimeout(() => {
+          document
+            .getElementById("custom-directories-settings")
+            ?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
+        }, 100);
+      }
+      if (sectionId === "claude-ai-exports") {
+        setSettingsArea("claude");
+        setIsClaudeAiExportsExpanded(true);
+        setTimeout(() => {
+          document
+            .getElementById("claude-ai-exports-settings")
+            ?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
+        }, 100);
+      }
+      if (sectionId === "wsl") {
+        setSettingsArea("claude");
+        setIsWslExpanded(true);
+        setTimeout(() => {
+          document
+            .getElementById("wsl-settings")
+            ?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
+        }, 100);
+      }
     };
 
     // Consume any pending navigation target requested before mount
@@ -506,7 +536,7 @@ export const UnifiedSettingsManager: React.FC<UnifiedSettingsManagerProps> = ({
             </div>
 
             {/* Custom Claude Directories — Claude-only scan sources */}
-            <Card className="shrink-0">
+            <Card className="shrink-0" id="custom-directories-settings">
               <CustomDirectoriesSection
                 isExpanded={isCustomDirsExpanded}
                 onToggle={(open) => setIsCustomDirsExpanded(open)}
@@ -515,7 +545,7 @@ export const UnifiedSettingsManager: React.FC<UnifiedSettingsManagerProps> = ({
             </Card>
 
             {/* claude.ai account exports — Claude-only, read in place (#674) */}
-            <Card className="shrink-0">
+            <Card className="shrink-0" id="claude-ai-exports-settings">
               <ClaudeAiExportsSection
                 isExpanded={isClaudeAiExportsExpanded}
                 onToggle={(open) => setIsClaudeAiExportsExpanded(open)}
@@ -524,7 +554,7 @@ export const UnifiedSettingsManager: React.FC<UnifiedSettingsManagerProps> = ({
             </Card>
 
             {/* WSL Settings — Claude's WSL scan sources, Windows Tauri only */}
-            <Card className="shrink-0">
+            <Card className="shrink-0" id="wsl-settings">
               <WslSection
                 isExpanded={isWslExpanded}
                 onToggle={(open) => setIsWslExpanded(open)}
