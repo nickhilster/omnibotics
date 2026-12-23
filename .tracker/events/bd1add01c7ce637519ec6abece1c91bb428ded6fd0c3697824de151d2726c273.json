@@ -1,0 +1,48 @@
+{
+  "eventVersion": 1,
+  "eventId": "bd1add01c7ce637519ec6abece1c91bb428ded6fd0c3697824de151d2726c273",
+  "type": "issue.commented",
+  "createdAt": "2026-12-23T02:54:31.512Z",
+  "repository": {
+    "path": "/home/hatch/workspace/omnilogue-fork",
+    "name": "omnilogue-fork",
+    "idPrefix": "OM"
+  },
+  "issueId": "OM-41",
+  "payload": {
+    "comment": {
+      "author": "CLI",
+      "date": "2026-12-23T02:54:31.512Z",
+      "text": "Scope (Nik's test drive, 2026-12-22 night): Comfortable density (OM-23) is clearly noticeable in the Projects area, but the sidebar Library section (Recent, Favorites, Analytics · All projects, Archive, Settings rows) still renders at compact density. Extend the comfortable treatment to the Library/nav rows so the whole sidebar is consistent. Audit the other primary navigation surfaces for the same gap (header tab bar, settings section nav, sidebar footer/Help row) and cover any that are the same class of nav row; record audited vs changed surfaces here. Token/scoped-rule coverage of the existing density system only — no redesign, Compact unchanged. Tests mirroring the OM-23 density tests for newly covered surfaces."
+    },
+    "issue": {
+      "id": "OM-41",
+      "title": "Comfortable density does not reach the sidebar Library section",
+      "status": "In Progress",
+      "statusType": "started",
+      "priority": null,
+      "assignee": null,
+      "createdBy": null,
+      "project": "Omnilogue (TeamBotics fork)",
+      "milestone": null,
+      "initiative": null,
+      "cycle": null,
+      "parent": null,
+      "createdAt": "2026-12-23T02:54:17.263Z",
+      "updatedAt": "2026-12-23T02:54:31.512Z",
+      "startedAt": "2026-12-23T02:54:31.246Z",
+      "completedAt": null,
+      "canceledAt": null,
+      "linearUrl": null,
+      "gitBranchName": null,
+      "description": "",
+      "comments": [
+        {
+          "author": "CLI",
+          "date": "2026-12-23T02:54:31.512Z",
+          "text": "Scope (Nik's test drive, 2026-12-22 night): Comfortable density (OM-23) is clearly noticeable in the Projects area, but the sidebar Library section (Recent, Favorites, Analytics · All projects, Archive, Settings rows) still renders at compact density. Extend the comfortable treatment to the Library/nav rows so the whole sidebar is consistent. Audit the other primary navigation surfaces for the same gap (header tab bar, settings section nav, sidebar footer/Help row) and cover any that are the same class of nav row; record audited vs changed surfaces here. Token/scoped-rule coverage of the existing density system only — no redesign, Compact unchanged. Tests mirroring the OM-23 density tests for newly covered surfaces."
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "eventVersion": 1,
+  "eventId": "b28e78cbaccbde93c82b656f59c8628a76487d405798a652725f36883e1447f4",
+  "type": "issue.commented",
+  "createdAt": "2026-12-23T02:56:24.553Z",
+  "repository": {
+    "path": "/home/hatch/workspace/omnilogue-fork",
+    "name": "omnilogue-fork",
+    "idPrefix": "OM"
+  },
+  "issueId": "OM-41",
+  "payload": {
+    "comment": {
+      "author": "CLI",
+      "date": "2026-12-23T02:56:24.553Z",
+      "text": "Audit + outcome: CHANGED — (1) Library section rows (Recent/Favorites disclosures, Analytics/Archive/Settings screen rows, expanded entry rows and the empty-entry line) now carry data-nav-row; comfortable grows them to the 2.5rem row + radius-row, same as the tree rows. (2) Sidebar footer: the Help row carries data-nav-row and its h-8 strip carries data-sidebar-footer, grown to 2.75rem under comfortable so the row fits. AUDITED, NOT CHANGED — header tab bar: the view tabs are h-7 controls inside the fixed h-11 window header/drag region (toolbar tabs in window chrome, not list/nav rows; the comfortable row cannot fit the fixed header height) — no gap of this class. Settings section nav: section headers are padding-driven card triggers (p-4) and the area switch is a segmented control — no fixed-height rows, nothing to cover. Collapsed rail: square icon buttons, not rows. Compact untouched (hooks are sized only under .density-comfortable; pinned by src/test/densityCoverage.css.test.ts). Tests: densityCoverage.css.test.ts (4) + library.density.test.tsx (3), touched-area suites green."
+    },
+    "issue": {
+      "id": "OM-41",
+      "title": "Comfortable density does not reach the sidebar Library section",
+      "status": "In Progress",
+      "statusType": "started",
+      "priority": null,
+      "assignee": null,
+      "createdBy": null,
+      "project": "Omnilogue (TeamBotics fork)",
+      "milestone": null,
+      "initiative": null,
+      "cycle": null,
+      "parent": null,
+      "createdAt": "2026-12-23T02:54:17.263Z",
+      "updatedAt": "2026-12-23T02:56:24.553Z",
+      "startedAt": "2026-12-23T02:54:31.246Z",
+      "completedAt": null,
+      "canceledAt": null,
+      "linearUrl": null,
+      "gitBranchName": null,
+      "description": "",
+      "comments": [
+        {
+          "author": "CLI",
+          "date": "2026-12-23T02:54:31.512Z",
+          "text": "Scope (Nik's test drive, 2026-12-22 night): Comfortable density (OM-23) is clearly noticeable in the Projects area, but the sidebar Library section (Recent, Favorites, Analytics · All projects, Archive, Settings rows) still renders at compact density. Extend the comfortable treatment to the Library/nav rows so the whole sidebar is consistent. Audit the other primary navigation surfaces for the same gap (header tab bar, settings section nav, sidebar footer/Help row) and cover any that are the same class of nav row; record audited vs changed surfaces here. Token/scoped-rule coverage of the existing density system only — no redesign, Compact unchanged. Tests mirroring the OM-23 density tests for newly covered surfaces."
+        },
+        {
+          "author": "CLI",
+          "date": "2026-12-23T02:56:24.553Z",
+          "text": "Audit + outcome: CHANGED — (1) Library section rows (Recent/Favorites disclosures, Analytics/Archive/Settings screen rows, expanded entry rows and the empty-entry line) now carry data-nav-row; comfortable grows them to the 2.5rem row + radius-row, same as the tree rows. (2) Sidebar footer: the Help row carries data-nav-row and its h-8 strip carries data-sidebar-footer, grown to 2.75rem under comfortable so the row fits. AUDITED, NOT CHANGED — header tab bar: the view tabs are h-7 controls inside the fixed h-11 window header/drag region (toolbar tabs in window chrome, not list/nav rows; the comfortable row cannot fit the fixed header height) — no gap of this class. Settings section nav: section headers are padding-driven card triggers (p-4) and the area switch is a segmented control — no fixed-height rows, nothing to cover. Collapsed rail: square icon buttons, not rows. Compact untouched (hooks are sized only under .density-comfortable; pinned by src/test/densityCoverage.css.test.ts). Tests: densityCoverage.css.test.ts (4) + library.density.test.tsx (3), touched-area suites green."
+        }
+      ]
+    }
+  }
+}

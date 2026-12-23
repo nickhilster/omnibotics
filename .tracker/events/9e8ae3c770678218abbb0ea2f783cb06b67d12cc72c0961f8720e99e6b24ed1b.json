@@ -1,0 +1,48 @@
+{
+  "eventVersion": 1,
+  "eventId": "9e8ae3c770678218abbb0ea2f783cb06b67d12cc72c0961f8720e99e6b24ed1b",
+  "type": "issue.completed",
+  "createdAt": "2026-12-23T03:03:57.112Z",
+  "repository": {
+    "path": "/home/hatch/workspace/omnilogue-fork",
+    "name": "omnilogue-fork",
+    "idPrefix": "OM"
+  },
+  "issueId": "OM-42",
+  "payload": {
+    "issue": {
+      "id": "OM-42",
+      "title": "Providers surface: 'Only detected' filter toggle",
+      "status": "Done",
+      "statusType": "completed",
+      "priority": null,
+      "assignee": null,
+      "createdBy": null,
+      "project": "Omnilogue (TeamBotics fork)",
+      "milestone": null,
+      "initiative": null,
+      "cycle": null,
+      "parent": null,
+      "createdAt": "2026-12-23T02:54:17.458Z",
+      "updatedAt": "2026-12-23T03:03:57.112Z",
+      "startedAt": "2026-12-23T02:54:31.379Z",
+      "completedAt": "2026-12-23T03:03:57.112Z",
+      "canceledAt": null,
+      "linearUrl": null,
+      "gitBranchName": null,
+      "description": "",
+      "comments": [
+        {
+          "author": "CLI",
+          "date": "2026-12-23T02:54:31.671Z",
+          "text": "Scope (Nik's ask, 2026-12-22 night): in the Providers dialog/surface (OM-20, shared ProvidersSection), add a clearly labelled 'Only detected' switch near the Re-scan control / 'Choose which providers to scan and browse' heading. When on, list only providers whose detection state is Detected or Found-no-sessions; Not detected rows are hidden entirely. The 'N of 35 providers detected' summary stays truthful either way. Default off. Persist via the settings-slice mechanism (density pattern) if a natural home exists, else dialog state — record the choice here. Per-provider enable toggles and the OM-2 last-enabled guard must behave identically in filtered and unfiltered views; a hidden provider's state is never changed from the filtered view. Tests for the filtering derivation + a render test."
+        },
+        {
+          "author": "CLI",
+          "date": "2026-12-23T03:03:56.791Z",
+          "text": "Landed: 'Only detected' switch sits on the 'Choose which providers to scan and browse' heading row in the shared ProvidersSection (so it appears in both the OM-20 dialog and Settings → Providers). Derivation is visibleProviderRows in providersFilterUtils.ts (kept out of the component file for the react-refresh lint rule, providerLegendUtils precedent): on = Detected + Found-no-sessions only, order preserved. Summary line still counts the unfiltered detection result. Enable toggles and the OM-2 last-enabled guard compute from unfiltered data — a hidden provider's switch is not rendered and its state cannot change from the filtered view; an empty filtered list shows 'No providers detected on this machine yet.' PERSISTENCE: persisted, not dialog state — providersOnlyDetected in the settings slice on the exact density pattern (saveSetting + loadUpdateSettings + applySharedSetting + stateScope 'app'), default off, cross-window shared. I18N: the two new keys are en-only, matching the whole Providers surface (all 14 pre-existing settings.providers.* keys are absent from ko/ja/zh-CN/zh-TW). Verified: ProvidersSection.filter.test.tsx (10: derivation + render + guard + summary), settingsSlice.providersOnlyDetected.test.ts (2), existing ProvidersSection/ProvidersDialog suites green, build green, lint clean. Pre-existing reds, identical at HEAD 74b66d9a (worktree-verified): i18nLiteralKeys x5 (missing lists grow only by the two new en-only keys in non-en locales, like every other providers key), stateScope settingsArea (OM-39), shell/headerTabs snapshot+label x3 (OM-39)."
+        }
+      ]
+    }
+  }
+}

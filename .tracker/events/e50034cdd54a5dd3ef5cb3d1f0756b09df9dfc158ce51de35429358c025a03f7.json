@@ -1,0 +1,48 @@
+{
+  "eventVersion": 1,
+  "eventId": "e50034cdd54a5dd3ef5cb3d1f0756b09df9dfc158ce51de35429358c025a03f7",
+  "type": "issue.commented",
+  "createdAt": "2026-12-23T02:54:31.671Z",
+  "repository": {
+    "path": "/home/hatch/workspace/omnilogue-fork",
+    "name": "omnilogue-fork",
+    "idPrefix": "OM"
+  },
+  "issueId": "OM-42",
+  "payload": {
+    "comment": {
+      "author": "CLI",
+      "date": "2026-12-23T02:54:31.671Z",
+      "text": "Scope (Nik's ask, 2026-12-22 night): in the Providers dialog/surface (OM-20, shared ProvidersSection), add a clearly labelled 'Only detected' switch near the Re-scan control / 'Choose which providers to scan and browse' heading. When on, list only providers whose detection state is Detected or Found-no-sessions; Not detected rows are hidden entirely. The 'N of 35 providers detected' summary stays truthful either way. Default off. Persist via the settings-slice mechanism (density pattern) if a natural home exists, else dialog state — record the choice here. Per-provider enable toggles and the OM-2 last-enabled guard must behave identically in filtered and unfiltered views; a hidden provider's state is never changed from the filtered view. Tests for the filtering derivation + a render test."
+    },
+    "issue": {
+      "id": "OM-42",
+      "title": "Providers surface: 'Only detected' filter toggle",
+      "status": "In Progress",
+      "statusType": "started",
+      "priority": null,
+      "assignee": null,
+      "createdBy": null,
+      "project": "Omnilogue (TeamBotics fork)",
+      "milestone": null,
+      "initiative": null,
+      "cycle": null,
+      "parent": null,
+      "createdAt": "2026-12-23T02:54:17.458Z",
+      "updatedAt": "2026-12-23T02:54:31.671Z",
+      "startedAt": "2026-12-23T02:54:31.379Z",
+      "completedAt": null,
+      "canceledAt": null,
+      "linearUrl": null,
+      "gitBranchName": null,
+      "description": "",
+      "comments": [
+        {
+          "author": "CLI",
+          "date": "2026-12-23T02:54:31.671Z",
+          "text": "Scope (Nik's ask, 2026-12-22 night): in the Providers dialog/surface (OM-20, shared ProvidersSection), add a clearly labelled 'Only detected' switch near the Re-scan control / 'Choose which providers to scan and browse' heading. When on, list only providers whose detection state is Detected or Found-no-sessions; Not detected rows are hidden entirely. The 'N of 35 providers detected' summary stays truthful either way. Default off. Persist via the settings-slice mechanism (density pattern) if a natural home exists, else dialog state — record the choice here. Per-provider enable toggles and the OM-2 last-enabled guard must behave identically in filtered and unfiltered views; a hidden provider's state is never changed from the filtered view. Tests for the filtering derivation + a render test."
+        }
+      ]
+    }
+  }
+}
