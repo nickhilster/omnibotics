@@ -1,0 +1,51 @@
+{
+  "eventVersion": 1,
+  "eventId": "a2c3301c60404618b0af281db081c3f42b3b5d0016d068ad81199ff9d842097d",
+  "type": "issue.commented",
+  "createdAt": "2026-12-23T20:30:25.402Z",
+  "repository": {
+    "path": "/home/hatch/workspace/omnilogue-fork",
+    "name": "omnilogue-fork",
+    "idPrefix": "OM"
+  },
+  "issueId": "OM-45",
+  "payload": {
+    "comment": {
+      "author": "CLI",
+      "date": "2026-12-23T20:30:25.402Z",
+      "text": "Implemented in e232aebb. ProjectContextMenu gains an optional onOpenInNewTab item ('Open in new tab', PanelTop icon) placed immediately before 'Open in New Window' (which stays). ProjectTree wires it to navigation/tabs openInNewTab — the app's existing tab convention, confirmed against tabs.ts: it always creates a NEW tab inserted right after the active one and focuses it; it does NOT reuse an already-open tab for the same project (reuse-by-session exists only for CLI/deep-link hints in openHintInTab). The open runs handleProjectClick (same navigation as a plain project click) inside the new tab; failures toast session.openError like LibrarySection. Unlike the desktop-only new-window item, the tab item is passed unconditionally (tabs exist in WebUI too). i18n key project.openInNewTab added to all 5 locales + types regenerated. Tests: ProjectContextMenu.test.tsx +1 (item present only with handler, ordered before new-window, click calls handler with the project + closes, new-window untouched) — 6/6 pass; navigation.tabs.webui 11/11 pass; npm run build green. i18n:validate fails identically at pristine HEAD (25 pre-existing missing keys/locale; new key present in all locales)."
+    },
+    "issue": {
+      "id": "OM-45",
+      "title": "Project context menu: add 'Open in new tab'",
+      "status": "Todo",
+      "statusType": "unstarted",
+      "priority": "medium",
+      "labels": [
+        "ui"
+      ],
+      "assignee": null,
+      "createdBy": null,
+      "project": "Omnilogue (TeamBotics fork)",
+      "milestone": null,
+      "initiative": null,
+      "cycle": null,
+      "parent": null,
+      "createdAt": "2026-12-23T20:22:29.210Z",
+      "updatedAt": "2026-12-23T20:30:25.416Z",
+      "startedAt": null,
+      "completedAt": null,
+      "canceledAt": null,
+      "linearUrl": null,
+      "gitBranchName": null,
+      "description": "## Description\n\nNik's report (2026-12-23, test drive of the Omnibotics build on zen-nik-win, with screenshot): the project right-click (context) menu currently offers exactly three items — \"Open in New Window\", \"Copy path\", \"Hide project\". There is no way to open a project in a new tab of the current window.\n\n## Ask\n\nAdd an \"Open in new tab\" item to the project context menu that opens the project in a new tab in the current window, consistent with the app's existing tab model (the tab strip remains the source of tabs, per OM-43's scope notes). Placement alongside \"Open in New Window\" is the natural spot; the two are siblings, not substitutes — the new-window item stays.\n\n## Scope notes\n\n- Filed for the NEXT build (Nik, 2026-12-23: slated for the next build; no build is cut for this alone).\n- Behaviour should match how tabs are opened elsewhere in the app (focus the new tab on open, reuse an already-open tab for the same project if that is the app's existing convention — implementer confirms against the current tab code rather than inventing a second behaviour).\n- Respect Compact/Comfortable density (OM-23) in the menu, as with the existing items.",
+      "comments": [
+        {
+          "author": "CLI",
+          "date": "2026-12-23T20:30:25.402Z",
+          "text": "Implemented in e232aebb. ProjectContextMenu gains an optional onOpenInNewTab item ('Open in new tab', PanelTop icon) placed immediately before 'Open in New Window' (which stays). ProjectTree wires it to navigation/tabs openInNewTab — the app's existing tab convention, confirmed against tabs.ts: it always creates a NEW tab inserted right after the active one and focuses it; it does NOT reuse an already-open tab for the same project (reuse-by-session exists only for CLI/deep-link hints in openHintInTab). The open runs handleProjectClick (same navigation as a plain project click) inside the new tab; failures toast session.openError like LibrarySection. Unlike the desktop-only new-window item, the tab item is passed unconditionally (tabs exist in WebUI too). i18n key project.openInNewTab added to all 5 locales + types regenerated. Tests: ProjectContextMenu.test.tsx +1 (item present only with handler, ordered before new-window, click calls handler with the project + closes, new-window untouched) — 6/6 pass; navigation.tabs.webui 11/11 pass; npm run build green. i18n:validate fails identically at pristine HEAD (25 pre-existing missing keys/locale; new key present in all locales)."
+        }
+      ]
+    }
+  }
+}
