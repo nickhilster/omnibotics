@@ -3,6 +3,8 @@ pub mod cli_args;
 pub mod commands;
 pub mod export;
 pub mod logging;
+pub mod mediation;
+pub mod task_catalogue;
 pub mod menu;
 pub mod models;
 pub mod multi_window;
@@ -78,6 +80,7 @@ use crate::commands::{
         reset_session_native_name, restore_file, search_messages, search_session_messages,
     },
     settings::{delete_preset, get_preset, load_presets, save_preset},
+    task_catalogue::{approve_task, delete_task, list_tasks, prepare_task, record_task_outcome},
     stats::{
         get_global_stats_summary, get_project_stats_summary, get_project_token_stats,
         get_session_comparison, get_session_token_stats, usage_breakdown::get_usage_breakdown,
@@ -311,6 +314,12 @@ fn run_tauri() {
             get_all_mcp_servers,
             save_mcp_servers,
             get_claude_json_config,
+            // Task catalogue commands (OM-27): prepare/approve/record/list/delete
+            prepare_task,
+            approve_task,
+            record_task_outcome,
+            list_tasks,
+            delete_task,
             // Handoff commands (OM-36): read-only git probe + package dir
             get_handoff_git_state,
             get_handoff_default_dir,
