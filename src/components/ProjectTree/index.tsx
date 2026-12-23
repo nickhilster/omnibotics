@@ -1043,6 +1043,9 @@ export const ProjectTree: React.FC<ProjectTreeProps> = ({
                       )}
                     </button>
                   </HoverCardTrigger>
+                  {/* The card's opaque popover surface lives in
+                      ui/hover-card (OM-47): bg-popover + border-border +
+                      shadow-popover, opaque in every theme. */}
                   <HoverCardContent side="right" align="start" className="w-72 p-3">
                     <ProviderLegend entries={providerLegendEntries} />
                   </HoverCardContent>

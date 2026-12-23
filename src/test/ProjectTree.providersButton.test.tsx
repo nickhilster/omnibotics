@@ -86,6 +86,16 @@ describe("Providers button legacy tooltip (OM-46)", () => {
       { timeout: 3000 }
     );
     expect(screen.getByText("Provider legend")).toBeTruthy();
+
+    // OM-47: the opened card carries the opaque popover surface classes.
+    const card = document.querySelector("[data-provider-legend]")!.parentElement!;
+    expect(card.className).toContain("bg-popover");
+    expect(card.className).toContain("border-border");
+    expect(card.className).toContain("shadow-popover");
+    // tailwind-merge: the explicit popover shadow replaces the shared
+    // HoverCard default shadow-md rather than stacking with it.
+    expect(card.className).not.toContain("shadow-md");
+    expect(card.className).not.toMatch(/bg-popover\//);
   });
 
   it("collapsed rail: the Providers icon button has no title tooltip but keeps its aria-label", () => {
