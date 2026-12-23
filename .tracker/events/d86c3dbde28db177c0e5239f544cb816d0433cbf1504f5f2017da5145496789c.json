@@ -1,0 +1,57 @@
+{
+  "eventVersion": 1,
+  "eventId": "d86c3dbde28db177c0e5239f544cb816d0433cbf1504f5f2017da5145496789c",
+  "type": "issue.commented",
+  "createdAt": "2026-12-23T15:56:42.617Z",
+  "repository": {
+    "path": "/home/hatch/workspace/omnilogue-fork",
+    "name": "omnilogue-fork",
+    "idPrefix": "OM"
+  },
+  "issueId": "OM-17",
+  "payload": {
+    "comment": {
+      "author": "CLI",
+      "date": "2026-12-23T15:56:42.617Z",
+      "text": "Final name DECIDED by Nik 2026-12-23: **Omnibotics** (replacing the working name 'Omnilogue (TeamBotics Fork)'). Upstream is MIT — renaming is permitted with the license/copyright notices retained; LICENSE is untouched.\n\nLanded in commit 04c1ea39 on feat/human-layer:\n- productName -> 'Omnibotics' (installer name, Start Menu/app-list entry, bundle display name); config tests updated. APP_NAME and common.appName (all 5 locales), index.html title and the WebUI manifest renamed to match.\n- Header brand block: 'Omnibotics' with a small 'fork of Omnilogue' subtext linking to https://github.com/jhlee0409/omnilogue via the app's external-link opener.\n- New Settings > App > About section: name + bundle version, TeamBotics credit, fork credit to Omnilogue/jhlee0409 with origin link, MIT license note; wired into the settings deep-link targets.\n- README gained a short fork-attribution note; upstream text otherwise intact.\n- Identity continuity held: bundle identifier app.teambotics.omnilogue-fork UNCHANGED, so data dir / WebView profile / settings carry over from earlier fork builds. Note: productName drives the NSIS install folder, so round 5 installs to %LOCALAPPDATA%\\Omnibotics (new program folder + uninstall entry); user data is unaffected.\n- Name check (2026-12-23): 'OMNIBotics' is Corin Group's robotic knee-surgery platform and a small AI-workflows consultancy uses 'Omnibotics' — no same-category (dev-tool) product uses the name; flagged to Nik, not a blocker.\n- Verification: touched-area suites green (AboutSection 3, settings-manager suites 39, shell suites), npm run build green, eslint clean on touched files; i18n invariant missing-key set byte-identical to the c50b43f0 baseline.\nRemaining on this ticket: OM-10 (updater repoint + signing) still gates any public release; the round-5 Zenbook build carries the new name."
+    },
+    "issue": {
+      "id": "OM-17",
+      "title": "Fork release identity: name, orange logo, package identity",
+      "status": "In Progress",
+      "statusType": "started",
+      "priority": "high",
+      "labels": [
+        "release",
+        "branding"
+      ],
+      "assignee": null,
+      "createdBy": null,
+      "project": "Omnilogue (TeamBotics fork)",
+      "milestone": null,
+      "initiative": null,
+      "cycle": null,
+      "parent": null,
+      "createdAt": "2026-12-21T20:51:24.031Z",
+      "updatedAt": "2026-12-23T15:56:42.617Z",
+      "startedAt": "2026-12-21T22:30:22.824Z",
+      "completedAt": null,
+      "canceledAt": null,
+      "linearUrl": null,
+      "gitBranchName": null,
+      "description": "Nik direction (2026-12-21) for the TeamBotics release of this fork: (1) the app name becomes \"Omnilogue (Teambotics Fork)\" or something similar — final name wording is Nik to confirm; (2) the logo keeps upstream design but is recoloured to orange shades (upstream is blue shades); (3) the package carries the same fork identity — installer names, bundle metadata, app-list presence. Applies to the fork releases only. Upstream credit and the MIT license stay intact. Feeds from the rename-depth decision ticket; the self-updater repoint is a separate release blocker.",
+      "comments": [
+        {
+          "author": "CLI",
+          "date": "2026-12-21T22:30:23.017Z",
+          "text": "Landed for the test build (commit b36c9b66): productName is now 'Omnilogue (TeamBotics Fork)' in tauri.conf.json (drives installer name, install folder, Start Menu/app-list entry, bundle display name); config tests updated. Logo recoloured: upstream design unchanged, its single blue hue family (~210°) hue-rotated to orange (~30°) — recoloured 1024 sources in brand/omnilogue-icon-fork-*.png, full icon set regenerated with tauri icon, in-app public/app-icon.png recoloured to match. Bundle identifier changed to app.teambotics.omnilogue-fork (see OM-6). Upstream credit/license/repo links untouched. Remaining: confirm final name wording with Nik; .deb/NSIS package naming as produced by the first fork builds (binary name unchanged — see OM-6)."
+        },
+        {
+          "author": "CLI",
+          "date": "2026-12-23T15:56:42.617Z",
+          "text": "Final name DECIDED by Nik 2026-12-23: **Omnibotics** (replacing the working name 'Omnilogue (TeamBotics Fork)'). Upstream is MIT — renaming is permitted with the license/copyright notices retained; LICENSE is untouched.\n\nLanded in commit 04c1ea39 on feat/human-layer:\n- productName -> 'Omnibotics' (installer name, Start Menu/app-list entry, bundle display name); config tests updated. APP_NAME and common.appName (all 5 locales), index.html title and the WebUI manifest renamed to match.\n- Header brand block: 'Omnibotics' with a small 'fork of Omnilogue' subtext linking to https://github.com/jhlee0409/omnilogue via the app's external-link opener.\n- New Settings > App > About section: name + bundle version, TeamBotics credit, fork credit to Omnilogue/jhlee0409 with origin link, MIT license note; wired into the settings deep-link targets.\n- README gained a short fork-attribution note; upstream text otherwise intact.\n- Identity continuity held: bundle identifier app.teambotics.omnilogue-fork UNCHANGED, so data dir / WebView profile / settings carry over from earlier fork builds. Note: productName drives the NSIS install folder, so round 5 installs to %LOCALAPPDATA%\\Omnibotics (new program folder + uninstall entry); user data is unaffected.\n- Name check (2026-12-23): 'OMNIBotics' is Corin Group's robotic knee-surgery platform and a small AI-workflows consultancy uses 'Omnibotics' — no same-category (dev-tool) product uses the name; flagged to Nik, not a blocker.\n- Verification: touched-area suites green (AboutSection 3, settings-manager suites 39, shell suites), npm run build green, eslint clean on touched files; i18n invariant missing-key set byte-identical to the c50b43f0 baseline.\nRemaining on this ticket: OM-10 (updater repoint + signing) still gates any public release; the round-5 Zenbook build carries the new name."
+        }
+      ]
+    }
+  }
+}
