@@ -212,6 +212,9 @@ function favoriteEntry(
   };
 }
 
+// Every library row carries data-nav-row: the comfortable density's scoped
+// CSS (src/index.css, OM-41) grows the hook to the comfortable row height,
+// the same treatment the project tree's rows get off data-tree-node.
 const rowClass = (active: boolean) =>
   cn(
     "w-full h-7 flex items-center gap-2 px-2 rounded-md text-left text-list outline-none transition-colors",
@@ -243,6 +246,7 @@ const DisclosureRow = ({
     type="button"
     aria-expanded={expanded}
     data-library-item={dataItem}
+    data-nav-row=""
     onClick={onToggle}
     className={cn(rowClass(false), "group/disclosure")}
   >
@@ -278,6 +282,7 @@ const ScreenRow = ({
     type="button"
     aria-current={active ? "page" : undefined}
     data-library-item={dataItem}
+    data-nav-row=""
     data-tree-node={treeNode}
     disabled={disabled}
     onClick={onClick}
@@ -292,7 +297,7 @@ const ScreenRow = ({
 const EntryList = ({ entries, emptyLabel }: { entries: Entry[]; emptyLabel: string }) => {
   const getSessionDisplayName = useAppStore((s) => s.getSessionDisplayName);
   if (entries.length === 0) {
-    return <p className="h-7 flex items-center pl-8 pr-2 text-caption text-muted-foreground">{emptyLabel}</p>;
+    return <p data-nav-row="" className="h-7 flex items-center pl-8 pr-2 text-caption text-muted-foreground">{emptyLabel}</p>;
   }
   return (
     <ul>
@@ -303,6 +308,7 @@ const EntryList = ({ entries, emptyLabel }: { entries: Entry[]; emptyLabel: stri
             <button
               type="button"
               data-library-entry
+              data-nav-row=""
               onClick={(event) => entry.open(isActionModifier(event))}
               title={entry.warning ? `${name}\n${entry.warning}` : name}
               className={cn(rowClass(false), "pl-8")}

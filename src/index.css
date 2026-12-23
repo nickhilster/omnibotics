@@ -881,8 +881,9 @@
    row heights, page inset, the radius roles and the rounded-* scale — so
    every surface drawn from tokens gets roomier and rounder at once. The
    browsing surfaces that hard-code their geometry in utilities (the project
-   tree's rows, session rows, group headers) get scoped rules below keyed
-   off their data-tree-node hooks. Text sizes are untouched: density is
+   tree's rows, session rows, group headers, and — OM-41 — the sidebar's
+   Library and footer navigation rows) get scoped rules below keyed
+   off their data-tree-node / data-nav-row hooks. Text sizes are untouched: density is
    space, not scale (that is OM-4's uiScale). */
 .density-comfortable {
   --row-tool: calc(2.5rem * var(--app-font-scale));
@@ -910,6 +911,19 @@
 .density-comfortable [data-tree-node="group"] {
   padding-top: 0.75rem;
   padding-bottom: 0.75rem;
+}
+
+/* Sidebar navigation rows (OM-41): the Library section's rows and the
+   sidebar footer's Help row hard-code the same h-7 the tree rows had, so
+   comfortable gives them the same row geometry off their data-nav-row
+   hook, and the footer's fixed h-8 strip grows to fit its row. */
+.density-comfortable [data-nav-row] {
+  height: 2.5rem;
+  border-radius: var(--radius-row);
+}
+
+.density-comfortable [data-sidebar-footer] {
+  height: 2.75rem;
 }
 
 /* ============================================

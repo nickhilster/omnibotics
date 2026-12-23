@@ -1175,11 +1175,14 @@ export const ProjectTree: React.FC<ProjectTreeProps> = ({
           </section>
         </OverlayScrollbarsComponent>
 
-        {/* Footer: help (feedback) and the sidebar's own toggle. */}
-        <div className="h-8 shrink-0 flex items-center justify-between gap-1 px-2 border-t border-border/50">
+        {/* Footer: help (feedback) and the sidebar's own toggle. The strip
+            and its Help row carry the density hooks (OM-41): comfortable
+            grows the row like the library's, and the strip to fit it. */}
+        <div data-sidebar-footer="" className="h-8 shrink-0 flex items-center justify-between gap-1 px-2 border-t border-border/50">
           {onOpenHelp ? (
             <button
               type="button"
+              data-nav-row=""
               onClick={() => {
                 onOpenHelp();
                 onClose?.();
