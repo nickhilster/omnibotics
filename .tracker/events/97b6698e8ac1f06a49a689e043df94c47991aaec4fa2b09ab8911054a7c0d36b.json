@@ -1,0 +1,51 @@
+{
+  "eventVersion": 1,
+  "eventId": "97b6698e8ac1f06a49a689e043df94c47991aaec4fa2b09ab8911054a7c0d36b",
+  "type": "issue.commented",
+  "createdAt": "2026-12-23T20:25:29.564Z",
+  "repository": {
+    "path": "/home/hatch/workspace/omnilogue-fork",
+    "name": "omnilogue-fork",
+    "idPrefix": "OM"
+  },
+  "issueId": "OM-37",
+  "payload": {
+    "comment": {
+      "author": "CLI",
+      "date": "2026-12-23T20:25:29.564Z",
+      "text": "Stale-gate note: the description line 'Blocked on OM-11's open questions, esp. Q2' is STALE. All five questions in docs/handoff-spec.md §8 were decided by Nik on 2026-12-22 (Q1/Q2/Q3/Q5 first, Q4 last — full record on OM-11). This ticket's only operative gate is its dependency on OM-36 (OM-11a, the package + preview/confirm it seeds a launch from)."
+    },
+    "issue": {
+      "id": "OM-37",
+      "title": "OM-11b — Handoff seeded launch: start the target CLI in the session cwd with the brief",
+      "status": "Todo",
+      "statusType": "unstarted",
+      "priority": "high",
+      "labels": [
+        "layer-plan"
+      ],
+      "assignee": null,
+      "createdBy": null,
+      "project": "Omnilogue (TeamBotics fork)",
+      "milestone": null,
+      "initiative": null,
+      "cycle": null,
+      "parent": "OM-11",
+      "createdAt": "2026-12-22T20:35:41.558Z",
+      "updatedAt": "2026-12-23T20:25:29.564Z",
+      "startedAt": null,
+      "completedAt": null,
+      "canceledAt": null,
+      "linearUrl": null,
+      "gitBranchName": null,
+      "description": "Sub-ticket of OM-11 (handoff Phase 2 of docs/handoff-spec.md). Seeded launch delivery: for providers with a verified seeded-launch form (Claude and Codex first), start the target tool's own CLI in the session's cwd with a short seed prompt naming the brief file, so the target session begins by reading the handoff package. Implement as a new launch allowlist with the same discipline as resume.rs (fixed command shapes, strict validation) — delivery goes through the target's own CLI; never write into the target's session store. Target picker groups providers by delivery mode (seeded launch / clipboard+terminal / package-only).\n\nDepends on OM-11a (the package + preview/confirm). Blocked on OM-11's open questions, esp. Q2 (seed-as-file vs paste-full-brief).",
+      "comments": [
+        {
+          "author": "CLI",
+          "date": "2026-12-23T20:25:29.564Z",
+          "text": "Stale-gate note: the description line 'Blocked on OM-11's open questions, esp. Q2' is STALE. All five questions in docs/handoff-spec.md §8 were decided by Nik on 2026-12-22 (Q1/Q2/Q3/Q5 first, Q4 last — full record on OM-11). This ticket's only operative gate is its dependency on OM-36 (OM-11a, the package + preview/confirm it seeds a launch from)."
+        }
+      ]
+    }
+  }
+}
