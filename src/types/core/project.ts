@@ -24,7 +24,7 @@ export interface HandoffRecord {
   at: string;
   /** Absolute path of the package folder that was written. */
   packagePath: string;
-  deliveryMode: "clipboard" | "package-only";
+  deliveryMode: "clipboard" | "package-only" | "launch";
 }
 
 export interface SessionMetadata {

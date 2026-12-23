@@ -32,6 +32,81 @@ fn is_session_id(value: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
 }
 
+/// Providers with a verified new-session seeded-launch form (OM-37).
+/// Every other handoff target keeps clipboard/package delivery: absence
+/// from this list means the UI does not offer a launch at all.
+const HANDOFF_LAUNCH_PROVIDERS: &[&str] = &["claude", "codex"];
+
+const SEED_PREFIX: &str = "You are continuing work handed off from ";
+const SEED_BRIEF_MARKER: &str = ". Read the brief at ";
+const SEED_SUFFIX: &str = " Verify the git state before acting.";
+
+/// Validate the fixed-shape seed assembled by the frontend
+/// (`buildSeedPrompt`). The brief itself never travels through argv: the
+/// seed only names the brief file and carries the verify-first instruction.
+fn validate_seed_prompt(seed_prompt: &str) -> Result<(), String> {
+    if seed_prompt.len() > 1200 {
+        return Err("Handoff seed prompt is too long".to_string());
+    }
+    if seed_prompt.chars().any(|c| c.is_control()) {
+        return Err("Handoff seed prompt contains control characters".to_string());
+    }
+    let Some(rest) = seed_prompt.strip_prefix(SEED_PREFIX) else {
+        return Err("Not a recognized handoff seed prompt".to_string());
+    };
+    let Some((source_provider, _)) = rest.split_once(SEED_BRIEF_MARKER) else {
+        return Err("Not a recognized handoff seed prompt".to_string());
+    };
+    if source_provider.is_empty()
+        || source_provider.len() > 40
+        || !source_provider
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+    {
+        return Err("Handoff seed prompt has an invalid source provider".to_string());
+    }
+    if !seed_prompt.ends_with(SEED_SUFFIX) {
+        return Err("Not a recognized handoff seed prompt".to_string());
+    }
+    Ok(())
+}
+
+/// Build the allowlisted seeded-launch command for a target provider.
+/// The seed is quoted as ONE argument for the platform shell: single-quoted
+/// (with `'\''` escapes) for POSIX shells, double-quoted for `cmd.exe`,
+/// where `%` (environment expansion) and `"` are refused outright rather
+/// than escaped unreliably.
+pub fn build_launch_command(
+    provider: &str,
+    seed_prompt: &str,
+) -> Result<String, String> {
+    build_launch_command_for_platform(provider, seed_prompt, cfg!(target_os = "windows"))
+}
+
+fn build_launch_command_for_platform(
+    provider: &str,
+    seed_prompt: &str,
+    windows: bool,
+) -> Result<String, String> {
+    if !HANDOFF_LAUNCH_PROVIDERS.contains(&provider) {
+        return Err(format!(
+            "Seeded launch is not available for provider '{provider}'"
+        ));
+    }
+    validate_seed_prompt(seed_prompt)?;
+    if windows {
+        if seed_prompt.contains('"') || seed_prompt.contains('%') {
+            return Err(
+                "Handoff seed prompt contains characters that cannot be quoted safely for cmd.exe"
+                    .to_string(),
+            );
+        }
+        Ok(format!("{provider} \"{seed_prompt}\""))
+    } else {
+        Ok(format!("{provider} '{}'", seed_prompt.replace('\'', "'\\''")))
+    }
+}
+
 /// Accept only a recognized `<cli> <resume-args> <session-id>` invocation.
 fn validate_resume_command(command: &str) -> Result<(), String> {
     if command.len() > 512 {
@@ -241,8 +316,29 @@ pub async fn open_resume_in_terminal(
         None => Vec::new(),
     };
     let effective_command = build_terminal_command(&command, &validated_extra)?;
+    spawn_terminal_command(&effective_command, cwd.as_deref())
+}
 
-    let invocations = terminal_invocations(&effective_command, cwd.as_deref());
+/// Seeded handoff launch (OM-37): start the target provider's own CLI in
+/// the session's cwd with the fixed-shape seed prompt as its opening
+/// prompt. The launch allowlist is separate from the resume allowlist and
+/// just as strict — the command is built here from a validated provider id
+/// and a validated seed, never taken from the caller as a string. The seed
+/// names the brief file; nothing is written into the target's session
+/// store — the target CLI creates its own session.
+#[tauri::command]
+pub async fn open_handoff_launch_in_terminal(
+    provider: String,
+    seed_prompt: String,
+    cwd: Option<String>,
+) -> Result<(), String> {
+    let command = build_launch_command(&provider, &seed_prompt)?;
+    let cwd = validate_cwd(cwd)?;
+    spawn_terminal_command(&command, cwd.as_deref())
+}
+
+fn spawn_terminal_command(command: &str, cwd: Option<&str>) -> Result<(), String> {
+    let invocations = terminal_invocations(command, cwd);
     let mut last_error: Option<String> = None;
 
     for invocation in invocations {
@@ -322,6 +418,54 @@ mod tests {
     fn validator_rejects_overlong_commands() {
         let long = format!("copilot --resume={}", "a".repeat(600));
         assert!(validate_resume_command(&long).is_err());
+    }
+
+    const SEED: &str = "You are continuing work handed off from claude. Read the brief at /tmp/handoffs/pkg/BRIEF.md first, then the transcript.md next to it if needed. The working directory is /repo. Verify the git state before acting.";
+
+    #[test]
+    fn launch_command_accepts_only_claude_and_codex() {
+        for provider in ["claude", "codex"] {
+            let command = build_launch_command_for_platform(provider, SEED, false).unwrap();
+            assert!(command.starts_with(&format!("{provider} 'You are continuing")), "{command}");
+        }
+        for provider in ["copilot", "forgecode", "kimi", "vibe", "sh", ""] {
+            assert!(
+                build_launch_command_for_platform(provider, SEED, false).is_err(),
+                "{provider}"
+            );
+        }
+    }
+
+    #[test]
+    fn launch_command_rejects_malformed_seeds() {
+        for seed in [
+            "hello",
+            "You are continuing work handed off from claude. Do something else.",
+            "You are continuing work handed off from Claude; rm -rf /. Read the brief at /x/BRIEF.md first. Verify the git state before acting.",
+            "You are continuing work handed off from claude. Read the brief at /x/BRIEF.md first.\nVerify the git state before acting.",
+        ] {
+            assert!(build_launch_command_for_platform("claude", seed, false).is_err(), "{seed:?}");
+        }
+        let long = format!("{SEED} {}", "x".repeat(1200));
+        assert!(build_launch_command_for_platform("claude", &long, false).is_err());
+    }
+
+    #[test]
+    fn launch_command_quotes_the_seed_as_one_argument() {
+        let seed = "You are continuing work handed off from claude. Read the brief at /tmp/o'brien/BRIEF.md first, then the transcript.md next to it if needed. Verify the git state before acting.";
+        let command = build_launch_command_for_platform("codex", seed, false).unwrap();
+        assert_eq!(
+            command,
+            "codex 'You are continuing work handed off from claude. Read the brief at /tmp/o'\\''brien/BRIEF.md first, then the transcript.md next to it if needed. Verify the git state before acting.'"
+        );
+
+        let windows = build_launch_command_for_platform("claude", SEED, true).unwrap();
+        assert_eq!(windows, format!("claude \"{SEED}\""));
+        // cmd.exe cannot quote these reliably inside a double-quoted string.
+        let percent = SEED.replace("/tmp/handoffs", "/tmp/%HOME%");
+        assert!(build_launch_command_for_platform("claude", &percent, true).is_err());
+        let quote = SEED.replace("/tmp/handoffs", "/tmp/a\"b");
+        assert!(build_launch_command_for_platform("claude", &quote, true).is_err());
     }
 
     #[test]

@@ -31,6 +31,20 @@ export function loadSessionMessages(provider: string, filePath: string): Promise
   return api<ClaudeMessage[]>("load_provider_messages", { provider, sessionPath: filePath });
 }
 
+/**
+ * Seeded launch (OM-37, desktop only): the backend builds the allowlisted
+ * launch command from the provider id + fixed-shape seed and opens it in a
+ * terminal in `cwd`. The seed names the brief file; the target CLI creates
+ * its own session — nothing is written into its session store.
+ */
+export function openHandoffLaunchInTerminal(
+  provider: string,
+  seedPrompt: string,
+  cwd: string | null,
+): Promise<void> {
+  return api<void>("open_handoff_launch_in_terminal", { provider, seedPrompt, cwd });
+}
+
 /** Join a directory and a file name with the platform separator in the dir. */
 export function joinPath(dir: string, name: string): string {
   const sep = dir.includes("\\") && !dir.includes("/") ? "\\" : "/";

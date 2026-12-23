@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { ArrowRightLeft, ClipboardCopy, FolderOpen, LoaderCircle, TriangleAlert } from "lucide-react";
+import { ArrowRightLeft, ClipboardCopy, FolderOpen, LoaderCircle, Rocket, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
@@ -31,9 +31,11 @@ import {
   getHandoffGitState,
   joinPath,
   loadSessionMessages,
+  openHandoffLaunchInTerminal,
   revealPackageFile,
   writeHandoffFile,
 } from "@/services/handoff/handoffApi";
+import { buildSeededLaunchPrompt, supportsSeededLaunch } from "@/services/handoff/launch";
 import type { ClaudeMessage } from "@/types";
 
 interface SessionHandoffDialogProps {
@@ -46,7 +48,7 @@ interface SessionHandoffDialogProps {
   cwd: string | null;
 }
 
-type DeliveryMode = "clipboard" | "package-only";
+type DeliveryMode = "clipboard" | "package-only" | "launch";
 type ClipboardContent = "seed" | "full-brief";
 
 /** move_session.rs's recent-write window: inside it the transcript may still grow. */
@@ -54,9 +56,10 @@ const ACTIVE_WINDOW_MS = 120_000;
 
 /**
  * Hand off to… (OM-36, docs/handoff-spec.md §5): target picker, mandatory
- * preview & confirm with an editable brief, then package write + clipboard
- * or package-only delivery. Nothing is written or copied before confirm,
- * and no process is launched (seeded launch is OM-37).
+ * preview & confirm with an editable brief, then package write + delivery:
+ * clipboard, package-only, or — for providers with a verified seeded-launch
+ * form (OM-37) — launching the target's own CLI with the seed prompt.
+ * Nothing is written, copied or launched before confirm.
  */
 export const SessionHandoffDialog: React.FC<SessionHandoffDialogProps> = ({
   open,
@@ -86,6 +89,13 @@ export const SessionHandoffDialog: React.FC<SessionHandoffDialogProps> = ({
   const [clipboardContent, setClipboardContent] = useState<ClipboardContent>("seed");
   const [baseDir, setBaseDir] = useState("");
   const [editedBrief, setEditedBrief] = useState<string | null>(null);
+
+  // Seeded launch (OM-37) exists only for providers with a verified
+  // new-session CLI form; for every other target the option is absent.
+  const launchAvailable = supportsSeededLaunch(targetProvider);
+  useEffect(() => {
+    if (deliveryMode === "launch" && !launchAvailable) setDeliveryMode("clipboard");
+  }, [deliveryMode, launchAvailable]);
 
   // Target candidates: providers disabled in Settings → Providers are
   // excluded; detected providers come first (spec §5.2). Same-provider
@@ -202,6 +212,22 @@ export const SessionHandoffDialog: React.FC<SessionHandoffDialogProps> = ({
         await updateUserSettings({ handoffBaseDir: baseDir });
       }
 
+      // Delivery happens before the provenance record: a handoff is only
+      // recorded once it was actually delivered (a failed launch leaves
+      // the written package on disk but no badge claiming delivery).
+      if (deliveryMode === "launch") {
+        const seed = buildSeededLaunchPrompt({ sourceProvider: providerId, briefPath, cwd });
+        await openHandoffLaunchInTerminal(targetProvider, seed, cwd);
+      } else if (deliveryMode === "clipboard") {
+        const text =
+          clipboardContent === "full-brief"
+            ? editedBrief
+            : buildSeedPrompt({ sourceProvider: providerId, briefPath, cwd });
+        await copyTextToClipboard(text);
+      } else if (isTauri()) {
+        await revealPackageFile(briefPath).catch(() => undefined);
+      }
+
       // Provenance badge: app-owned metadata only (spec §5.4).
       await updateSessionMetadata(session.session_id, {
         handoffs: [
@@ -215,17 +241,16 @@ export const SessionHandoffDialog: React.FC<SessionHandoffDialogProps> = ({
         ],
       });
 
-      if (deliveryMode === "clipboard") {
-        const text =
-          clipboardContent === "full-brief"
-            ? editedBrief
-            : buildSeedPrompt({ sourceProvider: providerId, briefPath, cwd });
-        await copyTextToClipboard(text);
+      if (deliveryMode === "launch") {
+        toast.success(
+          t("session.handoff.doneLaunch", {
+            provider: getProviderLabel((key, fallback) => t(key, fallback), targetProvider),
+            defaultValue: "Handoff package written — target tool launched with the seed prompt",
+          }),
+        );
+      } else if (deliveryMode === "clipboard") {
         toast.success(t("session.handoff.doneClipboard", "Handoff package written — seed prompt copied to the clipboard"));
       } else {
-        if (isTauri()) {
-          await revealPackageFile(briefPath).catch(() => undefined);
-        }
         toast.success(t("session.handoff.donePackageOnly", "Handoff package written"));
       }
       onOpenChange(false);
@@ -298,6 +323,14 @@ export const SessionHandoffDialog: React.FC<SessionHandoffDialogProps> = ({
                 >
                   <option value="clipboard">{t("session.handoff.deliveryClipboard", "Clipboard (package + seed prompt)")}</option>
                   <option value="package-only">{t("session.handoff.deliveryPackageOnly", "Package only")}</option>
+                  {launchAvailable && (
+                    <option value="launch">
+                      {t("session.handoff.deliveryLaunch", {
+                        provider: getProviderLabel((key, fallback) => t(key, fallback), targetProvider),
+                        defaultValue: "Open in target tool (seeded launch)",
+                      })}
+                    </option>
+                  )}
                 </select>
               </label>
             </div>
@@ -392,10 +425,17 @@ export const SessionHandoffDialog: React.FC<SessionHandoffDialogProps> = ({
               <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
             ) : deliveryMode === "clipboard" ? (
               <ClipboardCopy className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : deliveryMode === "launch" ? (
+              <Rocket className="h-3.5 w-3.5" aria-hidden="true" />
             ) : (
               <FolderOpen className="h-3.5 w-3.5" aria-hidden="true" />
             )}
-            {t("session.handoff.confirm", "Write package & deliver")}
+            {deliveryMode === "launch"
+              ? t("session.handoff.confirmLaunch", {
+                  provider: getProviderLabel((key, fallback) => t(key, fallback), targetProvider),
+                  defaultValue: "Write package & open in target",
+                })
+              : t("session.handoff.confirm", "Write package & deliver")}
           </Button>
         </DialogFooter>
       </DialogContent>
