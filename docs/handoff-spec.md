@@ -83,6 +83,38 @@ Bearer/cookie headers, credential file paths) over the brief and transcript copy
 Matches are replaced with `[credential-like value removed]` and counted in the
 preview (§5). The source session file is never altered.
 
+### Batch form (Phase 3)
+
+A batch handoff (multiple sessions → one package, see §7 Phase 3 and the
+decision in §8) is a minimal wrapper around the per-session layout above,
+which stays unchanged. A batch package is one directory
+`~/Documents/Omnilogue Handoffs/<date>-batch-<slug>/` containing:
+
+- **`BATCH.md`** — the batch index brief: provenance (generated-at timestamp,
+  fork version), the list of sessions in the batch (source provider, source
+  session id, and title for each), and any shared context — a common cwd and
+  git state (repo root, branch, HEAD) when the sessions share one, otherwise
+  each session's own context stays in its per-session brief.
+- **`sessions/<NN>-<source-provider>-<slug>/`** — one subfolder per session
+  (`<NN>` is the zero-padded position in the batch), each holding that
+  session's `BRIEF.md` + `transcript.md` exactly as the single-session layout
+  above defines. A batch package has no top-level `BRIEF.md` or
+  `transcript.md` of its own.
+- **`handoff.json`** (top level, the batch's only manifest) — a
+  machine-readable manifest with `kind: "batch"` and a `sessions` array: one
+  entry per session carrying the same fields a single-session manifest
+  carries, plus a `path` pointing at that session's subfolder (e.g.
+  `sessions/01-claude-<slug>`).
+
+Schema version: the batch manifest is distinguished by its `kind: "batch"`
+discriminator and does **not** bump the schema version — each `sessions`
+entry reuses the single-session manifest fields unchanged, so existing
+single-session parsers keep working and only the top-level shape is new.
+
+The redaction pass (§3) and the preview & confirm (§5) apply to the batch as
+a whole: redaction runs over `BATCH.md` and every session's brief and
+transcript copy, with the total count surfaced in the preview.
+
 ## 4. Delivery to the target — grounded in what the tools actually accept
 
 The 6 resume-capable providers all expose a *new-session* CLI form alongside
@@ -168,7 +200,8 @@ the target picker says so instead of pretending.
   goal/state section (user-reviewed in preview; provider of the digest = user's
   choice, defaulting to the target tool via its own CLI in a read-only,
   approval-never configuration — the CodexSidecar curation pattern), batch
-  handoff (multiple sessions → one package), and handoff history view.
+  handoff (multiple sessions → ONE package, ruled by Nik 2026-12-23 — see
+  §3 batch form), and handoff history view.
 
 ## 8. Open questions for Nik
 
@@ -198,3 +231,13 @@ Decisions recorded 2026-12-22 (also on OM-11):
    for now?
    **DECIDED:** desktop-only for now; handoff becomes a first-class feature of
    the mobile companion when that is built (see OM-18).
+
+### Further decisions
+
+- Batch package semantics — **DECIDED (Nik, 2026-12-23): one package for
+  many sessions.** A batch handoff is a single package wrapping the
+  per-session packages (see §3 batch form), not one package per session
+  under a single confirm. This resolves the ambiguity flagged on OM-38
+  between §7's "multiple sessions → one package" and OM-38's original
+  "one package per session" wording; the §3 batch form is the layout of
+  record.
