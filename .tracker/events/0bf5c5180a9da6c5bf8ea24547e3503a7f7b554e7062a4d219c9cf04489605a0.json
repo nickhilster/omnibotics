@@ -1,0 +1,51 @@
+{
+  "eventVersion": 1,
+  "eventId": "0bf5c5180a9da6c5bf8ea24547e3503a7f7b554e7062a4d219c9cf04489605a0",
+  "type": "issue.commented",
+  "createdAt": "2026-12-24T02:48:24.025Z",
+  "repository": {
+    "path": "/home/hatch/workspace/omnilogue-fork",
+    "name": "omnilogue-fork",
+    "idPrefix": "OM"
+  },
+  "issueId": "OM-52",
+  "payload": {
+    "comment": {
+      "author": "CLI",
+      "date": "2026-12-24T02:48:24.025Z",
+      "text": "Nik's direction on the intelligence source (2026-12-23): the to-do engine should be able to **ride the user's existing subscriptions the way CodexSidecar does** — one-shot runs through the user's own configured CLIs, per the OM-38 digest precedent (Claude Code / Codex CLIs; the model is whatever the user already has configured, no new credentials, no new network surface). Two clarifications on sources: **ChatGPT has no local CLI — Codex is its local route**; and a **local-model route via Ollama** is the no-cloud option to design for alongside.\n\n**Mode decision (Nik, 2026-12-23):**\n\n- **Default: suggest → accept → add.** The engine SUGGESTS to-dos; the user accepts the ones they want; **only accepted items are added**. Unselected suggestions never land — Nik's stated reason: otherwise we get a flood of to-dos nobody chose.\n- **Also in scope: a full-auto mode as an explicit opt-in TOGGLE.** With the toggle on, suggestions are added automatically without per-item acceptance. Off by default; turning it on is a deliberate user act, and the toggle's state must be visible wherever the list is shown.\n\nBoth modes are now part of this ticket's design pass, with suggestion-accept as the default behaviour."
+    },
+    "issue": {
+      "id": "OM-52",
+      "title": "Per-project to-do, created and maintained from repo state",
+      "status": "Todo",
+      "statusType": "unstarted",
+      "priority": "medium",
+      "labels": [
+        "layer-plan"
+      ],
+      "assignee": null,
+      "createdBy": null,
+      "project": "Omnilogue (TeamBotics fork)",
+      "milestone": null,
+      "initiative": null,
+      "cycle": null,
+      "parent": null,
+      "createdAt": "2026-12-24T02:32:59.740Z",
+      "updatedAt": "2026-12-24T02:48:24.026Z",
+      "startedAt": null,
+      "completedAt": null,
+      "canceledAt": null,
+      "linearUrl": null,
+      "gitBranchName": null,
+      "description": "## Description\n\nNik's ask (2026-12-23): Omnibotics should **create and maintain a to-do list of tasks based on the user's projects/repos** — the app already watches the state those tasks live in; it should keep the list that falls out of that state, per project, without the user re-deriving it by hand. Spec/research-first: sources, ownership, and UI placement are open design questions (below) before anything is built.\n\n## Candidate task sources (v1 candidates)\n\nDerived from state the app can already observe — git state via the existing read-only probes, tracker state where present, and its own handoff metadata:\n\n- **Dirty working tree** — uncommitted changes sitting in a repo.\n- **Unpushed commits** — local commits not on the remote.\n- **Stale branches / worktrees** — ties to OM-13's orphan detection; a stale worktree reads as a task (\"merge it or clear it\").\n- **Open TrackerBuddy tickets** — where a repo carries a `.tracker/`, its open items are candidate tasks.\n- **Sessions left mid-handoff** — a handoff was prepared/started but never completed (app-owned metadata already records handoff provenance).\n\n## Ownership rules\n\n- **The list is app-owned state.** It lives in Omnibotics' own data, never written into the user's repo — unless a later, explicit decision says otherwise.\n- **Derived items are marked as derived** and refresh as the underlying state changes (commit the changes and the \"dirty tree\" item clears itself).\n- **Manual control:** the user can add items by hand, check items off, and dismiss items. A **dismissed derivation does not silently return** — it stays dismissed until the underlying state materially changes (the exact re-derivation rule is part of the design pass).\n\n## Open design questions (recorded for the spec pass)\n\n1. **Exact sources for v1** — which of the candidates above ship first, and which wait.\n2. **Where the list lives in the UI** — inside each project's view, a single global tasks place, or both (project list + global roll-up).\n3. **Manual items without a project** — can the user keep project-less to-dos in the same list, or is every item anchored to a project/repo?\n\n## Links\n\n- Related: OM-13 (worktree/branch orphan detection — a task source), OM-11/OM-36 (handoff — the mid-handoff source), OM-28 (quarantine — the same \"app-owned state, user stays in control\" posture).",
+      "comments": [
+        {
+          "author": "CLI",
+          "date": "2026-12-24T02:48:24.025Z",
+          "text": "Nik's direction on the intelligence source (2026-12-23): the to-do engine should be able to **ride the user's existing subscriptions the way CodexSidecar does** — one-shot runs through the user's own configured CLIs, per the OM-38 digest precedent (Claude Code / Codex CLIs; the model is whatever the user already has configured, no new credentials, no new network surface). Two clarifications on sources: **ChatGPT has no local CLI — Codex is its local route**; and a **local-model route via Ollama** is the no-cloud option to design for alongside.\n\n**Mode decision (Nik, 2026-12-23):**\n\n- **Default: suggest → accept → add.** The engine SUGGESTS to-dos; the user accepts the ones they want; **only accepted items are added**. Unselected suggestions never land — Nik's stated reason: otherwise we get a flood of to-dos nobody chose.\n- **Also in scope: a full-auto mode as an explicit opt-in TOGGLE.** With the toggle on, suggestions are added automatically without per-item acceptance. Off by default; turning it on is a deliberate user act, and the toggle's state must be visible wherever the list is shown.\n\nBoth modes are now part of this ticket's design pass, with suggestion-accept as the default behaviour."
+        }
+      ]
+    }
+  }
+}
