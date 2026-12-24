@@ -859,7 +859,7 @@ describe("SessionItem", () => {
         .getAllByRole("menuitem")
         .map((item) => item.textContent);
 
-      expect(items).toEqual(["Copy Session ID"]);
+      expect(items).toEqual(["Copy Session ID", "Hand off to…"]);
     });
 
     it("cannot be renamed by double-click", () => {

@@ -2721,7 +2721,7 @@ exports[`shell characterization > desktop > settings 1`] = `
             <p
               class="text-list text-muted-foreground"
             >
-              Manage Claude Code settings across different scopes
+              Manage app settings and provider configuration
             </p>
           </div>
         </header>
@@ -5443,7 +5443,7 @@ exports[`shell characterization > mobile > settings 1`] = `
             <p
               class="text-list text-muted-foreground"
             >
-              Manage Claude Code settings across different scopes
+              Manage app settings and provider configuration
             </p>
           </div>
         </header>

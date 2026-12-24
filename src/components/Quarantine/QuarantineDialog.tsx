@@ -12,6 +12,8 @@ import {
   DialogTitle,
 } from "@/components/ui";
 import { useAppStore } from "@/store/useAppStore";
+import { Num } from "@/lib/format/Num";
+import { useFormat } from "@/lib/format/useFormat";
 import {
   listQuarantineItems,
   purgeQuarantineItem,
@@ -22,12 +24,6 @@ import {
 interface QuarantineDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-}
-
-function formatBytes(size: number): string {
-  if (size < 1024) return `${size} B`;
-  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`;
-  return `${(size / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 function ageLabel(ms: number, now: number): string {
@@ -56,6 +52,7 @@ export const QuarantineDialog: React.FC<QuarantineDialogProps> = ({ open, onOpen
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [purgeConfirmId, setPurgeConfirmId] = useState<string | null>(null);
+  const fmt = useFormat();
   const [now] = useState(() => Date.now());
 
   const load = useCallback(async () => {
@@ -152,7 +149,7 @@ export const QuarantineDialog: React.FC<QuarantineDialogProps> = ({ open, onOpen
                         <p className="break-all text-list font-medium">{item.originalPath}</p>
                         <p className="mt-0.5 text-caption text-muted-foreground">
                           {item.provider ?? "—"} · {item.source} · {ageLabel(item.quarantinedAtMs, now)} ·{" "}
-                          {item.kind} · {formatBytes(item.size)}
+                          {item.kind} · <Num>{fmt.bytes(item.size)}</Num>
                         </p>
                         <p className="mt-0.5 break-all font-mono text-caption text-muted-foreground/70">
                           sha256 {item.digest.slice(0, 16)}…

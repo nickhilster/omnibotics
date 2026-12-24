@@ -11,6 +11,7 @@
  */
 
 import type { ClaudeMessage } from "@/types";
+import { localDayKey } from "@/lib/format/localDay";
 import { blocksToPlainText, extractBlocks, isExportable } from "@/services/export/contentExtractor";
 import { exportToMarkdown } from "@/services/export/markdownExporter";
 import { redactText } from "./redaction";
@@ -249,7 +250,7 @@ export function slugifyTitle(title: string): string {
 }
 
 export function handoffDirName(generatedAt: Date, sourceProvider: string, targetProvider: string, title: string): string {
-  const date = generatedAt.toISOString().slice(0, 10);
+  const date = localDayKey(generatedAt, "UTC") ?? "1970-01-01";
   return `${date}-${sourceProvider}-to-${targetProvider}-${slugifyTitle(title)}`;
 }
 
@@ -439,7 +440,7 @@ export function buildHandoffPackage(input: BuildHandoffInput): HandoffPackage {
 }
 
 export function batchHandoffDirName(generatedAt: Date, slugSource: string): string {
-  const date = generatedAt.toISOString().slice(0, 10);
+  const date = localDayKey(generatedAt, "UTC") ?? "1970-01-01";
   return `${date}-batch-${slugifyTitle(slugSource)}`;
 }
 

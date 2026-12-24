@@ -100,10 +100,12 @@ const EXEMPTION = /^\/\/ format-guard: not-a-share — (\S.*)$/;
  */
 const EXEMPTIONS = [
   "src/components/MessageViewer/components/ScreenshotPreviewModal.tsx: zoom level, may exceed 100% → const zoomLabel = t(\"captureMode.preview.zoomLevel\", { percent: Math.round(zoom * 100) });",
+  "src/components/SettingsManager/sections/AppearanceSection.tsx: UI scale (80-150), may exceed 100% → const label = `${option}%`;",
   "src/components/SimpleUpdateModal.tsx: download progress (0-100), how far the update has got → const downloadingLabel = t('simpleUpdateModal.downloading', { progress: updater.state.downloadProgress });",
   "src/components/ui/loading.tsx: progress bar label, how far a task has got (0-100) → const label = `${Math.round(clampedProgress)}%`;",
   "src/hooks/useUpdater.ts: download progress (0-100) for the progress bar and its label → const progress = contentLength > 0 ? Math.round((downloaded / contentLength) * 100) : 0;",
   "src/layouts/Header/SettingDropdown/FontMenuGroup.tsx: font size setting (90-130), may exceed 100% → const scaleLabel = (scale: number) => `${scale}%`;",
+  "src/layouts/shell/SplitView.tsx: layout width, not a share → const widthPercent = `${(widths[index] ?? 1 / panes.length) * 100}%`;",
 ];
 
 const unwrap = (node: ts.Expression): ts.Expression =>

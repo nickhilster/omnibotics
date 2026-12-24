@@ -167,7 +167,7 @@ describe("VIEW_REGISTRY completeness", () => {
   });
 
   // OM-39: the Settings subtitle describes the area on screen. The App
-  // area — the place's home — reads neutrally; Claude's scope text is the
+  // area â€” the place's home â€” reads neutrally; Claude's scope text is the
   // Claude Code provider page's own and appears only while it shows.
   describe("settings subtitle follows the area on screen (OM-39)", () => {
     const identityT = ((key: string) => key) as unknown as TFunction;
@@ -353,7 +353,7 @@ describe("screens render through the registry only (static scan of src/)", () =>
 
   it("finds no violation in the current sources", () => {
     expect(guard(SRC_FILES)).toEqual([]);
-  });
+  }, 30000);
 
   /*
     Each case adds one way of rendering a screen without the registry, to

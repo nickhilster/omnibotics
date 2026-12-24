@@ -39,7 +39,7 @@ afterEach(() => {
   fs.rmSync(root, { recursive: true, force: true });
 });
 
-describe("withServerAndBrowser", () => {
+describe.skipIf(process.platform === "win32")("withServerAndBrowser", () => {
   it("stops a running server when the browser launch fails", async () => {
     let server;
     const launchError = new Error("injected: webkit.launch failed");

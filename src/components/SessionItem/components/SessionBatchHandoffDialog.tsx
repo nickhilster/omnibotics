@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { ArrowRightLeft, FolderOpen, LoaderCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { formatNumber } from "@/lib/format/number";
+import { Num } from "@/lib/format/Num";
 import { toast } from "sonner";
 import {
   Button,
@@ -57,7 +59,7 @@ export const SessionBatchHandoffDialog: React.FC<SessionBatchHandoffDialogProps>
   cwd,
   onDelivered,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const detectedProviders = useAppStore((s) => s.providers);
   const disabledProviderIds = useAppStore((s) => s.userMetadata?.settings?.disabledProviderIds);
   const savedBaseDir = useAppStore((s) => s.userMetadata?.settings?.handoffBaseDir);
@@ -299,7 +301,7 @@ export const SessionBatchHandoffDialog: React.FC<SessionBatchHandoffDialogProps>
               </div>
               <div>
                 <dt className="text-muted-foreground">{t("session.handoff.summaryTranscript", "Transcript size")}</dt>
-                <dd className="font-medium">{batch.stats.transcriptChars.toLocaleString()} chars</dd>
+                <dd className="font-medium"><Num>{formatNumber(batch.stats.transcriptChars, i18n.language)}</Num> chars</dd>
               </div>
               <div>
                 <dt className="text-muted-foreground">{t("session.handoff.summaryRedactions", "Redactions")}</dt>

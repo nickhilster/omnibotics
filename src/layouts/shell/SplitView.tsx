@@ -91,8 +91,10 @@ export function SplitView({
       {panes.map((pane, index) => {
         const live = pane.id === activePaneId;
         const Icon = pane.icon;
+        // format-guard: not-a-share — layout width, not a share
+        const widthPercent = `${(widths[index] ?? 1 / panes.length) * 100}%`;
         return (
-          <div key={pane.id} className="flex min-w-0" style={{ width: `${(widths[index] ?? 1 / panes.length) * 100}%` }}>
+          <div key={pane.id} className="flex min-w-0" style={{ width: widthPercent }}>
             <section
               data-pane={pane.id}
               data-pane-live={live ? "true" : undefined}

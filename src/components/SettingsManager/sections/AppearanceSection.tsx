@@ -150,15 +150,19 @@ function AppearanceControls({ readOnly = false }: { readOnly?: boolean }) {
               }}
               className="flex flex-wrap"
             >
-              {UI_SCALE_OPTIONS.map((option) => (
-                <SegmentedItem
-                  key={option}
-                  value={String(option)}
-                  disabled={readOnly}
-                >
-                  {option}%
-                </SegmentedItem>
-              ))}
+              {UI_SCALE_OPTIONS.map((option) => {
+                // format-guard: not-a-share — UI scale (80-150), may exceed 100%
+                const label = `${option}%`;
+                return (
+                  <SegmentedItem
+                    key={option}
+                    value={String(option)}
+                    disabled={readOnly}
+                  >
+                    {label}
+                  </SegmentedItem>
+                );
+              })}
             </Segmented>
           </div>
 

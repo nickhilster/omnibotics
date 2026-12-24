@@ -502,7 +502,7 @@ exports[`header view tabs characterization > non-claude project: board is disabl
   </button>
   <button
     aria-controls="view-panel"
-    aria-label="common.settings.claudeOnly(common.place.board)"
+    aria-label="common.place.board"
     aria-selected="false"
     class="flex h-7 items-center gap-1.5 px-2 rounded-md text-list transition-colors whitespace-nowrap text-muted-foreground hover:text-foreground opacity-50 cursor-not-allowed"
     data-slot="tooltip-trigger"
@@ -546,7 +546,7 @@ exports[`header view tabs characterization > non-claude project: board is disabl
     <span
       class="hidden lg:inline"
     >
-      common.settings.claudeOnly(common.place.board)
+      common.place.board
     </span>
   </button>
 </div>
