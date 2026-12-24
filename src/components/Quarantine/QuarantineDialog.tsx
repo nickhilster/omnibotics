@@ -118,12 +118,12 @@ export const QuarantineDialog: React.FC<QuarantineDialogProps> = ({ open, onOpen
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-            {t("quarantine.title", "Quarantine")}
+            {t("quarantine.title", "Recently deleted")}
           </DialogTitle>
           <DialogDescription className="text-body leading-relaxed">
             {t(
               "quarantine.description",
-              "Sessions removed by cleanup are held here first — nothing is permanently deleted by a cleanup action. Restore returns an item to its original location after verifying it against its catalogue receipt; permanent deletion is separate and always confirmed.",
+              "Sessions you delete are held here first — deleting never removes a session permanently. Restore returns an item to its original location after verifying it against its catalogue receipt; permanent deletion is separate and always confirmed.",
             )}
           </DialogDescription>
         </DialogHeader>
@@ -135,11 +135,11 @@ export const QuarantineDialog: React.FC<QuarantineDialogProps> = ({ open, onOpen
           </p>
         ) : loadError ? (
           <p className="py-4 text-list text-destructive">
-            {t("quarantine.loadError", "Could not load the quarantine.")} {loadError}
+            {t("quarantine.loadError", "Could not load Recently deleted.")} {loadError}
           </p>
         ) : held.length === 0 && resolved.length === 0 ? (
           <p className="py-6 text-list text-muted-foreground">
-            {t("quarantine.empty", "Nothing is being held in quarantine.")}
+            {t("quarantine.empty", "Nothing is in Recently deleted.")}
           </p>
         ) : (
           <div className="flex max-h-[60vh] flex-col gap-4 overflow-y-auto pr-1">

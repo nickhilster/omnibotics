@@ -102,6 +102,6 @@ describe("QuarantineDialog (OM-28)", () => {
   it("shows the empty state when nothing is held", async () => {
     mockApi({ list: [] });
     render(<QuarantineDialog open onOpenChange={vi.fn()} />);
-    expect(await screen.findByText("Nothing is being held in quarantine.")).toBeInTheDocument();
+    expect(await screen.findByText("Nothing is in Recently deleted.")).toBeInTheDocument();
   });
 });

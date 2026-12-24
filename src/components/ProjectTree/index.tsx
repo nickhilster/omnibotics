@@ -971,7 +971,7 @@ export const ProjectTree: React.FC<ProjectTreeProps> = ({
           {!isServerReadOnly && (
             <RailButton
               icon={ShieldCheck}
-              label={t("quarantine.title", "Quarantine")}
+              label={t("quarantine.title", "Recently deleted")}
               onClick={() => setIsQuarantineOpen(true)}
               tooltip={false}
             />

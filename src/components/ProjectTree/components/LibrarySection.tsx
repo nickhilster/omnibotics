@@ -168,7 +168,7 @@ export const LibrarySection: React.FC<LibrarySectionProps> = ({
           <li>
             <ScreenRow
               icon={ShieldCheck}
-              label={t("quarantine.title", "Quarantine")}
+              label={t("quarantine.title", "Recently deleted")}
               active={false}
               onClick={() => {
                 onOpenQuarantine();

@@ -118,11 +118,11 @@ export function useSessionEditing(session: ClaudeSession, owner?: ClaudeProject)
         : providerId === "cursor-agent"
           ? t(
               "session.deleteConfirmCursorAgent",
-              "This will move the Cursor Agent transcript and its chat data to your system Trash."
+              "This will move the Cursor Agent transcript and its chat data to Recently deleted, where you can restore it."
             )
           : t(
               "session.deleteConfirm",
-              "This will move the session file and associated data (subagents, tool results) to your system Trash."
+              "This will delete the session file and all associated data (subagents, tool results). The file is moved to Recently deleted when possible — restore it any time from there — otherwise to the system trash, and only then permanently deleted."
             );
   const deleteDialogTargetLabel =
     providerId === "forgecode"
