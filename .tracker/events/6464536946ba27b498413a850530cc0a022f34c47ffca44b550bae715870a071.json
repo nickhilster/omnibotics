@@ -1,0 +1,51 @@
+{
+  "eventVersion": 1,
+  "eventId": "6464536946ba27b498413a850530cc0a022f34c47ffca44b550bae715870a071",
+  "type": "issue.commented",
+  "createdAt": "2026-12-24T19:11:00.079Z",
+  "repository": {
+    "path": "/home/hatch/workspace/omnilogue-fork",
+    "name": "omnilogue-fork",
+    "idPrefix": "OM"
+  },
+  "issueId": "OM-59",
+  "payload": {
+    "comment": {
+      "author": "CLI",
+      "date": "2026-12-24T19:11:00.079Z",
+      "text": "Mooted by Nik's 2026-12-24 decision (OM-60): the agent pane is being removed, so the header/binding defect dies with the pane — no fix will be built. The sandbox-command finding is likewise moot: no pane, no mediated driving. This ticket remains the record of what the first live drive found. Status deliberately left unchanged."
+    },
+    "issue": {
+      "id": "OM-59",
+      "title": "Agent pane: header shows the selected workspace, not the live session's bound workspace (first live drive finding)",
+      "status": "Todo",
+      "statusType": "unstarted",
+      "priority": "high",
+      "labels": [
+        "bug"
+      ],
+      "assignee": null,
+      "createdBy": null,
+      "project": "Omnilogue (TeamBotics fork)",
+      "milestone": null,
+      "initiative": null,
+      "cycle": null,
+      "parent": null,
+      "createdAt": "2026-12-24T19:07:54.018Z",
+      "updatedAt": "2026-12-24T19:11:00.079Z",
+      "startedAt": null,
+      "completedAt": null,
+      "canceledAt": null,
+      "linearUrl": null,
+      "gitBranchName": null,
+      "description": "## Why this ticket exists\n\nNik's first live agent-pane drive (2026-12-24, dell-nik Linux build) surfaced a real defect: the pane's header displayed one workspace while the live session was bound to — and answered for — a different one. The user sent a message believing he was continuing the session he was looking at; it landed in a fresh thread in another workspace. OM-29/OM-30 stay In Progress until this is fixed.\n\n## Evidence\n\n- The pane-started thread (originator \"omnibotics\", created 2026-12-24 14:00:52 EST) has cwd `/home/nikhil/Documents/Codex/2026-12-22-pull-the-five-provenance-full-film`.\n- Nik's message \"what's next?\" (14:02:34 EST) landed in that fresh thread, whose agent answered with that workspace's Provenance work.\n- The pane header in Nik's screenshot simultaneously displayed the x20-ltb-buddy workspace (`/home/nikhil/Documents/Codex/2026-12-23/x20-ltb-buddy-…`) — the sidebar selection he was viewing.\n- The selected session's own thread (01a2a43e, Dec 23) was never touched.\n\n## Root cause (code-verified)\n\n`AgentPaneDialog` renders its header from the `workspace`/`workspaceLabel` PROPS — the ProjectTree's current selection at render time — while the backend session is a singleton bound to the workspace passed at Start and outlives the dialog (\"closing this pane keeps the session running\"). Label and live binding can therefore disagree, and the composer always messages the bound session regardless of what the header shows.\n\n## Fix scope\n\n- (a) The header must display the LIVE session's bound workspace (session state), never the selection prop, once a session exists. Before any session, it must make the Start binding explicit: \"Start a session in <workspace>\".\n- (b) If the current selection differs from the bound workspace, that difference is shown, not hidden.\n- (c) Starting while a session is bound elsewhere must warn/switch explicitly.\n- (d) Evaluate offering \"resume the selected session's thread\" when the pane is opened from a session (the user's evident expectation), or explicitly scope it out with a reason.\n\n## Second finding — sandbox commands bypass mediation\n\nThe same thread's rollout shows sandboxed `/bin/bash` exec calls COMPLETED with no approval request. The mediator only intercepts approval requests, while Codex's workspace-write sandbox (default_permissions \":workspace\") runs in-workspace commands without asking. This contradicts the pane header copy (\"commands are never approved\") as a user would read it.\n\nScope: audit the sandbox channel against the OM-26 mediation claim; either tighten the configuration so command execution surfaces to mediation, or correct the copy/design note so the promise matches the mechanism — a decision for Nik if it trades off agent usefulness.\n\n## Acceptance\n\n- With a session live, the pane header always names the bound workspace; a selection/binding mismatch is visible in the pane.\n- Starting a session states its binding before the first message can be sent; rebinding is explicit.\n- The sandbox-command question is resolved (tightened or copy corrected) with the decision recorded.\n- OM-29/OM-30 live acceptance can then be re-run.",
+      "comments": [
+        {
+          "author": "CLI",
+          "date": "2026-12-24T19:11:00.079Z",
+          "text": "Mooted by Nik's 2026-12-24 decision (OM-60): the agent pane is being removed, so the header/binding defect dies with the pane — no fix will be built. The sandbox-command finding is likewise moot: no pane, no mediated driving. This ticket remains the record of what the first live drive found. Status deliberately left unchanged."
+        }
+      ]
+    }
+  }
+}

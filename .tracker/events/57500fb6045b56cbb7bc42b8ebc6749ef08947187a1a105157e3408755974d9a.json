@@ -1,0 +1,61 @@
+{
+  "eventVersion": 1,
+  "eventId": "57500fb6045b56cbb7bc42b8ebc6749ef08947187a1a105157e3408755974d9a",
+  "type": "issue.commented",
+  "createdAt": "2026-12-24T19:10:59.623Z",
+  "repository": {
+    "path": "/home/hatch/workspace/omnilogue-fork",
+    "name": "omnilogue-fork",
+    "idPrefix": "OM"
+  },
+  "issueId": "OM-29",
+  "payload": {
+    "comment": {
+      "author": "CLI",
+      "date": "2026-12-24T19:10:59.623Z",
+      "text": "Superseding note — Nik's product decision, 2026-12-24 (filed as OM-60): no chat inside Omnibotics. Supporting chat across providers gets too complicated; the product is management of sessions themselves. The agent pane is being removed per OM-60, so this ticket's remaining live-drive acceptance is superseded by the removal and will not be completed as built. The first live drive (2026-12-24, dell-nik Linux build) remains the record that the round-trip worked end-to-end: connect, thread start, streaming, and a completed turn on a real Codex thread. Status deliberately left unchanged — closing calls are Nik's."
+    },
+    "issue": {
+      "id": "OM-29",
+      "title": "Agent pane MVP: Codex app-server adapter, thread start/resume, streaming chat, fixed workspace scope",
+      "status": "In Progress",
+      "statusType": "started",
+      "priority": "high",
+      "labels": [
+        "codexsidecar-port"
+      ],
+      "assignee": null,
+      "createdBy": null,
+      "project": "Omnilogue (TeamBotics fork)",
+      "milestone": null,
+      "initiative": null,
+      "cycle": null,
+      "parent": null,
+      "createdAt": "2026-12-22T20:35:09.858Z",
+      "updatedAt": "2026-12-24T19:10:59.623Z",
+      "startedAt": "2026-12-24T02:03:13.993Z",
+      "completedAt": null,
+      "canceledAt": null,
+      "linearUrl": null,
+      "gitBranchName": null,
+      "description": "Port item 3 from docs/codexsidecar-port-plan.md §4/§5 (F1+F2). The headline feature: an in-app agent pane for the fork. Start with a Codex app-server adapter only (stdio JSON-RPC, fixed argv, no network listener, rides the user's existing Codex account — Sidecar's 148-line adapter is the reference), thread start/resume, streaming chat UI, process lifecycle handled on Windows/macOS/Linux. Scope is fixed before the agent runs: one workspace (the selected project), sandbox workspace-write, approvalPolicy on-request — Sidecar's exact rule set, generalized UI. Generalize to other tools only where a comparable server mode exists.\n\nThis changes the fork's safety category: it must land WITH the OM-26 mediation layer, never before it. Upstream: no (too big a direction change to lead with; revisit after it ships in the fork).\n\nSource: CodexSidecar lib/codex-app-server.mjs, server.mjs /api/chat/*, read at 2f09074. Full assessment: docs/codexsidecar-port-plan.md §4 (F1). Note Sidecar's own FR-09 caveat: its chat/approval round-trips are source-implemented but not yet live-verified — treat the design as proven, the code as reference.\n\nDependencies: OM-26 (mediation), OM-27 (receipts), OM-30 (approval UX).",
+      "comments": [
+        {
+          "author": "CLI",
+          "date": "2026-12-24T02:03:18.279Z",
+          "text": "Implementation landed 2026-12-23 (commits 41da88ab backend + 7aecc86f frontend): stdio JSON-RPC client for 'codex app-server' (fixed argv, no network listener, rides the user's existing Codex account; Windows .cmd shim via cmd /C, tree-kill on stop, CREATE_NO_WINDOW), thread start/resume (+ thread/read history rebuild), streaming turns, interrupt. Every server request routes through the OM-26 mediator (SessionCore in src-tauri/src/agent_pane.rs): command approvals auto-declined, in-scope file changes parked for the human, everything else protocol-rejected -32601. Receipts: mediation decisions land in the OM-27 catalogue via the mediator; session/turn lifecycle outcomes are recorded in the same mediation_events table (ids + outcomes only, never contents). The catalogue prepare/approve task machine is deliberately NOT used for the session — it snapshots and drift-checks cleanup targets, the wrong shape for a live workspace the agent is expected to change. Model field omitted from thread params: the user's Codex default applies (Sidecar hardcodes its own model; the fork does not). Offline verification: 13 new Rust protocol/routing tests + mediation 9/9 + catalogue 6/6 green; frontend reducer 6/6, approval card 1/1, dialog 2/2 green; cargo check, tsc -b and vite build green; ESLint clean on touched files. LIVE-VERIFICATION GAP (FR-09, inherited from CodexSidecar): the chat/approval round-trips have never been driven against a real Codex thread. This ticket stays OPEN (In Progress) until the first live drive is done and recorded here: start a thread, stream a turn, trigger an in-scope file change and allow-once it, trigger a command approval and confirm the auto-decline, resume the thread after restart."
+        },
+        {
+          "author": "CLI",
+          "date": "2026-12-24T19:07:56.469Z",
+          "text": "First live drive — 2026-12-24, dell-nik (Linux build). The pane connected, started a thread, streamed, and ran a turn end-to-end: the FR-09 round-trip is now live-proven in its basic path. BUT the drive surfaced two findings, filed as OM-59: (1) a binding defect — the pane header displayed the sidebar-selected workspace (x20-ltb-buddy) while the live session was bound to another workspace (2026-12-22-pull-the-five-provenance-full-film), so Nik's first message landed in a fresh thread there instead of continuing the session he was viewing; (2) sandboxed /bin/bash exec calls completed with no approval request — the mediator intercepts approval requests only, while Codex's workspace-write sandbox runs in-workspace commands without asking, which contradicts the header copy as a user would read it. OM-29 and OM-30 therefore remain In Progress, pending OM-59."
+        },
+        {
+          "author": "CLI",
+          "date": "2026-12-24T19:10:59.623Z",
+          "text": "Superseding note — Nik's product decision, 2026-12-24 (filed as OM-60): no chat inside Omnibotics. Supporting chat across providers gets too complicated; the product is management of sessions themselves. The agent pane is being removed per OM-60, so this ticket's remaining live-drive acceptance is superseded by the removal and will not be completed as built. The first live drive (2026-12-24, dell-nik Linux build) remains the record that the round-trip worked end-to-end: connect, thread start, streaming, and a completed turn on a real Codex thread. Status deliberately left unchanged — closing calls are Nik's."
+        }
+      ]
+    }
+  }
+}
