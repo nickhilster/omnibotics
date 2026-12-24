@@ -1,7 +1,7 @@
 // src/components/ProjectTree/components/LibrarySection.tsx
 import React, { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, ChevronRight, CircleQuestionMark, ShieldCheck, type LucideIcon } from "lucide-react";
+import { Bot, ChevronDown, ChevronRight, CircleQuestionMark, ShieldCheck, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { SCREEN_ICONS } from "@/components/icon/screenIcons";
@@ -26,6 +26,8 @@ export interface LibrarySectionProps {
   onOpenSettingsManager?: () => void;
   /** Opens the Quarantine view (OM-28): held cleanup items, restore, purge. */
   onOpenQuarantine?: () => void;
+  /** Opens the Agent Pane (OM-29): the mediated Codex session dialog. */
+  onOpenAgentPane?: () => void;
   /** Called after any row opened something (closes the mobile drawer). */
   onNavigate?: () => void;
 }
@@ -43,6 +45,7 @@ export const LibrarySection: React.FC<LibrarySectionProps> = ({
   isArchiveDisabled = false,
   onOpenSettingsManager,
   onOpenQuarantine,
+  onOpenAgentPane,
   onNavigate,
 }) => {
   const { t } = useTranslation();
@@ -172,6 +175,20 @@ export const LibrarySection: React.FC<LibrarySectionProps> = ({
                 onNavigate?.();
               }}
               dataItem="quarantine"
+            />
+          </li>
+        )}
+        {onOpenAgentPane && (
+          <li>
+            <ScreenRow
+              icon={Bot}
+              label={t("agentPane.title", "Agent Pane")}
+              active={false}
+              onClick={() => {
+                onOpenAgentPane();
+                onNavigate?.();
+              }}
+              dataItem="agentPane"
             />
           </li>
         )}

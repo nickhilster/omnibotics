@@ -2,6 +2,7 @@
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
   Blocks,
+  Bot,
   CircleQuestionMark,
   Folder,
   LoaderCircle,
@@ -27,6 +28,7 @@ import { GroupedProjectList } from "./components/GroupedProjectList";
 import { LibrarySection } from "./components/LibrarySection";
 import { ProvidersDialog } from "./components/ProvidersDialog";
 import { QuarantineDialog } from "../Quarantine/QuarantineDialog";
+import { AgentPaneDialog } from "../AgentPane/AgentPaneDialog";
 import { ProviderLegend } from "./components/ProviderLegend";
 import { buildProviderLegend } from "./components/providerLegendUtils";
 import {
@@ -161,6 +163,16 @@ export const ProjectTree: React.FC<ProjectTreeProps> = ({
   const [isProvidersDialogOpen, setIsProvidersDialogOpen] = useState(false);
   // The Quarantine view (OM-28) as a dialog over the tree, like Providers.
   const [isQuarantineOpen, setIsQuarantineOpen] = useState(false);
+  // The Agent Pane (OM-29) as a dialog over the tree, same pattern. Its
+  // scope is the selected project's local workspace path.
+  const [isAgentPaneOpen, setIsAgentPaneOpen] = useState(false);
+  const agentWorkspace = useMemo(() => {
+    if (!selectedProject) return null;
+    const raw = selectedProject.actual_path || selectedProject.path;
+    const idx = raw.indexOf("://");
+    const resolved = idx >= 0 ? raw.slice(idx + 3) : raw;
+    return resolved || null;
+  }, [selectedProject]);
   const detectedEnabledProviderCount = useMemo(
     () =>
       detectedProviders.filter(
@@ -903,6 +915,7 @@ export const ProjectTree: React.FC<ProjectTreeProps> = ({
     isArchiveDisabled,
     onOpenSettingsManager,
     onOpenQuarantine: isServerReadOnly ? undefined : () => setIsQuarantineOpen(true),
+    onOpenAgentPane: isServerReadOnly ? undefined : () => setIsAgentPaneOpen(true),
     onNavigate: onClose,
   };
 
@@ -963,6 +976,14 @@ export const ProjectTree: React.FC<ProjectTreeProps> = ({
               tooltip={false}
             />
           )}
+          {!isServerReadOnly && (
+            <RailButton
+              icon={Bot}
+              label={t("agentPane.title", "Agent Pane")}
+              onClick={() => setIsAgentPaneOpen(true)}
+              tooltip={false}
+            />
+          )}
           <div className="w-6 h-px bg-border my-1" />
           <div className="flex flex-col items-center gap-1" title={t("project.projects")}>
             <Folder className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
@@ -975,6 +996,12 @@ export const ProjectTree: React.FC<ProjectTreeProps> = ({
           readOnly={isServerReadOnly}
         />
         <QuarantineDialog open={isQuarantineOpen} onOpenChange={setIsQuarantineOpen} />
+        <AgentPaneDialog
+          open={isAgentPaneOpen}
+          onOpenChange={setIsAgentPaneOpen}
+          workspace={agentWorkspace}
+          workspaceLabel={selectedProject?.name ?? null}
+        />
       </aside>
     );
   }
@@ -1297,6 +1324,12 @@ export const ProjectTree: React.FC<ProjectTreeProps> = ({
         readOnly={isServerReadOnly}
       />
       <QuarantineDialog open={isQuarantineOpen} onOpenChange={setIsQuarantineOpen} />
+      <AgentPaneDialog
+        open={isAgentPaneOpen}
+        onOpenChange={setIsAgentPaneOpen}
+        workspace={agentWorkspace}
+        workspaceLabel={selectedProject?.name ?? null}
+      />
     </aside>
   );
 };
