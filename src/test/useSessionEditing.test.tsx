@@ -382,7 +382,7 @@ describe("useSessionEditing clipboard actions", () => {
 
     expect(result.current.isDeleteDialogOpen).toBe(true);
     expect(result.current.deleteDialogTitle).toBe("Delete Session");
-    expect(result.current.deleteDialogDescription).toContain("Trash");
+    expect(result.current.deleteDialogDescription).toContain("Recently deleted");
     expect(confirm).not.toHaveBeenCalled();
     expect(api).not.toHaveBeenCalled();
     expect(useAppStore.getState().sessions).toEqual([session]);

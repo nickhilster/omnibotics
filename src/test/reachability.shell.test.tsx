@@ -56,6 +56,9 @@ vi.mock("@/components/SimpleUpdateManager", () => ({ SimpleUpdateManager: () => 
 vi.mock("@/components/modals/feedback/FeedbackModal", () => ({
   FeedbackModal: () => <div data-modal="feedback" />,
 }));
+vi.mock("@/components/Help/HelpDialog", () => ({
+  HelpDialog: () => <div data-modal="help" />,
+}));
 vi.mock("@/components/modals/folderSelect/FolderSelector", () => ({
   FolderSelector: (props: { mode?: string }) => <div data-modal="folderSelector" data-mode={props.mode} />,
 }));
@@ -239,11 +242,11 @@ describe("§6 reachability through the real shell", () => {
       expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     });
 
-    it("the help button opens the feedback form", async () => {
+    it("the help button opens Help (OM-50; feedback lives inside it)", async () => {
       await renderShell();
-      expect(modal("feedback")).toBeNull();
-      await activate(within(sidebar()).getByRole("button", { name: t("common.helpMenu.feedback") }));
-      await waitFor(() => expect(modal("feedback")).not.toBeNull());
+      expect(modal("help")).toBeNull();
+      await activate(within(sidebar()).getByRole("button", { name: t("common.helpMenu.title") }));
+      await waitFor(() => expect(modal("help")).not.toBeNull());
     });
   });
 
@@ -252,6 +255,7 @@ describe("§6 reachability through the real shell", () => {
       ["common.command.openSettingsManager", () => expect(state().view).toBe("settingsManager")],
       ["common.command.openArchive", () => expect(state().view).toBe("archive")],
       ["common.command.sendFeedback", () => expect(modal("feedback")).not.toBeNull()],
+      ["common.command.help", () => expect(modal("help")).not.toBeNull()],
       ["common.command.back", () => expect(state().view).toBe("analytics")],
       ["common.command.toggleInspector", () => expect(state().isInspectorOpen).toBe(true)],
     ] as const)("%s runs from the palette", async (labelKey, expectEffect) => {
