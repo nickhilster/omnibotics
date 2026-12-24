@@ -1,0 +1,61 @@
+{
+  "eventVersion": 1,
+  "eventId": "2a9549ad1292c5da7e7b72daa35d6ade69750387e1fce704d20c2d71b617b638",
+  "type": "issue.commented",
+  "createdAt": "2026-12-24T22:10:58.884Z",
+  "repository": {
+    "path": "/home/nikhil/dev/omnilogue-fork",
+    "name": "omnilogue-fork",
+    "idPrefix": "OM"
+  },
+  "issueId": "OM-30",
+  "payload": {
+    "comment": {
+      "author": "nikhil",
+      "date": "2026-12-24T22:10:58.884Z",
+      "text": "Removal landed per OM-60 (Nik's decision 2026-12-24): agent pane removed — session management, not chat. Approval cards and driving-mediation command surface deleted with the pane; task catalogue (OM-27) kept. Help/tour no longer promises in-app chat. See OM-60 and OM-29 comment for verification: tsc, vite build, cargo test green; pane tests removed with pane. Closing remains Nik's call."
+    },
+    "issue": {
+      "id": "OM-30",
+      "title": "Agent permission UX: approval cards for in-scope file changes, auto-decline explanations",
+      "status": "In Progress",
+      "statusType": "started",
+      "priority": "high",
+      "labels": [
+        "codexsidecar-port"
+      ],
+      "assignee": null,
+      "createdBy": null,
+      "project": "Omnilogue (TeamBotics fork)",
+      "milestone": null,
+      "initiative": null,
+      "cycle": null,
+      "parent": null,
+      "createdAt": "2026-12-22T20:35:10.000Z",
+      "updatedAt": "2026-12-24T22:10:58.884Z",
+      "startedAt": "2026-12-24T02:03:14.177Z",
+      "completedAt": null,
+      "canceledAt": null,
+      "linearUrl": null,
+      "gitBranchName": null,
+      "description": "Port item 3b from docs/codexsidecar-port-plan.md §5 (F2's human surface). The approval UX for the agent pane: in-chat approval cards for in-scope file changes showing paths + reason, with allow-once or decline only (no \"always allow\"); clear user-facing explanations when a scope-expansion request is auto-declined; new turns visibly blocked while an approval is pending so the human is never raced.\n\nSource: CodexSidecar server.mjs server-request handler + chat UI behaviour, read at 2f09074. Full assessment: docs/codexsidecar-port-plan.md §1.3, §4 (F2).\n\nDependencies: OM-26 (mediation rules it renders). Required by OM-29.",
+      "comments": [
+        {
+          "author": "CLI",
+          "date": "2026-12-24T02:03:21.224Z",
+          "text": "Implementation landed 2026-12-23 with the OM-29 pane (commit 7aecc86f): ApprovalCard renders the mediator's PendingApproval — concrete path-checked paths + reason — with EXACTLY two resolutions, Allow once and Decline; a component test asserts exactly two buttons and that no always-allow wording exists anywhere on the card. Auto-declines (command executions, out-of-scope file changes) and protocol rejections surface as transcript explanations, never as askable cards. A pending approval visibly blocks the composer (placeholder states why) and the backend refuses sends while one pends (mediator rule 4); the pane also reconciles a pending approval from agent_pane_status when reopened. Stays OPEN (In Progress) alongside OM-29 until the live drive verifies a real approval round-trip end to end — the card only renders on a live server request, which is exactly the unverified half (FR-09)."
+        },
+        {
+          "author": "CLI",
+          "date": "2026-12-24T19:10:59.846Z",
+          "text": "Superseding note — Nik's product decision, 2026-12-24 (filed as OM-60): no chat inside Omnibotics; the product is management of sessions themselves. The agent pane and its driving-mediation command surface are being removed per OM-60, so this ticket's approval-card acceptance is superseded by the removal. The mediation design and the 2026-12-24 live drive stand as the record of what was built and proven. Status deliberately left unchanged — closing calls are Nik's."
+        },
+        {
+          "author": "nikhil",
+          "date": "2026-12-24T22:10:58.884Z",
+          "text": "Removal landed per OM-60 (Nik's decision 2026-12-24): agent pane removed — session management, not chat. Approval cards and driving-mediation command surface deleted with the pane; task catalogue (OM-27) kept. Help/tour no longer promises in-app chat. See OM-60 and OM-29 comment for verification: tsc, vite build, cargo test green; pane tests removed with pane. Closing remains Nik's call."
+        }
+      ]
+    }
+  }
+}
