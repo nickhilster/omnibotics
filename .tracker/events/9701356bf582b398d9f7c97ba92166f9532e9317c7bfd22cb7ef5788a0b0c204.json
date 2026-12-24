@@ -1,0 +1,47 @@
+{
+  "eventVersion": 1,
+  "eventId": "9701356bf582b398d9f7c97ba92166f9532e9317c7bfd22cb7ef5788a0b0c204",
+  "type": "issue.completed",
+  "createdAt": "2026-12-24T00:25:47.552Z",
+  "repository": {
+    "path": "/home/hatch/workspace/omnilogue-fork",
+    "name": "omnilogue-fork",
+    "idPrefix": "OM"
+  },
+  "issueId": "OM-49",
+  "payload": {
+    "issue": {
+      "id": "OM-49",
+      "title": "Provider legend card renders behind session content (stacking order)",
+      "status": "Done",
+      "statusType": "completed",
+      "priority": "medium",
+      "labels": [
+        "ui",
+        "bug"
+      ],
+      "assignee": null,
+      "createdBy": null,
+      "project": "Omnilogue (TeamBotics fork)",
+      "milestone": null,
+      "initiative": null,
+      "cycle": null,
+      "parent": null,
+      "createdAt": "2026-12-23T23:30:39.214Z",
+      "updatedAt": "2026-12-24T00:25:47.552Z",
+      "startedAt": null,
+      "completedAt": "2026-12-24T00:25:47.552Z",
+      "canceledAt": null,
+      "linearUrl": null,
+      "gitBranchName": null,
+      "description": "## Description\n\nNik's report (2026-12-23, round-8 Omnibotics build on zen-nik-win, with screenshot): the OM-24 provider legend card now renders **underneath** the session tab's content panel — the session panel paints over the right portion of the card, hiding part of the legend (in the screenshot, the \"Provider legend\" card is overlapped by the open session tab's content, which shows through on top of it).\n\n## This is not OM-47\n\nOM-47 fixed the card's surface treatment (opaque popover background, border, shadow) and that fix is in this build — the card is solid where it is visible. What remains is a **stacking-order defect**: the card loses the paint order to the main workspace content. The card and the content are in different stacking contexts, and the content wins.\n\n## Ask\n\nInvestigate the legend HoverCard's stacking end to end and fix it so the legend always paints above workspace content:\n\n- The card's z-index against the app's z-index scale — is it on the popover layer, or a lower one?\n- The portal target (if the card is portaled) and whether the portal container sits below the tab content in paint order.\n- Ancestors of either the card or the session content that create stacking contexts (transform, filter, will-change, opacity < 1, containment) — a transformed ancestor on the content side can hoist it above a portaled popover regardless of z-index.\n- Whether the sidebar and the content pane establish sibling stacking contexts whose order is decided by something other than the card's own z-index.\n\n## Acceptance\n\n- With a session tab open beside the sidebar, hovering Providers shows the full legend card painted entirely above the session content — no part of the card covered.\n- No regression to other popovers/menus that share the card's layer or portal (check the app's other hover cards and dropdowns after the change).\n- OM-24's legend content/behaviour and OM-47's surface treatment are unchanged — stacking only.\n\n## Links\n\n- Related: OM-47 (surface/opacity fix — landed; this ticket is the separate stacking defect it did not cover), OM-24 (provider legend), OM-46 (legacy tooltip removal, same card).",
+      "comments": [
+        {
+          "author": "CLI",
+          "date": "2026-12-24T00:25:47.397Z",
+          "text": "Fixed in 7723e5d9. Root cause: HoverCardContent was the only popover primitive not wrapped in a Radix Portal — dropdowns/selects/tooltips/dialogs/sheets all portal to body — so the legend rendered inside the sidebar OverlayScrollbars subtree and lost paint order to the workspace pane. HoverCardContent now renders through HoverCardPrimitive.Portal (comment in ui/hover-card.tsx records the portal as load-bearing for stacking, OM-47 surface treatment unchanged). Other popovers audited: all already portal. Regression test in ProjectTree.providersButton.test.tsx asserts the opened legend card is not inside an aside and is contained by document.body (2 files / 6 tests green with the OM-47 surface tests). Acceptance — legend fully visible over an open session tab — is met by construction (body-level portal, popover z-layer); in-app visual pass belongs to the next desktop build Nik runs."
+        }
+      ]
+    }
+  }
+}

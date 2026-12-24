@@ -1,0 +1,51 @@
+{
+  "eventVersion": 1,
+  "eventId": "e854b4a837edf58a6817f32b9d3cdf3e87c1a8da32274febe2df6bf2eb507cd0",
+  "type": "issue.completed",
+  "createdAt": "2026-12-24T00:25:55.467Z",
+  "repository": {
+    "path": "/home/hatch/workspace/omnilogue-fork",
+    "name": "omnilogue-fork",
+    "idPrefix": "OM"
+  },
+  "issueId": "OM-37",
+  "payload": {
+    "issue": {
+      "id": "OM-37",
+      "title": "OM-11b — Handoff seeded launch: start the target CLI in the session cwd with the brief",
+      "status": "Done",
+      "statusType": "completed",
+      "priority": "high",
+      "labels": [
+        "layer-plan"
+      ],
+      "assignee": null,
+      "createdBy": null,
+      "project": "Omnilogue (TeamBotics fork)",
+      "milestone": null,
+      "initiative": null,
+      "cycle": null,
+      "parent": "OM-11",
+      "createdAt": "2026-12-22T20:35:41.558Z",
+      "updatedAt": "2026-12-24T00:25:55.467Z",
+      "startedAt": null,
+      "completedAt": "2026-12-24T00:25:55.467Z",
+      "canceledAt": null,
+      "linearUrl": null,
+      "gitBranchName": null,
+      "description": "Sub-ticket of OM-11 (handoff Phase 2 of docs/handoff-spec.md). Seeded launch delivery: for providers with a verified seeded-launch form (Claude and Codex first), start the target tool's own CLI in the session's cwd with a short seed prompt naming the brief file, so the target session begins by reading the handoff package. Implement as a new launch allowlist with the same discipline as resume.rs (fixed command shapes, strict validation) — delivery goes through the target's own CLI; never write into the target's session store. Target picker groups providers by delivery mode (seeded launch / clipboard+terminal / package-only).\n\nDepends on OM-11a (the package + preview/confirm). Blocked on OM-11's open questions, esp. Q2 (seed-as-file vs paste-full-brief).",
+      "comments": [
+        {
+          "author": "CLI",
+          "date": "2026-12-23T20:25:29.564Z",
+          "text": "Stale-gate note: the description line 'Blocked on OM-11's open questions, esp. Q2' is STALE. All five questions in docs/handoff-spec.md §8 were decided by Nik on 2026-12-22 (Q1/Q2/Q3/Q5 first, Q4 last — full record on OM-11). This ticket's only operative gate is its dependency on OM-36 (OM-11a, the package + preview/confirm it seeds a launch from)."
+        },
+        {
+          "author": "CLI",
+          "date": "2026-12-24T00:25:55.308Z",
+          "text": "Shipped in 1ae6bbb3. After the OM-36 preview/confirm, a launch-eligible target (exactly claude + codex, SEEDED_LAUNCH_PROVIDER_IDS in src/services/handoff/launch.ts) offers 'Open in target tool (seeded launch)'; every other provider simply has no launch option (clipboard/package remain). Backend: new open_handoff_launch_in_terminal command builds the command from validated parts only — separate HANDOFF_LAUNCH_PROVIDERS allowlist in resume.rs, validate_seed_prompt (fixed shape, <=1200 chars, no control chars), seed quoted as ONE argument (POSIX single-quote escapes; Windows refuses % and double-quote for cmd.exe). The seed names the brief file; the brief never travels through argv and nothing is written into the target provider's session store. Provenance: the dialog writes the package first, delivers, and records the handoff (deliveryMode 'launch') only after a successful launch — a failed launch leaves the package but no delivery badge. Tests: frontend launch.test.ts (eligibility + seed assembly) within the 27-test handoff run; cargo resume::tests 18/18 (eligibility, malformed seeds, POSIX/Windows quoting)."
+        }
+      ]
+    }
+  }
+}
