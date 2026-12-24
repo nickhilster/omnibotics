@@ -19,7 +19,9 @@
 //! conversations are database rows deleted permanently, and every other
 //! provider has no verified delete: their projects are reported, not cleared.
 
-use super::delete::{resolve_cursor_agent_targets, resolve_transcript_targets, trash_only};
+use super::delete::{
+    quarantine_targets, resolve_cursor_agent_targets, resolve_transcript_targets, trash_only,
+};
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -95,8 +97,7 @@ pub struct ClearedSession {
     pub error: Option<String>,
 }
 
-const LOCATION_IS_BACK: &str =
-    "The project's location exists again; nothing was moved to the trash";
+const LOCATION_IS_BACK: &str = "The project's location exists again; nothing was cleared";
 const NOT_IN_PROJECT: &str = "The session is not in this project's folder";
 
 #[derive(Debug)]
@@ -365,25 +366,37 @@ impl Project {
         }
     }
 
-    /// Re-validates one confirmed session and moves its targets to the trash.
+    /// Re-validates one confirmed session and clears it: quarantine first
+    /// (OM-28 — receipted, restorable), the system trash as the fallback.
+    /// Never a permanent delete.
     fn clear(&self, session: &str) -> Result<(), String> {
         if !location_missing(&self.location) {
             return Err(LOCATION_IS_BACK.to_string());
         }
-        let session = Path::new(session);
-        let targets = self.targets(session)?;
+        let session_path = Path::new(session);
+        let targets = self.targets(session_path)?;
         let (first, rest) = targets
             .split_first()
-            .ok_or_else(|| "Nothing to move to the trash".to_string())?;
+            .ok_or_else(|| "Nothing to clear".to_string())?;
 
         if let Store::Codex { .. } = self.store {
             // As the single-session delete does: drop the native-rename row
             // before the rollout goes. Best-effort.
-            let session_str = session.to_string_lossy();
+            let session_str = session_path.to_string_lossy();
             if let Err(e) = crate::providers::codex::delete_session_title(&session_str) {
                 log::warn!("Codex thread-row cleanup failed for {session_str}: {e}");
             }
         }
+
+        let provider = match &self.store {
+            Store::Claude { .. } => "claude",
+            Store::Codex { .. } => "codex",
+            Store::CursorAgent { .. } => "cursor-agent",
+        };
+        if quarantine_targets("clear-unavailable", Some(provider), session, &targets).is_ok() {
+            return Ok(());
+        }
+        log::warn!("Quarantine unavailable for {session}; falling back to the system trash");
 
         trash_only(first)?;
         for path in rest {
@@ -391,7 +404,7 @@ impl Project {
             // session itself, so name what was and was not moved.
             trash_only(path).map_err(|e| {
                 format!(
-                    "{} was moved to the trash, but {} was not: {e}",
+                    "{} was cleared, but {} was not: {e}",
                     first.display(),
                     path.display()
                 )

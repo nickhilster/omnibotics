@@ -73,7 +73,7 @@ describe("ClearUnavailableSessionsDialog", () => {
     mockApi([]);
     renderDialog();
 
-    expect(await screen.findByText("2 sessions will be moved to the trash")).toBeInTheDocument();
+    expect(await screen.findByText("2 sessions will be moved to quarantine")).toBeInTheDocument();
     expect(api).toHaveBeenCalledWith("preview_unavailable_session_cleanup", {
       projects: [
         { provider: null, path: claude.path },
@@ -85,10 +85,10 @@ describe("ClearUnavailableSessionsDialog", () => {
       expect(within(targets).getByText(path)).toBeInTheDocument();
     }
     const kept = screen.getByTestId("clear-unavailable-not-cleared");
-    expect(within(kept).getByText(/deletes permanently, with no trash/)).toBeInTheDocument();
+    expect(within(kept).getByText(/deletes permanently, with no quarantine/)).toBeInTheDocument();
     expect(within(kept).getByText(`${store}/old.jsonl`)).toBeInTheDocument();
     expect(within(kept).getByText(/working folder still exists/)).toBeInTheDocument();
-    expect(screen.getByText(/moved to the system trash/)).toBeInTheDocument();
+    expect(screen.getByText(/moved to the app's quarantine/)).toBeInTheDocument();
     expect(api).toHaveBeenCalledTimes(1);
   });
 
@@ -96,13 +96,13 @@ describe("ClearUnavailableSessionsDialog", () => {
     mockApi([result("a.jsonl", null), result("b.jsonl", null)]);
     renderDialog();
 
-    const confirm = await screen.findByRole("button", { name: "Move 2 sessions to trash" });
+    const confirm = await screen.findByRole("button", { name: "Move 2 sessions to quarantine" });
     expect(confirm).toBeDisabled();
     fireEvent.click(screen.getByRole("checkbox", { name: /I deleted this folder myself/ }));
     expect(confirm).toBeEnabled();
     fireEvent.click(confirm);
 
-    expect(await screen.findByText("Moved 2 sessions to the system trash.")).toBeInTheDocument();
+    expect(await screen.findByText("Moved 2 sessions to quarantine.")).toBeInTheDocument();
     expect(api).toHaveBeenLastCalledWith("clear_unavailable_sessions", {
       projects: [
         { provider: "claude", path: claude.path, session_paths: [`${store}/a.jsonl`, `${store}/b.jsonl`] },
@@ -115,15 +115,15 @@ describe("ClearUnavailableSessionsDialog", () => {
   it("reports each failed session next to the ones that moved", async () => {
     mockApi([
       result("a.jsonl", null),
-      result("b.jsonl", "The project's location exists again; nothing was moved to the trash"),
+      result("b.jsonl", "The project's location exists again; nothing was cleared"),
     ]);
     renderDialog();
 
     fireEvent.click(await screen.findByRole("checkbox", { name: /I deleted this folder myself/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Move 2 sessions to trash" }));
+    fireEvent.click(screen.getByRole("button", { name: "Move 2 sessions to quarantine" }));
 
     const results = await screen.findByTestId("clear-unavailable-results");
-    expect(within(results).getByText("Moved 1 session to the system trash.")).toBeInTheDocument();
+    expect(within(results).getByText("Moved 1 session to quarantine.")).toBeInTheDocument();
     expect(within(results).getByText("1 session wasn't moved")).toBeInTheDocument();
     expect(within(results).getByText(`${store}/b.jsonl`)).toBeInTheDocument();
     expect(within(results).getByText(/location exists again/)).toBeInTheDocument();
@@ -139,10 +139,10 @@ describe("ClearUnavailableSessionsDialog", () => {
     renderDialog();
 
     fireEvent.click(await screen.findByRole("checkbox", { name: /I deleted this folder myself/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Move 2 sessions to trash" }));
+    fireEvent.click(screen.getByRole("button", { name: "Move 2 sessions to quarantine" }));
 
     const results = await screen.findByTestId("clear-unavailable-results");
-    expect(within(results).getByText("Moved 2 sessions to the system trash.")).toBeInTheDocument();
+    expect(within(results).getByText("Moved 2 sessions to quarantine.")).toBeInTheDocument();
     expect(within(results).getByText(/project list didn't refresh/)).toBeInTheDocument();
     expect(within(results).queryByText(/wasn't moved|weren't moved/)).not.toBeInTheDocument();
   });
@@ -152,9 +152,9 @@ describe("ClearUnavailableSessionsDialog", () => {
     const onClose = vi.fn();
     renderDialog(onClose);
 
-    expect(await screen.findByText("Nothing at this location can be moved to the trash.")).toBeInTheDocument();
+    expect(await screen.findByText("Nothing at this location can be moved to quarantine.")).toBeInTheDocument();
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /to trash/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /to quarantine/ })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
   });

@@ -1,7 +1,7 @@
 // src/components/ProjectTree/components/LibrarySection.tsx
 import React, { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, ChevronRight, CircleQuestionMark, type LucideIcon } from "lucide-react";
+import { ChevronDown, ChevronRight, CircleQuestionMark, ShieldCheck, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { SCREEN_ICONS } from "@/components/icon/screenIcons";
@@ -24,6 +24,8 @@ export interface LibrarySectionProps {
   /** The archive is Claude Code's; another provider's project disables it. */
   isArchiveDisabled?: boolean;
   onOpenSettingsManager?: () => void;
+  /** Opens the Quarantine view (OM-28): held cleanup items, restore, purge. */
+  onOpenQuarantine?: () => void;
   /** Called after any row opened something (closes the mobile drawer). */
   onNavigate?: () => void;
 }
@@ -40,6 +42,7 @@ export const LibrarySection: React.FC<LibrarySectionProps> = ({
   onOpenArchive,
   isArchiveDisabled = false,
   onOpenSettingsManager,
+  onOpenQuarantine,
   onNavigate,
 }) => {
   const { t } = useTranslation();
@@ -155,6 +158,20 @@ export const LibrarySection: React.FC<LibrarySectionProps> = ({
                 onNavigate?.();
               }}
               dataItem="settingsManager"
+            />
+          </li>
+        )}
+        {onOpenQuarantine && (
+          <li>
+            <ScreenRow
+              icon={ShieldCheck}
+              label={t("quarantine.title", "Quarantine")}
+              active={false}
+              onClick={() => {
+                onOpenQuarantine();
+                onNavigate?.();
+              }}
+              dataItem="quarantine"
             />
           </li>
         )}

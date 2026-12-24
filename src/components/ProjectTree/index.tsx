@@ -8,6 +8,7 @@ import {
   PanelLeftClose,
   PanelLeft,
   Search,
+  ShieldCheck,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -25,6 +26,7 @@ import { useProjectTreeState } from "./hooks/useProjectTreeState";
 import { GroupedProjectList } from "./components/GroupedProjectList";
 import { LibrarySection } from "./components/LibrarySection";
 import { ProvidersDialog } from "./components/ProvidersDialog";
+import { QuarantineDialog } from "../Quarantine/QuarantineDialog";
 import { ProviderLegend } from "./components/ProviderLegend";
 import { buildProviderLegend } from "./components/providerLegendUtils";
 import {
@@ -157,6 +159,8 @@ export const ProjectTree: React.FC<ProjectTreeProps> = ({
   // The Providers surface as a dialog over the tree (OM-20): provider
   // scan/choose stays reachable whatever state the project list is in.
   const [isProvidersDialogOpen, setIsProvidersDialogOpen] = useState(false);
+  // The Quarantine view (OM-28) as a dialog over the tree, like Providers.
+  const [isQuarantineOpen, setIsQuarantineOpen] = useState(false);
   const detectedEnabledProviderCount = useMemo(
     () =>
       detectedProviders.filter(
@@ -898,6 +902,7 @@ export const ProjectTree: React.FC<ProjectTreeProps> = ({
     onOpenArchive,
     isArchiveDisabled,
     onOpenSettingsManager,
+    onOpenQuarantine: isServerReadOnly ? undefined : () => setIsQuarantineOpen(true),
     onNavigate: onClose,
   };
 
@@ -950,6 +955,14 @@ export const ProjectTree: React.FC<ProjectTreeProps> = ({
             onClick={() => setIsProvidersDialogOpen(true)}
             tooltip={false}
           />
+          {!isServerReadOnly && (
+            <RailButton
+              icon={ShieldCheck}
+              label={t("quarantine.title", "Quarantine")}
+              onClick={() => setIsQuarantineOpen(true)}
+              tooltip={false}
+            />
+          )}
           <div className="w-6 h-px bg-border my-1" />
           <div className="flex flex-col items-center gap-1" title={t("project.projects")}>
             <Folder className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
@@ -961,6 +974,7 @@ export const ProjectTree: React.FC<ProjectTreeProps> = ({
           onOpenChange={setIsProvidersDialogOpen}
           readOnly={isServerReadOnly}
         />
+        <QuarantineDialog open={isQuarantineOpen} onOpenChange={setIsQuarantineOpen} />
       </aside>
     );
   }
@@ -1282,6 +1296,7 @@ export const ProjectTree: React.FC<ProjectTreeProps> = ({
         onOpenChange={setIsProvidersDialogOpen}
         readOnly={isServerReadOnly}
       />
+      <QuarantineDialog open={isQuarantineOpen} onOpenChange={setIsQuarantineOpen} />
     </aside>
   );
 };

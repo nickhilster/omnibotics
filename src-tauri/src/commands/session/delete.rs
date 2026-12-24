@@ -50,6 +50,23 @@ pub(super) fn trash_only(path: &Path) -> Result<(), String> {
     move_to_trash(path).map_err(|e| format!("Could not move to the trash: {e}"))
 }
 
+/// Quarantine-first removal (OM-28): the targets move into the app-owned
+/// quarantine area, receipted through the OM-27 catalogue, from where the
+/// Quarantine view can restore them. Callers fall back to their previous
+/// trash behaviour only when quarantining itself fails (e.g. the app data
+/// dir is unavailable) — the fallback is chosen by the caller so each flow
+/// keeps its own never-weaker posture.
+pub(super) fn quarantine_targets(
+    source: &str,
+    provider: Option<&str>,
+    session_path: &str,
+    targets: &[PathBuf],
+) -> Result<(), String> {
+    let store = crate::quarantine::QuarantineStore::open_default()?;
+    store.quarantine_batch(source, provider, Some(session_path), targets)?;
+    Ok(())
+}
+
 /// True if `path` names something under `root` (lexically, or once both are
 /// resolved — `root` itself may sit behind a symlink).
 fn is_under(root: &Path, path: &Path) -> bool {
@@ -200,13 +217,25 @@ pub(super) fn resolve_cursor_agent_targets(
 }
 
 /// Resolves a Cursor Agent session with [`resolve_cursor_agent_targets`] and
-/// moves everything to the trash, or the delete fails.
+/// removes everything: quarantine first (OM-28), the system trash as the
+/// fallback — never a permanent delete.
 fn delete_cursor_agent_session(
     projects_root: &Path,
     chats_root: Option<&Path>,
     transcript: &Path,
 ) -> Result<(), String> {
     let targets = resolve_cursor_agent_targets(projects_root, chats_root, transcript)?;
+    let mut all: Vec<PathBuf> = Vec::new();
+    if let Some(other) = &targets.other_layout {
+        all.push(other.clone());
+    }
+    all.push(targets.session_dir.clone());
+    all.extend(targets.metadata_dirs.iter().cloned());
+    let session_path = transcript.to_string_lossy().to_string();
+    if quarantine_targets("session-delete", Some("cursor-agent"), &session_path, &all).is_ok() {
+        return Ok(());
+    }
+    log::warn!("Quarantine unavailable for Cursor Agent session {session_path}; falling back to the system trash");
     if let Some(other) = &targets.other_layout {
         trash_only(other).map_err(|e| format!("Failed to delete session: {e}"))?;
     }
@@ -303,13 +332,34 @@ pub async fn delete_session(file_path: String) -> Result<(), String> {
     let targets = resolve_transcript_targets(path)?;
 
     // If this is a Codex rollout, clean up its native-rename row in
-    // `state_5.sqlite` before the transcript is trashed (the session id is read
+    // `state_5.sqlite` before the transcript is removed (the session id is read
     // from the rollout). Best-effort — never block the delete on DB cleanup.
-    if crate::providers::codex::is_session_path(&file_path) {
+    let is_codex = crate::providers::codex::is_session_path(&file_path);
+    if is_codex {
         if let Err(e) = crate::providers::codex::delete_session_title(&file_path) {
             log::warn!("Codex thread-row cleanup failed for {file_path}: {e}");
         }
     }
+
+    // Quarantine first (OM-28): the file and its folder move to the
+    // app-owned quarantine area, receipted, restorable from the Quarantine
+    // view. Only if quarantining itself fails do we fall back to the
+    // previous behaviour below.
+    let mut quarantine_set: Vec<PathBuf> = vec![targets.file.clone()];
+    if let Some(folder) = &targets.folder {
+        quarantine_set.push(folder.clone());
+    }
+    if quarantine_targets(
+        "session-delete",
+        Some(if is_codex { "codex" } else { "claude" }),
+        &file_path,
+        &quarantine_set,
+    )
+    .is_ok()
+    {
+        return Ok(());
+    }
+    log::warn!("Quarantine unavailable for {file_path}; falling back to the system trash");
 
     // Delete the .jsonl first (authoritative artifact), then the associated folder.
     // Tries the system trash first, falls back to permanent deletion on failure.

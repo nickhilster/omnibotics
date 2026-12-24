@@ -83,6 +83,7 @@ use crate::commands::{
         reset_session_native_name, restore_file, search_messages, search_session_messages,
     },
     settings::{delete_preset, get_preset, load_presets, save_preset},
+    quarantine::{list_quarantine_items, purge_quarantine_item, restore_quarantine_item},
     task_catalogue::{approve_task, delete_task, list_tasks, prepare_task, record_task_outcome},
     stats::{
         get_global_stats_summary, get_project_stats_summary, get_project_token_stats,
@@ -323,6 +324,10 @@ fn run_tauri() {
             record_task_outcome,
             list_tasks,
             delete_task,
+            // Quarantine commands (OM-28): list / restore / purge held items
+            list_quarantine_items,
+            restore_quarantine_item,
+            purge_quarantine_item,
             // Handoff commands (OM-36): read-only git probe + package dir
             get_handoff_git_state,
             get_handoff_default_dir,

@@ -9,6 +9,7 @@ pub mod mcp_presets;
 pub mod metadata;
 pub mod multi_provider;
 pub mod project;
+pub mod quarantine;
 pub mod session;
 pub mod settings;
 pub mod stats;

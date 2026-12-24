@@ -166,6 +166,101 @@ fn digest_file(path: &Path) -> Result<(String, u64, i64), String> {
     Ok((format!("{:x}", hasher.finalize()), size, mtime_ms))
 }
 
+fn mtime_ms_of(meta: &std::fs::Metadata) -> i64 {
+    meta.modified()
+        .ok()
+        .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0)
+}
+
+/// Recursive directory digest (OM-28): hashes the sorted relative paths,
+/// entry kinds, symlink targets (never followed) and file contents, so a
+/// quarantined session folder can be integrity-checked exactly like a file.
+/// Size is the total file bytes; mtime is the newest entry mtime.
+fn digest_dir(path: &Path) -> Result<(String, u64, i64), String> {
+    fn walk(
+        dir: &Path,
+        rel: &Path,
+        hasher: &mut Sha256,
+        size: &mut u64,
+        mtime_ms: &mut i64,
+    ) -> Result<(), String> {
+        let mut entries: Vec<_> = std::fs::read_dir(dir)
+            .map_err(|e| format!("cannot read directory {}: {e}", dir.display()))?
+            .collect::<Result<_, _>>()
+            .map_err(|e| format!("cannot read directory {}: {e}", dir.display()))?;
+        entries.sort_by_key(|e| e.file_name());
+        for entry in entries {
+            let entry_path = entry.path();
+            let entry_rel = rel.join(entry.file_name());
+            let rel_str = entry_rel.to_string_lossy().replace('\\', "/");
+            let meta = std::fs::symlink_metadata(&entry_path)
+                .map_err(|e| format!("cannot inspect {}: {e}", entry_path.display()))?;
+            *mtime_ms = (*mtime_ms).max(mtime_ms_of(&meta));
+            let file_type = meta.file_type();
+            if file_type.is_symlink() {
+                let target = std::fs::read_link(&entry_path)
+                    .map_err(|e| format!("cannot read symlink {}: {e}", entry_path.display()))?;
+                hasher.update(b"L\0");
+                hasher.update(rel_str.as_bytes());
+                hasher.update(b"\0");
+                hasher.update(target.to_string_lossy().as_bytes());
+                hasher.update(b"\0");
+            } else if file_type.is_dir() {
+                hasher.update(b"D\0");
+                hasher.update(rel_str.as_bytes());
+                hasher.update(b"\0");
+                walk(&entry_path, &entry_rel, hasher, size, mtime_ms)?;
+            } else if file_type.is_file() {
+                hasher.update(b"F\0");
+                hasher.update(rel_str.as_bytes());
+                hasher.update(b"\0");
+                let mut file = std::fs::File::open(&entry_path)
+                    .map_err(|e| format!("cannot open target: {e}"))?;
+                let mut buf = [0u8; 8192];
+                loop {
+                    let n = file.read(&mut buf).map_err(|e| format!("cannot read target: {e}"))?;
+                    if n == 0 {
+                        break;
+                    }
+                    hasher.update(&buf[..n]);
+                    *size += n as u64;
+                }
+                hasher.update(b"\0");
+            } else {
+                return Err(format!("unsupported entry type in directory: {}", entry_path.display()));
+            }
+        }
+        Ok(())
+    }
+
+    let meta = std::fs::metadata(path).map_err(|e| format!("target unavailable: {}: {e}", path.display()))?;
+    let mut hasher = Sha256::new();
+    let mut size: u64 = 0;
+    let mut mtime_ms = mtime_ms_of(&meta);
+    walk(path, Path::new(""), &mut hasher, &mut size, &mut mtime_ms)?;
+    Ok((format!("{:x}", hasher.finalize()), size, mtime_ms))
+}
+
+/// Snapshot any cleanup target: a regular file, or a directory (digested
+/// recursively). Symlinks fail closed — a snapshot must describe the thing
+/// itself, not whatever it points at.
+pub fn snapshot_target(path: &Path) -> Result<(String, u64, i64), String> {
+    let meta = std::fs::symlink_metadata(path)
+        .map_err(|e| format!("target unavailable: {}: {e}", path.display()))?;
+    if meta.file_type().is_symlink() {
+        return Err(format!("target is a symlink: {}", path.display()));
+    }
+    if meta.is_dir() {
+        return digest_dir(path);
+    }
+    if !meta.is_file() {
+        return Err(format!("target is not a file: {}", path.display()));
+    }
+    digest_file(path)
+}
+
 fn snapshot_digest(targets: &[TargetSnapshot]) -> String {
     let mut hasher = Sha256::new();
     for t in targets {
@@ -280,7 +375,7 @@ impl Catalogue {
     pub fn prepare(&self, kind: &str, target_paths: &[PathBuf]) -> Result<TaskRecord, String> {
         let mut targets = Vec::new();
         for p in target_paths {
-            let (digest, size, mtime_ms) = digest_file(p)?;
+            let (digest, size, mtime_ms) = snapshot_target(p)?;
             targets.push(TargetSnapshot {
                 path: p.to_string_lossy().to_string(),
                 digest,
@@ -334,7 +429,7 @@ impl Catalogue {
             return Err(format!("task in state {} cannot be approved", task.state.as_str()));
         }
         for t in &task.targets {
-            match digest_file(Path::new(&t.path)) {
+            match snapshot_target(Path::new(&t.path)) {
                 Ok((digest, size, mtime_ms)) => {
                     if digest != t.digest || size != t.size || mtime_ms != t.mtime_ms {
                         self.set_state(task_id, TaskState::Failed)?;
@@ -651,6 +746,37 @@ mod tests {
         std::fs::remove_file(&h).unwrap();
         assert!(cat.approve(&task3.id).is_err(), "missing target must fail closed");
         assert_eq!(cat.get_task(&task3.id).unwrap().unwrap().state, TaskState::Failed);
+    }
+
+    #[test]
+    fn directory_targets_snapshot_and_drift_fails_closed() {
+        let cat = Catalogue::open_in_memory().unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let folder = dir.path().join("session-folder");
+        std::fs::create_dir_all(folder.join("sub")).unwrap();
+        std::fs::write(folder.join("a.jsonl"), b"{}\n").unwrap();
+        std::fs::write(folder.join("sub").join("b.json"), b"{}").unwrap();
+
+        let task = cat.prepare("cleanup-quarantine", &[folder.clone()]).unwrap();
+        assert_eq!(task.targets.len(), 1);
+        assert_eq!(task.targets[0].size, 5);
+        assert!(cat.approve(&task.id).is_ok());
+
+        // A nested change after approval preparation is drift: a fresh
+        // task over the changed folder cannot be approved against the old
+        // snapshot, and approving a task prepared before a change fails.
+        let task2 = cat.prepare("cleanup-quarantine", &[folder.clone()]).unwrap();
+        std::fs::write(folder.join("sub").join("b.json"), b"{\"changed\":true}").unwrap();
+        assert!(cat.approve(&task2.id).is_err(), "directory drift must fail closed");
+        assert_eq!(cat.get_task(&task2.id).unwrap().unwrap().state, TaskState::Failed);
+
+        // Symlink targets are refused outright.
+        #[cfg(unix)]
+        {
+            let link = dir.path().join("link-folder");
+            std::os::unix::fs::symlink(&folder, &link).unwrap();
+            assert!(cat.prepare("cleanup-quarantine", &[link]).is_err());
+        }
     }
 
     #[test]
