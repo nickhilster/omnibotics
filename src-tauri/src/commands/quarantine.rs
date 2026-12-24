@@ -11,7 +11,10 @@ use std::path::PathBuf;
 use tauri::{AppHandle, Manager};
 
 fn open_store(app: &AppHandle) -> Result<QuarantineStore, String> {
-    let dir: PathBuf = app.path().app_data_dir().map_err(|e| format!("no app data dir: {e}"))?;
+    let dir: PathBuf = app
+        .path()
+        .app_data_dir()
+        .map_err(|e| format!("no app data dir: {e}"))?;
     QuarantineStore::open(&dir)
 }
 

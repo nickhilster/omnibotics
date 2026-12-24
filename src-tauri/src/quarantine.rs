@@ -79,7 +79,10 @@ struct QuarantineIndex {
 
 impl Default for QuarantineIndex {
     fn default() -> Self {
-        Self { version: 1, items: Vec::new() }
+        Self {
+            version: 1,
+            items: Vec::new(),
+        }
     }
 }
 
@@ -92,7 +95,10 @@ impl QuarantineStore {
     pub fn open(app_data_dir: &Path) -> Result<Self, String> {
         let root = app_data_dir.join(QUARANTINE_DIRNAME);
         std::fs::create_dir_all(&root).map_err(|e| format!("cannot create quarantine dir: {e}"))?;
-        Ok(Self { app_data_dir: app_data_dir.to_path_buf(), root })
+        Ok(Self {
+            app_data_dir: app_data_dir.to_path_buf(),
+            root,
+        })
     }
 
     pub fn open_default() -> Result<Self, String> {
@@ -106,7 +112,9 @@ impl QuarantineStore {
 
     fn load_index(&self) -> Result<QuarantineIndex, String> {
         match std::fs::read_to_string(self.index_path()) {
-            Ok(text) => serde_json::from_str(&text).map_err(|e| format!("quarantine index is corrupt: {e}")),
+            Ok(text) => {
+                serde_json::from_str(&text).map_err(|e| format!("quarantine index is corrupt: {e}"))
+            }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(QuarantineIndex::default()),
             Err(e) => Err(format!("cannot read quarantine index: {e}")),
         }
@@ -147,10 +155,16 @@ impl QuarantineStore {
             let meta = std::fs::symlink_metadata(target)
                 .map_err(|_| format!("quarantine target not found: {}", target.display()))?;
             if meta.file_type().is_symlink() {
-                return Err(format!("quarantine target is a symlink: {}", target.display()));
+                return Err(format!(
+                    "quarantine target is a symlink: {}",
+                    target.display()
+                ));
             }
             if !meta.is_file() && !meta.is_dir() {
-                return Err(format!("quarantine target is not a file or directory: {}", target.display()));
+                return Err(format!(
+                    "quarantine target is not a file or directory: {}",
+                    target.display()
+                ));
             }
         }
 
@@ -176,7 +190,10 @@ impl QuarantineStore {
             // The index is the map back home; without it the batch must not
             // stand. Roll the moves back before reporting failure.
             for item in &items {
-                let _ = move_path(Path::new(&item.quarantine_path), Path::new(&item.original_path));
+                let _ = move_path(
+                    Path::new(&item.quarantine_path),
+                    Path::new(&item.original_path),
+                );
             }
             let _ = std::fs::remove_dir_all(&batch_dir);
             let _ = catalogue.record_outcome(&task.id, "failed");
@@ -195,7 +212,8 @@ impl QuarantineStore {
         provider: Option<&str>,
         session_path: Option<&str>,
     ) -> Result<Vec<QuarantineItem>, String> {
-        std::fs::create_dir_all(batch_dir).map_err(|e| format!("cannot create quarantine batch dir: {e}"))?;
+        std::fs::create_dir_all(batch_dir)
+            .map_err(|e| format!("cannot create quarantine batch dir: {e}"))?;
         let mut items: Vec<QuarantineItem> = Vec::new();
         for (i, target) in targets.iter().enumerate() {
             let snapshot = task
@@ -224,7 +242,10 @@ impl QuarantineStore {
                     let _ = move_path(&dest, target);
                 }
                 for item in &items {
-                    let _ = move_path(Path::new(&item.quarantine_path), Path::new(&item.original_path));
+                    let _ = move_path(
+                        Path::new(&item.quarantine_path),
+                        Path::new(&item.original_path),
+                    );
                 }
                 let _ = std::fs::remove_dir_all(batch_dir);
                 return Err(e);
@@ -263,16 +284,15 @@ impl QuarantineStore {
             .cloned()
             .ok_or_else(|| format!("unknown quarantine item: {id}"))?;
         if item.status != QuarantineStatus::Held {
-            return Err(format!("quarantine item is not held (status: {:?})", item.status));
+            return Err(format!(
+                "quarantine item is not held (status: {:?})",
+                item.status
+            ));
         }
         Ok(item)
     }
 
-    fn mark_resolved(
-        &self,
-        id: &str,
-        status: QuarantineStatus,
-    ) -> Result<QuarantineItem, String> {
+    fn mark_resolved(&self, id: &str, status: QuarantineStatus) -> Result<QuarantineItem, String> {
         let mut index = self.load_index()?;
         let item = index
             .items
@@ -331,7 +351,10 @@ impl QuarantineStore {
                 // the provider store.
                 let _ = move_path(original_path, held_path);
                 let _ = catalogue.record_outcome(&task.id, "failed");
-                return Err("restored copy failed its integrity check; it was returned to quarantine".to_string());
+                return Err(
+                    "restored copy failed its integrity check; it was returned to quarantine"
+                        .to_string(),
+                );
             }
         }
         catalogue.record_outcome(&task.id, "applied")?;
@@ -350,7 +373,9 @@ impl QuarantineStore {
         let item = Self::held_item(&index, id)?;
         let held_path = Path::new(&item.quarantine_path);
         if !held_path.starts_with(&self.root) {
-            return Err("quarantine item is outside the quarantine area; purge refused".to_string());
+            return Err(
+                "quarantine item is outside the quarantine area; purge refused".to_string(),
+            );
         }
         let catalogue = self.catalogue()?;
         let task = catalogue.prepare("quarantine-purge", &[held_path.to_path_buf()])?;
@@ -375,7 +400,8 @@ impl QuarantineStore {
 /// different mounts). The copy is digest-verified by the caller.
 fn move_path(src: &Path, dest: &Path) -> Result<(), String> {
     if let Some(parent) = dest.parent() {
-        std::fs::create_dir_all(parent).map_err(|e| format!("cannot create {}: {e}", parent.display()))?;
+        std::fs::create_dir_all(parent)
+            .map_err(|e| format!("cannot create {}: {e}", parent.display()))?;
     }
     match std::fs::rename(src, dest) {
         Ok(()) => Ok(()),
@@ -386,25 +412,36 @@ fn move_path(src: &Path, dest: &Path) -> Result<(), String> {
             } else {
                 std::fs::remove_file(src)
             };
-            removed.map_err(|e| format!("copied but could not remove the original {}: {e}", src.display()))
+            removed.map_err(|e| {
+                format!(
+                    "copied but could not remove the original {}: {e}",
+                    src.display()
+                )
+            })
         }
     }
 }
 
 fn copy_recursive(src: &Path, dest: &Path) -> Result<(), String> {
-    let meta = std::fs::symlink_metadata(src).map_err(|e| format!("cannot inspect {}: {e}", src.display()))?;
+    let meta = std::fs::symlink_metadata(src)
+        .map_err(|e| format!("cannot inspect {}: {e}", src.display()))?;
     if meta.file_type().is_symlink() {
         return Err(format!("refusing to copy a symlink: {}", src.display()));
     }
     if meta.is_dir() {
-        std::fs::create_dir_all(dest).map_err(|e| format!("cannot create {}: {e}", dest.display()))?;
-        for entry in std::fs::read_dir(src).map_err(|e| format!("cannot read {}: {e}", src.display()))? {
+        std::fs::create_dir_all(dest)
+            .map_err(|e| format!("cannot create {}: {e}", dest.display()))?;
+        for entry in
+            std::fs::read_dir(src).map_err(|e| format!("cannot read {}: {e}", src.display()))?
+        {
             let entry = entry.map_err(|e| e.to_string())?;
             copy_recursive(&entry.path(), &dest.join(entry.file_name()))?;
         }
         Ok(())
     } else {
-        std::fs::copy(src, dest).map(|_| ()).map_err(|e| format!("cannot copy {}: {e}", src.display()))
+        std::fs::copy(src, dest)
+            .map(|_| ())
+            .map_err(|e| format!("cannot copy {}: {e}", src.display()))
     }
 }
 
@@ -430,10 +467,18 @@ mod tests {
         write_file(&original, b"{\"type\":\"user\"}\n");
 
         let items = store
-            .quarantine_batch("session-delete", Some("claude"), Some(&original.to_string_lossy()), &[original.clone()])
+            .quarantine_batch(
+                "session-delete",
+                Some("claude"),
+                Some(&original.to_string_lossy()),
+                &[original.clone()],
+            )
             .unwrap();
         assert_eq!(items.len(), 1);
-        assert!(!original.exists(), "original must move out of the provider store");
+        assert!(
+            !original.exists(),
+            "original must move out of the provider store"
+        );
         let item = &items[0];
         assert_eq!(item.status, QuarantineStatus::Held);
         assert!(Path::new(&item.quarantine_path).exists());
@@ -443,7 +488,10 @@ mod tests {
         let task = catalogue.get_task(&item.task_id).unwrap().unwrap();
         assert_eq!(task.kind, "cleanup-quarantine");
         assert_eq!(task.state, TaskState::Applied);
-        assert_eq!(task.receipt.unwrap().target_digests, vec![item.digest.clone()]);
+        assert_eq!(
+            task.receipt.unwrap().target_digests,
+            vec![item.digest.clone()]
+        );
 
         let listed = store.list_items().unwrap();
         assert_eq!(listed.len(), 1);
@@ -470,7 +518,10 @@ mod tests {
         assert!(!folder.exists());
 
         store.restore_item(&items[0].id).unwrap();
-        assert_eq!(std::fs::read(folder.join("sub").join("tool.json")).unwrap(), b"{}");
+        assert_eq!(
+            std::fs::read(folder.join("sub").join("tool.json")).unwrap(),
+            b"{}"
+        );
         assert_eq!(std::fs::read(folder.join("a.jsonl")).unwrap(), b"{}\n");
     }
 
@@ -490,7 +541,10 @@ mod tests {
         let err = store.restore_item(&item.id).unwrap_err();
         assert!(err.contains("integrity check"), "{err}");
         assert!(!original.exists());
-        assert_eq!(store.list_items().unwrap()[0].status, QuarantineStatus::Held);
+        assert_eq!(
+            store.list_items().unwrap()[0].status,
+            QuarantineStatus::Held
+        );
     }
 
     #[test]
@@ -504,7 +558,10 @@ mod tests {
             .unwrap();
         write_file(&original, b"someone else recreated this");
         assert!(store.restore_item(&items[0].id).is_err());
-        assert_eq!(std::fs::read(&original).unwrap(), b"someone else recreated this");
+        assert_eq!(
+            std::fs::read(&original).unwrap(),
+            b"someone else recreated this"
+        );
     }
 
     #[test]
@@ -514,7 +571,12 @@ mod tests {
         let original = dir.path().join("provider").join("sess-5.jsonl");
         write_file(&original, b"bye");
         let items = store
-            .quarantine_batch("clear-unavailable", Some("codex"), None, &[original.clone()])
+            .quarantine_batch(
+                "clear-unavailable",
+                Some("codex"),
+                None,
+                &[original.clone()],
+            )
             .unwrap();
         let item = &items[0];
 
@@ -537,9 +599,17 @@ mod tests {
         write_file(&present, b"here");
         let missing = dir.path().join("provider").join("gone.jsonl");
         assert!(store
-            .quarantine_batch("session-delete", Some("claude"), None, &[present.clone(), missing])
+            .quarantine_batch(
+                "session-delete",
+                Some("claude"),
+                None,
+                &[present.clone(), missing]
+            )
             .is_err());
-        assert!(present.exists(), "a failed batch must leave every target in place");
+        assert!(
+            present.exists(),
+            "a failed batch must leave every target in place"
+        );
         assert!(store.list_items().unwrap().is_empty());
     }
 }
