@@ -98,6 +98,7 @@ Measured in the real macOS app (WKWebView, System Events key presses, a page pro
    | `app.preferences` | `app` - the toolbar's preferences menu | runs |
    | `app.checkForUpdates` | `app` - the app | runs |
    | `window.new` | `app` - a new window of the app (#656) | runs |
+   | `help.open` | `app` - the help dialog (OM-50) | runs |
    | `help.feedback` | `app` - the feedback dialog | runs |
    | `help.openLogFolder` | `app` - the desktop app's log directory (#821) | runs |
    | `view.toggleInspector` | `app` - its open state is app-wide (`stateScope.ts`) | runs; `enabled` is re-checked on the tab in front |

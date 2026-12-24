@@ -56,6 +56,7 @@ function makeContext(overrides: Partial<CommandContext> = {}): CommandContext {
     toggleLiveRefresh: vi.fn(),
     openSettingsManager: vi.fn(),
     openArchive: vi.fn(),
+    openHelp: vi.fn(),
     openFeedback: vi.fn(),
     openLogFolder: vi.fn(),
     checkForUpdates: vi.fn(),

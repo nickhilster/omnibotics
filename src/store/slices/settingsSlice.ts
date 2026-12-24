@@ -64,6 +64,13 @@ export interface SettingsSliceState {
    */
   librarySectionCollapsed: boolean;
   projectsSectionCollapsed: boolean;
+  /**
+   * First-run onboarding (OM-50): null until the persisted value loads —
+   * the first-run check must not fire on the pre-load default. True once
+   * the user has finished or skipped the welcome tour; Help re-opens it
+   * any time.
+   */
+  hasSeenOnboarding: boolean | null;
 }
 
 export interface SettingsSliceActions {
@@ -89,6 +96,7 @@ export interface SettingsSliceActions {
   setProvidersOnlyDetected: (only: boolean) => Promise<void>;
   setLibrarySectionCollapsed: (collapsed: boolean) => Promise<void>;
   setProjectsSectionCollapsed: (collapsed: boolean) => Promise<void>;
+  setHasSeenOnboarding: (seen: boolean) => Promise<void>;
   /**
    * Apply preference `key` saved by another window (`settings.json` keys this
    * store holds): in memory only - that window saved it. Unknown keys and
@@ -152,6 +160,7 @@ const initialSettingsState: SettingsSliceState = {
   providersOnlyDetected: false,
   librarySectionCollapsed: false,
   projectsSectionCollapsed: false,
+  hasSeenOnboarding: null,
 };
 
 // ============================================================================
@@ -274,6 +283,7 @@ export const createSettingsSlice: StateCreator<
       const savedProvidersOnlyDetected = await store.get<boolean>("providersOnlyDetected");
       const savedLibrarySectionCollapsed = await store.get<boolean>("librarySectionCollapsed");
       const savedProjectsSectionCollapsed = await store.get<boolean>("projectsSectionCollapsed");
+      const savedHasSeenOnboarding = await store.get<boolean>("hasSeenOnboarding");
       set({
         fontScale: normalizeFontScale(savedFontScale),
         uiScale: normalizeUiScale(savedUiScale),
@@ -284,6 +294,7 @@ export const createSettingsSlice: StateCreator<
         providersOnlyDetected: savedProvidersOnlyDetected === true,
         librarySectionCollapsed: savedLibrarySectionCollapsed === true,
         projectsSectionCollapsed: savedProjectsSectionCollapsed === true,
+        hasSeenOnboarding: savedHasSeenOnboarding === true,
       });
     } catch (error) {
       console.warn("Failed to load persisted settings:", error);
@@ -405,6 +416,17 @@ export const createSettingsSlice: StateCreator<
     }
   },
 
+  setHasSeenOnboarding: async (seen: boolean) => {
+    set({ hasSeenOnboarding: seen });
+
+    try {
+      await saveSetting("hasSeenOnboarding", seen);
+    } catch (error) {
+      // Intentionally non-blocking: the tour is already dismissed in-memory.
+      console.warn("Failed to save onboarding setting:", error);
+    }
+  },
+
   applySharedSetting: (key: string, value: unknown) => {
     switch (key) {
       case "fontScale":
@@ -433,6 +455,9 @@ export const createSettingsSlice: StateCreator<
         return;
       case "projectsSectionCollapsed":
         set({ projectsSectionCollapsed: value === true });
+        return;
+      case "hasSeenOnboarding":
+        set({ hasSeenOnboarding: value === true });
         return;
       case "sessionSortOrder":
         if (value === "newest" || value === "oldest") set({ sessionSortOrder: value });

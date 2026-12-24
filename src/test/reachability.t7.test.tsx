@@ -115,9 +115,16 @@ const REACHABILITY: { feature: string; before: string; after: Place[] }[] = [
     ],
   },
   {
+    // OM-50: the sidebar button opens Help now; feedback stays one click
+    // further (Help → Send feedback) and directly reachable by command.
     feature: "Feedback",
     before: "gear menu",
-    after: [{ at: "sidebarHelp" }, { at: "palette", command: "help.feedback", action: "openFeedback" }],
+    after: [{ at: "palette", command: "help.feedback", action: "openFeedback" }],
+  },
+  {
+    feature: "Help",
+    before: "gear menu (as feedback)",
+    after: [{ at: "sidebarHelp" }, { at: "palette", command: "help.open", action: "openHelp" }],
   },
   {
     feature: "Check for updates (desktop)",
@@ -199,6 +206,7 @@ function fakeActions(): CommandActions {
     toggleMinimap: vi.fn(),
     openSettingsManager: vi.fn(),
     openArchive: vi.fn(),
+    openHelp: vi.fn(),
     openFeedback: vi.fn(),
     checkForUpdates: vi.fn(),
     newWindow: vi.fn(),
@@ -388,7 +396,7 @@ async function check(place: Place) {
     }
     case "sidebarHelp": {
       const props = renderSidebar();
-      const button = screen.getByRole("button", { name: "common.helpMenu.feedback" });
+      const button = screen.getByRole("button", { name: "common.helpMenu.title" });
       expectInTabOrder(button);
       activateByPointerAndTouch(button, () => props.onOpenHelp.mock.calls.length);
       return;
@@ -433,6 +441,7 @@ describe("§6 reachability after T7", () => {
         "Settings Manager",
         "Archive",
         "Feedback",
+        "Help",
         "Check for updates (desktop)",
         "Claude folder",
         "Message filters",

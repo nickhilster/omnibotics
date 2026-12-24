@@ -1,6 +1,7 @@
 import {
   FeedbackModalContainer,
   FolderSelectorContainer,
+  HelpDialogContainer,
   GlobalSearchModalContainer,
   SessionPickerModalContainer,
 } from "@/components/modals";
@@ -10,6 +11,7 @@ export const ModalContainer = () => {
     <>
       <FolderSelectorContainer />
       <FeedbackModalContainer />
+      <HelpDialogContainer />
       <GlobalSearchModalContainer />
       <SessionPickerModalContainer />
     </>

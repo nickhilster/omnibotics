@@ -10,6 +10,7 @@ interface ModalState {
   feedback: boolean;
   folderSelector: boolean;
   globalSearch: boolean;
+  help: boolean;
   folderSelectorMode: FolderSelectorMode;
   feedbackPrefill: FeedbackPrefill | null;
 }
@@ -42,6 +43,7 @@ export const ModalProvider: React.FC<{ children: ReactNode }> = ({
     feedback: false,
     folderSelector: false,
     globalSearch: false,
+    help: false,
     folderSelectorMode: "notFound",
     feedbackPrefill: null,
   });

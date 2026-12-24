@@ -24,6 +24,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  CircleQuestionMark,
   Coins,
   FolderSync,
   Map as MinimapGlyph,
@@ -93,6 +94,7 @@ export interface CommandActions {
   toggleLiveRefresh: () => unknown;
   openSettingsManager: () => unknown;
   openArchive: () => unknown;
+  openHelp: () => void;
   openFeedback: () => void;
   openLogFolder: () => unknown;
   checkForUpdates: () => void;
@@ -269,6 +271,11 @@ const HANDLERS: Record<CommandId, CommandHandler> = {
     enabled: (ctx) => ctx.place.view !== "archive" && isClaudeContext(ctx.place),
     target: SHOWN,
     run: (ctx) => ctx.actions.openArchive(),
+  },
+  "help.open": {
+    icon: CircleQuestionMark,
+    target: APP_TARGET,
+    run: (ctx) => ctx.actions.openHelp(),
   },
   "help.feedback": {
     icon: MessageSquare,

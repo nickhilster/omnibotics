@@ -178,6 +178,8 @@ export interface AppStoreState {
   librarySectionCollapsed: boolean;
   /** Sidebar Projects section collapsed (OM-56); persisted view preference. */
   projectsSectionCollapsed: boolean;
+  /** First-run onboarding seen (OM-50); null until the persisted value loads. */
+  hasSeenOnboarding: boolean | null;
 
   // Global stats state
   globalSummary: GlobalStatsSummary | null;
@@ -430,6 +432,7 @@ export interface AppStoreActions {
   setProvidersOnlyDetected: (only: boolean) => Promise<void>;
   setLibrarySectionCollapsed: (collapsed: boolean) => Promise<void>;
   setProjectsSectionCollapsed: (collapsed: boolean) => Promise<void>;
+  setHasSeenOnboarding: (seen: boolean) => Promise<void>;
   /** A preference saved by another window (`settingsSync.ts`): applied in memory. */
   applySharedSetting: (key: string, value: unknown) => void;
 

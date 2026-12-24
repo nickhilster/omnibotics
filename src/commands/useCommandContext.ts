@@ -52,6 +52,7 @@ export function useCommandContext(): () => CommandContext {
     toggleLiveRefresh,
     openSettingsManager: switchToSettings,
     openArchive: switchToArchive,
+    openHelp: () => openModal("help"),
     openFeedback: () => openModal("feedback"),
     openLogFolder: () => api("open_log_folder"),
     checkForUpdates: () => window.dispatchEvent(new Event(MANUAL_UPDATE_CHECK_EVENT)),

@@ -33,6 +33,7 @@ export const COMMAND_IDS = [
   "view.actualSize",
   "go.settingsManager",
   "go.archive",
+  "help.open",
   "help.feedback",
   "help.openLogFolder",
   "app.checkForUpdates",

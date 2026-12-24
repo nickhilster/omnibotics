@@ -410,6 +410,13 @@
       "separatorBefore": true
     },
     {
+      "id": "help.open",
+      "labelKey": "common.command.help",
+      "shortcut": null,
+      "source": "frontend",
+      "menu": "help"
+    },
+    {
       "id": "help.feedback",
       "labelKey": "common.command.sendFeedback",
       "shortcut": null,

@@ -1258,8 +1258,8 @@ export const ProjectTree: React.FC<ProjectTreeProps> = ({
                 onClose?.();
               }}
               className="h-7 min-w-0 flex items-center gap-1.5 px-2 rounded-md text-list text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-              aria-label={t("common.helpMenu.feedback")}
-              title={t("common.helpMenu.feedback")}
+              aria-label={t("common.helpMenu.title")}
+              title={t("common.helpMenu.title")}
             >
               <CircleQuestionMark className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span className="truncate">{t("common.helpMenu.title")}</span>

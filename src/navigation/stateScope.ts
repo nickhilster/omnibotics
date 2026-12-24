@@ -177,6 +177,7 @@ export const STATE_SCOPE: Readonly<Record<string, StateScope>> = {
   providersOnlyDetected: "app",
   librarySectionCollapsed: "app",
   projectsSectionCollapsed: "app",
+  hasSeenOnboarding: "app",
   messageFilter: "app",
   userOnlyFilter: "app",
   showParallelTasksInNavigator: "app",

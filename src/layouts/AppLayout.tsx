@@ -358,7 +358,7 @@ export const AppLayout: React.FC<AppLayoutProps> = (props) => {
     onOpenArchive: () => run("go.archive"),
     isArchiveDisabled: (selectedProject?.provider ?? "claude") !== "claude",
     onOpenSettingsManager: () => run("go.settingsManager"),
-    onOpenHelp: () => run("help.feedback"),
+    onOpenHelp: () => run("help.open"),
   };
   const groupingProps = {
     groupingMode,
