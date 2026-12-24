@@ -109,7 +109,7 @@ fn now_ms() -> i64 {
 
 /// Credential-pattern preflight, ported from Phase D's
 /// `src/services/handoff/redaction.ts` pattern set (itself aligned with
-/// CodexSidecar's curation SECRET_PATTERNS). Returns the rule NAME of the
+/// `CodexSidecar`'s curation `SECRET_PATTERNS`). Returns the rule NAME of the
 /// first match — never the matched text.
 pub fn credential_preflight_match(text: &str) -> Option<&'static str> {
     use regex::Regex;
@@ -137,11 +137,15 @@ pub fn credential_preflight_match(text: &str) -> Option<&'static str> {
             .map(|(name, pat)| (*name, Regex::new(pat).expect("static pattern compiles")))
             .collect()
     });
-    rules.iter().find(|(_, re)| re.is_match(text)).map(|(name, _)| *name)
+    rules
+        .iter()
+        .find(|(_, re)| re.is_match(text))
+        .map(|(name, _)| *name)
 }
 
 fn digest_file(path: &Path) -> Result<(String, u64, i64), String> {
-    let meta = std::fs::metadata(path).map_err(|e| format!("target unavailable: {}: {e}", path.display()))?;
+    let meta = std::fs::metadata(path)
+        .map_err(|e| format!("target unavailable: {}: {e}", path.display()))?;
     if !meta.is_file() {
         return Err(format!("target is not a file: {}", path.display()));
     }
@@ -150,7 +154,9 @@ fn digest_file(path: &Path) -> Result<(String, u64, i64), String> {
     let mut buf = [0u8; 8192];
     let mut size: u64 = 0;
     loop {
-        let n = file.read(&mut buf).map_err(|e| format!("cannot read target: {e}"))?;
+        let n = file
+            .read(&mut buf)
+            .map_err(|e| format!("cannot read target: {e}"))?;
         if n == 0 {
             break;
         }
@@ -190,7 +196,7 @@ fn digest_dir(path: &Path) -> Result<(String, u64, i64), String> {
             .map_err(|e| format!("cannot read directory {}: {e}", dir.display()))?
             .collect::<Result<_, _>>()
             .map_err(|e| format!("cannot read directory {}: {e}", dir.display()))?;
-        entries.sort_by_key(|e| e.file_name());
+        entries.sort_by_key(std::fs::DirEntry::file_name);
         for entry in entries {
             let entry_path = entry.path();
             let entry_rel = rel.join(entry.file_name());
@@ -220,7 +226,9 @@ fn digest_dir(path: &Path) -> Result<(String, u64, i64), String> {
                     .map_err(|e| format!("cannot open target: {e}"))?;
                 let mut buf = [0u8; 8192];
                 loop {
-                    let n = file.read(&mut buf).map_err(|e| format!("cannot read target: {e}"))?;
+                    let n = file
+                        .read(&mut buf)
+                        .map_err(|e| format!("cannot read target: {e}"))?;
                     if n == 0 {
                         break;
                     }
@@ -229,13 +237,17 @@ fn digest_dir(path: &Path) -> Result<(String, u64, i64), String> {
                 }
                 hasher.update(b"\0");
             } else {
-                return Err(format!("unsupported entry type in directory: {}", entry_path.display()));
+                return Err(format!(
+                    "unsupported entry type in directory: {}",
+                    entry_path.display()
+                ));
             }
         }
         Ok(())
     }
 
-    let meta = std::fs::metadata(path).map_err(|e| format!("target unavailable: {}: {e}", path.display()))?;
+    let meta = std::fs::metadata(path)
+        .map_err(|e| format!("target unavailable: {}: {e}", path.display()))?;
     let mut hasher = Sha256::new();
     let mut size: u64 = 0;
     let mut mtime_ms = mtime_ms_of(&meta);
@@ -279,7 +291,8 @@ pub struct Catalogue {
 impl Catalogue {
     pub fn open(path: &Path) -> Result<Self, String> {
         if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent).map_err(|e| format!("cannot create catalogue dir: {e}"))?;
+            std::fs::create_dir_all(parent)
+                .map_err(|e| format!("cannot create catalogue dir: {e}"))?;
         }
         let conn = Connection::open(path).map_err(|e| format!("cannot open catalogue: {e}"))?;
         let cat = Self { conn };
@@ -361,12 +374,24 @@ impl Catalogue {
 
     pub fn schema_version(&self) -> Result<i64, String> {
         self.conn
-            .query_row("SELECT value FROM schema_meta WHERE key='schema_version'", [], |r| {
-                r.get::<_, String>(0)
-            })
+            .query_row(
+                "SELECT value FROM schema_meta WHERE key='schema_version'",
+                [],
+                |r| r.get::<_, String>(0),
+            )
             .map_err(|e| e.to_string())?
             .parse()
             .map_err(|e: std::num::ParseIntError| e.to_string())
+    }
+
+    /// SQLite stores signed integers; reject impossible values before
+    /// the task row is inserted so an overflow cannot leave a partial receipt.
+    fn target_sql_integers(index: usize, size: u64) -> Result<(i64, i64), String> {
+        let index = i64::try_from(index)
+            .map_err(|_| "catalogue target index exceeds SQLite integer range".to_string())?;
+        let size = i64::try_from(size)
+            .map_err(|_| "catalogue target size exceeds SQLite integer range".to_string())?;
+        Ok((index, size))
     }
 
     /// Prepare: build the metadata-only snapshot from target paths and run
@@ -386,12 +411,23 @@ impl Catalogue {
         let mut findings = Vec::new();
         for (i, t) in targets.iter().enumerate() {
             if let Some(rule) = credential_preflight_match(&t.path) {
-                findings.push(PreflightFinding { target_index: i, rule: rule.to_string() });
+                findings.push(PreflightFinding {
+                    target_index: i,
+                    rule: rule.to_string(),
+                });
             }
         }
         if let Some(rule) = credential_preflight_match(kind) {
-            findings.push(PreflightFinding { target_index: usize::MAX, rule: rule.to_string() });
+            findings.push(PreflightFinding {
+                target_index: usize::MAX,
+                rule: rule.to_string(),
+            });
         }
+        let sql_integers = targets
+            .iter()
+            .enumerate()
+            .map(|(index, target)| Self::target_sql_integers(index, target.size))
+            .collect::<Result<Vec<_>, _>>()?;
         let blocked = !findings.is_empty();
         let id = uuid::Uuid::new_v4().to_string();
         let now = now_ms();
@@ -404,15 +440,16 @@ impl Catalogue {
                 params![id, kind, now, i64::from(blocked), findings_json, snap],
             )
             .map_err(|e| e.to_string())?;
-        for (i, t) in targets.iter().enumerate() {
+        for (t, (index, size)) in targets.iter().zip(sql_integers) {
             self.conn
                 .execute(
                     "INSERT INTO task_targets(task_id, idx, path, digest, size, mtime_ms) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-                    params![id, i as i64, t.path, t.digest, t.size as i64, t.mtime_ms],
+                    params![id, index, t.path, t.digest, size, t.mtime_ms],
                 )
                 .map_err(|e| e.to_string())?;
         }
-        self.get_task(&id)?.ok_or_else(|| "task vanished after prepare".into())
+        self.get_task(&id)?
+            .ok_or_else(|| "task vanished after prepare".into())
     }
 
     /// Approve: revalidate EVERY target against its snapshot. Fails closed:
@@ -426,7 +463,10 @@ impl Catalogue {
             return Err("task is blocked by credential preflight and cannot be approved; re-prepare without the flagged metadata".into());
         }
         if task.state != TaskState::Prepared {
-            return Err(format!("task in state {} cannot be approved", task.state.as_str()));
+            return Err(format!(
+                "task in state {} cannot be approved",
+                task.state.as_str()
+            ));
         }
         for t in &task.targets {
             match snapshot_target(Path::new(&t.path)) {
@@ -446,7 +486,8 @@ impl Catalogue {
             }
         }
         self.set_state(task_id, TaskState::Approved)?;
-        self.get_task(task_id)?.ok_or_else(|| "task vanished after approve".into())
+        self.get_task(task_id)?
+            .ok_or_else(|| "task vanished after approve".into())
     }
 
     /// Record an outcome for an approved task: writes the receipt (target
@@ -612,7 +653,10 @@ impl Catalogue {
             .execute("DELETE FROM receipts WHERE task_id=?1", params![task_id])
             .map_err(|e| e.to_string())?;
         self.conn
-            .execute("DELETE FROM task_targets WHERE task_id=?1", params![task_id])
+            .execute(
+                "DELETE FROM task_targets WHERE task_id=?1",
+                params![task_id],
+            )
             .map_err(|e| e.to_string())?;
         let n = self
             .conn
@@ -657,6 +701,14 @@ mod tests {
     use super::*;
     use std::io::Write;
 
+    #[test]
+    fn catalogue_target_sql_integer_conversion_rejects_overflow() {
+        assert_eq!(Catalogue::target_sql_integers(0, 42), Ok((0, 42)));
+        assert!(Catalogue::target_sql_integers(0, u64::MAX).is_err());
+        #[cfg(target_pointer_width = "64")]
+        assert!(Catalogue::target_sql_integers(usize::MAX, 0).is_err());
+    }
+
     fn write_file(dir: &Path, name: &str, contents: &[u8]) -> PathBuf {
         let p = dir.join(name);
         let mut f = std::fs::File::create(&p).unwrap();
@@ -668,7 +720,10 @@ mod tests {
     fn schema_created_and_version_recorded() {
         let cat = Catalogue::open_in_memory().unwrap();
         assert_eq!(cat.schema_version().unwrap(), 1);
-        let v: i64 = cat.conn.query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
+        let v: i64 = cat
+            .conn
+            .query_row("PRAGMA user_version", [], |r| r.get(0))
+            .unwrap();
         assert_eq!(v, SCHEMA_VERSION);
         // Reopening an on-disk catalogue keeps the version and data path working.
         let dir = tempfile::tempdir().unwrap();
@@ -682,8 +737,17 @@ mod tests {
     fn receipt_stores_digests_and_outcome_and_schema_has_no_contents_column() {
         // By construction: no column anywhere can hold contents/prompts.
         let cat = Catalogue::open_in_memory().unwrap();
-        for table in ["tasks", "task_targets", "receipts", "receipt_targets", "mediation_events"] {
-            let mut stmt = cat.conn.prepare(&format!("PRAGMA table_info({table})")).unwrap();
+        for table in [
+            "tasks",
+            "task_targets",
+            "receipts",
+            "receipt_targets",
+            "mediation_events",
+        ] {
+            let mut stmt = cat
+                .conn
+                .prepare(&format!("PRAGMA table_info({table})"))
+                .unwrap();
             let cols: Vec<String> = stmt
                 .query_map([], |r| r.get::<_, String>(1))
                 .unwrap()
@@ -692,7 +756,10 @@ mod tests {
             for col in &cols {
                 let c = col.to_lowercase();
                 assert!(
-                    !c.contains("content") && !c.contains("prompt") && !c.contains("body") && !c.contains("text_body"),
+                    !c.contains("content")
+                        && !c.contains("prompt")
+                        && !c.contains("body")
+                        && !c.contains("text_body"),
                     "table {table} has a contents-like column: {col}"
                 );
             }
@@ -707,7 +774,10 @@ mod tests {
         assert_eq!(receipt.target_digests, vec![task.targets[0].digest.clone()]);
         let stored = cat.get_task(&task.id).unwrap().unwrap();
         assert_eq!(stored.state, TaskState::Applied);
-        assert_eq!(stored.receipt.unwrap().target_digests, receipt.target_digests);
+        assert_eq!(
+            stored.receipt.unwrap().target_digests,
+            receipt.target_digests
+        );
     }
 
     #[test]
@@ -719,8 +789,11 @@ mod tests {
         let f = write_file(dir.path(), "AKIAIOSFODNN7EXAMPLE", b"x");
         let task = cat.prepare("cleanup", &[f]).unwrap();
         assert!(task.preflight_blocked);
-        assert!(!task.preflight_findings.is_empty());
-        assert!(cat.approve(&task.id).is_err(), "blocked task must not be approvable");
+        assert_ne!(task.preflight_findings, Vec::<PreflightFinding>::new());
+        assert!(
+            cat.approve(&task.id).is_err(),
+            "blocked task must not be approvable"
+        );
         // A clean target is not blocked.
         let g = write_file(dir.path(), "notes.txt", b"y");
         let clean = cat.prepare("cleanup", &[g]).unwrap();
@@ -732,20 +805,32 @@ mod tests {
         let cat = Catalogue::open_in_memory().unwrap();
         let dir = tempfile::tempdir().unwrap();
         let f = write_file(dir.path(), "stable.txt", b"v1");
-        let task = cat.prepare("organize", &[f.clone()]).unwrap();
+        let task = cat.prepare("organize", std::slice::from_ref(&f)).unwrap();
         assert!(cat.approve(&task.id).is_ok());
 
         let g = write_file(dir.path(), "drift.txt", b"before");
-        let task2 = cat.prepare("organize", &[g.clone()]).unwrap();
+        let task2 = cat.prepare("organize", std::slice::from_ref(&g)).unwrap();
         std::fs::write(&g, b"after-drift").unwrap();
-        assert!(cat.approve(&task2.id).is_err(), "digest drift must fail closed");
-        assert_eq!(cat.get_task(&task2.id).unwrap().unwrap().state, TaskState::Failed);
+        assert!(
+            cat.approve(&task2.id).is_err(),
+            "digest drift must fail closed"
+        );
+        assert_eq!(
+            cat.get_task(&task2.id).unwrap().unwrap().state,
+            TaskState::Failed
+        );
 
         let h = write_file(dir.path(), "gone.txt", b"here");
-        let task3 = cat.prepare("organize", &[h.clone()]).unwrap();
+        let task3 = cat.prepare("organize", std::slice::from_ref(&h)).unwrap();
         std::fs::remove_file(&h).unwrap();
-        assert!(cat.approve(&task3.id).is_err(), "missing target must fail closed");
-        assert_eq!(cat.get_task(&task3.id).unwrap().unwrap().state, TaskState::Failed);
+        assert!(
+            cat.approve(&task3.id).is_err(),
+            "missing target must fail closed"
+        );
+        assert_eq!(
+            cat.get_task(&task3.id).unwrap().unwrap().state,
+            TaskState::Failed
+        );
     }
 
     #[test]
@@ -757,7 +842,9 @@ mod tests {
         std::fs::write(folder.join("a.jsonl"), b"{}\n").unwrap();
         std::fs::write(folder.join("sub").join("b.json"), b"{}").unwrap();
 
-        let task = cat.prepare("cleanup-quarantine", &[folder.clone()]).unwrap();
+        let task = cat
+            .prepare("cleanup-quarantine", std::slice::from_ref(&folder))
+            .unwrap();
         assert_eq!(task.targets.len(), 1);
         assert_eq!(task.targets[0].size, 5);
         assert!(cat.approve(&task.id).is_ok());
@@ -765,10 +852,18 @@ mod tests {
         // A nested change after approval preparation is drift: a fresh
         // task over the changed folder cannot be approved against the old
         // snapshot, and approving a task prepared before a change fails.
-        let task2 = cat.prepare("cleanup-quarantine", &[folder.clone()]).unwrap();
+        let task2 = cat
+            .prepare("cleanup-quarantine", std::slice::from_ref(&folder))
+            .unwrap();
         std::fs::write(folder.join("sub").join("b.json"), b"{\"changed\":true}").unwrap();
-        assert!(cat.approve(&task2.id).is_err(), "directory drift must fail closed");
-        assert_eq!(cat.get_task(&task2.id).unwrap().unwrap().state, TaskState::Failed);
+        assert!(
+            cat.approve(&task2.id).is_err(),
+            "directory drift must fail closed"
+        );
+        assert_eq!(
+            cat.get_task(&task2.id).unwrap().unwrap().state,
+            TaskState::Failed
+        );
 
         // Symlink targets are refused outright.
         #[cfg(unix)]
@@ -787,7 +882,7 @@ mod tests {
         let task = cat.prepare("cleanup", &[f]).unwrap();
         assert_eq!(cat.list_tasks().unwrap().len(), 1);
         assert!(cat.delete_task(&task.id).unwrap());
-        assert!(cat.list_tasks().unwrap().is_empty());
+        assert_eq!(cat.list_tasks().unwrap(), Vec::<TaskRecord>::new());
         assert!(!cat.delete_task(&task.id).unwrap());
     }
 }

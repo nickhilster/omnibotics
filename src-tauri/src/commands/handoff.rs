@@ -55,7 +55,11 @@ fn run_git(dir: &Path, args: &[&str]) -> Option<String> {
     if !output.status.success() {
         return None;
     }
-    Some(String::from_utf8_lossy(&output.stdout).trim_end().to_string())
+    Some(
+        String::from_utf8_lossy(&output.stdout)
+            .trim_end()
+            .to_string(),
+    )
 }
 
 /// Assemble git state from the individual probe outputs. Pure so the
@@ -142,9 +146,8 @@ pub async fn get_handoff_git_state(cwd: String) -> Result<HandoffGitState, Strin
 /// Default package base: `~/Documents/Omnilogue Handoffs/` (spec §8 Q1).
 #[tauri::command]
 pub async fn get_handoff_default_dir() -> Result<String, String> {
-    let documents = dirs::document_dir().or_else(|| {
-        crate::utils::home_dir().map(|h| h.join("Documents"))
-    });
+    let documents =
+        dirs::document_dir().or_else(|| crate::utils::home_dir().map(|h| h.join("Documents")));
     let dir = documents
         .ok_or_else(|| "Could not determine the Documents directory".to_string())?
         .join("Omnilogue Handoffs");
@@ -157,10 +160,7 @@ fn validate_package_dir(path: &Path) -> Result<(), String> {
     if !path.is_absolute() {
         return Err("Package path must be absolute".to_string());
     }
-    if path
-        .components()
-        .any(|c| matches!(c, Component::ParentDir))
-    {
+    if path.components().any(|c| matches!(c, Component::ParentDir)) {
         return Err("Package path cannot contain '..' components".to_string());
     }
     Ok(())
@@ -228,7 +228,9 @@ mod tests {
 
     #[test]
     fn package_dir_validation() {
-        if cfg!(windows) { return; }
+        if cfg!(windows) {
+            return;
+        }
         assert!(validate_package_dir(Path::new("/tmp/handoffs/pkg")).is_ok());
         assert!(validate_package_dir(Path::new("relative/pkg")).is_err());
         assert!(validate_package_dir(Path::new("/tmp/../etc")).is_err());

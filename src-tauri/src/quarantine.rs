@@ -175,7 +175,7 @@ impl QuarantineStore {
         catalogue.approve(&task.id)?;
 
         let batch_dir = self.root.join(&task.id);
-        let attempt = self.move_batch(&task, &batch_dir, targets, source, provider, session_path);
+        let attempt = Self::move_batch(&task, &batch_dir, targets, source, provider, session_path);
         let items = match attempt {
             Ok(items) => items,
             Err(e) => {
@@ -204,7 +204,6 @@ impl QuarantineStore {
     }
 
     fn move_batch(
-        &self,
         task: &crate::task_catalogue::TaskRecord,
         batch_dir: &Path,
         targets: &[PathBuf],
@@ -227,7 +226,7 @@ impl QuarantineStore {
             // Captured before the move: afterwards the target is gone.
             let kind = if target.is_dir() { "directory" } else { "file" }.to_string();
             let dest = batch_dir.join(format!("{i}-{name}"));
-            let moved = move_path(target, &dest).and_then(|_| {
+            let moved = move_path(target, &dest).and_then(|()| {
                 // The held copy must hash to the receipt digest before the
                 // batch counts as moved.
                 match snapshot_target(&dest) {
@@ -403,22 +402,21 @@ fn move_path(src: &Path, dest: &Path) -> Result<(), String> {
         std::fs::create_dir_all(parent)
             .map_err(|e| format!("cannot create {}: {e}", parent.display()))?;
     }
-    match std::fs::rename(src, dest) {
-        Ok(()) => Ok(()),
-        Err(_) => {
-            copy_recursive(src, dest)?;
-            let removed = if src.is_dir() {
-                std::fs::remove_dir_all(src)
-            } else {
-                std::fs::remove_file(src)
-            };
-            removed.map_err(|e| {
-                format!(
-                    "copied but could not remove the original {}: {e}",
-                    src.display()
-                )
-            })
-        }
+    if std::fs::rename(src, dest).is_ok() {
+        Ok(())
+    } else {
+        copy_recursive(src, dest)?;
+        let removed = if src.is_dir() {
+            std::fs::remove_dir_all(src)
+        } else {
+            std::fs::remove_file(src)
+        };
+        removed.map_err(|e| {
+            format!(
+                "copied but could not remove the original {}: {e}",
+                src.display()
+            )
+        })
     }
 }
 
@@ -471,7 +469,7 @@ mod tests {
                 "session-delete",
                 Some("claude"),
                 Some(&original.to_string_lossy()),
-                &[original.clone()],
+                std::slice::from_ref(&original),
             )
             .unwrap();
         assert_eq!(items.len(), 1);
@@ -512,7 +510,12 @@ mod tests {
         write_file(&folder.join("a.jsonl"), b"{}\n");
 
         let items = store
-            .quarantine_batch("session-delete", Some("claude"), None, &[folder.clone()])
+            .quarantine_batch(
+                "session-delete",
+                Some("claude"),
+                None,
+                std::slice::from_ref(&folder),
+            )
             .unwrap();
         assert_eq!(items[0].kind, "directory");
         assert!(!folder.exists());
@@ -533,7 +536,12 @@ mod tests {
         write_file(&original, b"original");
 
         let items = store
-            .quarantine_batch("session-delete", Some("claude"), None, &[original.clone()])
+            .quarantine_batch(
+                "session-delete",
+                Some("claude"),
+                None,
+                std::slice::from_ref(&original),
+            )
             .unwrap();
         let item = &items[0];
         // Tamper with the held copy: restore must refuse, item stays held.
@@ -554,7 +562,12 @@ mod tests {
         let original = dir.path().join("provider").join("sess-4.jsonl");
         write_file(&original, b"first");
         let items = store
-            .quarantine_batch("session-delete", Some("claude"), None, &[original.clone()])
+            .quarantine_batch(
+                "session-delete",
+                Some("claude"),
+                None,
+                std::slice::from_ref(&original),
+            )
             .unwrap();
         write_file(&original, b"someone else recreated this");
         assert!(store.restore_item(&items[0].id).is_err());
@@ -575,7 +588,7 @@ mod tests {
                 "clear-unavailable",
                 Some("codex"),
                 None,
-                &[original.clone()],
+                std::slice::from_ref(&original),
             )
             .unwrap();
         let item = &items[0];
@@ -610,6 +623,6 @@ mod tests {
             present.exists(),
             "a failed batch must leave every target in place"
         );
-        assert!(store.list_items().unwrap().is_empty());
+        assert_eq!(store.list_items().unwrap(), Vec::<QuarantineItem>::new());
     }
 }

@@ -9,7 +9,7 @@
  * the expansion state the manager hands them, which is the wiring under
  * test (each section's own rendering has its own suite).
  */
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { UnifiedSettingsManager } from "./UnifiedSettingsManager";
 import {
@@ -19,7 +19,7 @@ import {
 import { useAppStore } from "@/store/useAppStore";
 import type { AllSettingsResponse } from "@/types";
 
-const { apiMock, probe } = vi.hoisted(() => {
+const { apiMock, probe, openModal } = vi.hoisted(() => {
   /** A section stand-in that renders the expansion state it is handed. */
   const probe = async (testId: string) => {
     const { createElement } = await import("react");
@@ -29,7 +29,7 @@ const { apiMock, probe } = vi.hoisted(() => {
         "data-expanded": String(props.isExpanded),
       });
   };
-  return { apiMock: vi.fn(), probe };
+  return { apiMock: vi.fn(), probe, openModal: vi.fn() };
 });
 vi.mock("@/services/api", () => ({ api: apiMock }));
 vi.mock("react-i18next", async (original) => ({
@@ -47,7 +47,7 @@ vi.mock("@/hooks/useMCPServers", () => ({
   }),
 }));
 // The manager's Claude page carries the Change Folder button (OM-39).
-vi.mock("@/contexts/modal", () => ({ useModal: () => ({ openModal: vi.fn() }) }));
+vi.mock("@/contexts/modal", () => ({ useModal: () => ({ openModal }) }));
 vi.mock("./sidebar/SettingsSidebar", () => ({ SettingsSidebar: () => null }));
 vi.mock("./SettingsScopeLine", () => ({ SettingsScopeLine: () => null }));
 vi.mock("./editor/SettingsEditorPane", () => ({ SettingsEditorPane: () => null }));
@@ -102,6 +102,7 @@ async function openManager() {
 
 beforeEach(() => {
   apiMock.mockReset();
+  openModal.mockClear();
   apiMock.mockResolvedValue(fixture());
   consumeRequestedSettingsSection();
   useAppStore.setState({ settingsArea: "app" });
@@ -153,6 +154,16 @@ describe("openSettingsSection expands its target on arrival (OM-40)", () => {
       expect(expanded(testId)).toBe("true");
     }
   );
+
+  it("OM-39: Change Folder exists only in Claude settings and opens the picker", async () => {
+    await openManager();
+    expect(screen.queryByRole("button", { name: "common.settings.changeFolder" })).toBeNull();
+    act(() => { openSettingsSection("claude-code"); });
+    const changeFolder = screen.getByRole("button", { name: "common.settings.changeFolder" });
+    fireEvent.click(changeFolder);
+    expect(openModal).toHaveBeenCalledWith("folderSelector", { mode: "change" });
+    expect(openModal).toHaveBeenCalledTimes(1);
+  });
 
   it("switches to the Claude area without expanding a card for claude-code", async () => {
     await openManager();

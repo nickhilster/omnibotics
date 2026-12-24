@@ -105,7 +105,7 @@ export function SplitView({
               )}
               onClick={live ? undefined : () => onFocusPane(pane.id)}
             >
-              <div className="flex h-8 shrink-0 items-center gap-1.5 border-b border-border/50 px-2">
+              <div className="flex h-8 shrink-0 items-center gap-2 border-b border-border px-2">
                 <Icon className={cn("h-3.5 w-3.5 shrink-0", live ? "text-accent" : "text-muted-foreground")} />
                 <span className="min-w-0 flex-1 truncate text-list">{pane.label}</span>
                 <button
@@ -116,7 +116,7 @@ export function SplitView({
                     event.stopPropagation();
                     onClosePane(pane.id);
                   }}
-                  className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted-foreground/20 hover:text-foreground"
+                  className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-control text-muted-foreground hover:bg-accent hover:text-foreground"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>

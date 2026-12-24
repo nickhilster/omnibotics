@@ -1,4 +1,3 @@
-pub mod agent_pane;
 pub mod cli;
 pub mod cli_args;
 pub mod commands;
@@ -44,10 +43,6 @@ use crate::commands::antigravity::{
     get_antigravity_project_summary, get_antigravity_session, load_antigravity_state,
 };
 use crate::commands::{
-    agent_pane::{
-        agent_pane_interrupt, agent_pane_resolve, agent_pane_send, agent_pane_start,
-        agent_pane_status, agent_pane_stop, AgentPaneState,
-    },
     archive::{
         create_archive, delete_archive, export_session, get_archive_base_path,
         get_archive_disk_usage, get_archive_sessions, get_expiring_sessions, list_archives,
@@ -260,7 +255,6 @@ fn run_tauri() {
         .manage(MetadataState::default())
         .manage(startup_session_hint)
         .manage(watcher::WatcherState::default())
-        .manage(AgentPaneState::default())
         .invoke_handler(tauri::generate_handler![
             crate::cli::get_startup_session_hint,
             get_claude_folder_path,
@@ -329,13 +323,6 @@ fn run_tauri() {
             record_task_outcome,
             list_tasks,
             delete_task,
-            // Agent pane commands (OM-29/OM-30): mediated Codex session
-            agent_pane_start,
-            agent_pane_send,
-            agent_pane_interrupt,
-            agent_pane_resolve,
-            agent_pane_stop,
-            agent_pane_status,
             // Quarantine commands (OM-28): list / restore / purge held items
             list_quarantine_items,
             restore_quarantine_item,

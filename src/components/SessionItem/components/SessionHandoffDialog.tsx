@@ -430,7 +430,7 @@ export const SessionHandoffDialog: React.FC<SessionHandoffDialogProps> = ({
 
             {deliveryMode === "clipboard" && (
               <div className="flex gap-4 text-list">
-                <label className="flex items-center gap-1.5">
+                <label className="flex items-center gap-2">
                   <input
                     type="radio"
                     name="handoff-clipboard-content"
@@ -440,7 +440,7 @@ export const SessionHandoffDialog: React.FC<SessionHandoffDialogProps> = ({
                   />
                   {t("session.handoff.clipboardSeed", "Copy seed prompt (names the brief file)")}
                 </label>
-                <label className="flex items-center gap-1.5">
+                <label className="flex items-center gap-2">
                   <input
                     type="radio"
                     name="handoff-clipboard-content"
@@ -487,8 +487,8 @@ export const SessionHandoffDialog: React.FC<SessionHandoffDialogProps> = ({
             </dl>
 
             {isRecentlyActive && (
-              <p className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 p-2 text-list">
-                <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <p className="flex items-start gap-2 rounded-md border border-warning bg-warning/10 p-2 text-list">
+                <TriangleAlert className="mt-1 h-4 w-4 shrink-0" aria-hidden="true" />
                 {t(
                   "session.handoff.activeWarning",
                   "This session was modified in the last two minutes — the transcript in the package may be incomplete.",
@@ -571,7 +571,7 @@ export const SessionHandoffDialog: React.FC<SessionHandoffDialogProps> = ({
                 onChange={(e) => setEditedBrief(e.target.value)}
                 disabled={isConfirming}
                 rows={14}
-                className="font-mono text-caption leading-relaxed"
+                data-mono="code" className="font-mono text-caption leading-relaxed"
               />
             </label>
           </div>

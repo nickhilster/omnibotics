@@ -225,7 +225,7 @@ export function TabStrip({ screens }: TabStripProps) {
               type="button"
               aria-label={t("common.tabs.all", { count: items.length })}
               title={t("common.tabs.all", { count: items.length })}
-              className="mb-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted"
+              className="mb-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted"
             >
               <ChevronDown className="w-4 h-4" />
             </button>
@@ -261,7 +261,7 @@ export function TabStrip({ screens }: TabStripProps) {
         <div
           role="menu"
           aria-label={t("common.split.openInSplit")}
-          className="fixed z-50 min-w-44 rounded-md border border-border bg-popover p-1 shadow-md"
+          className="fixed z-50 min-w-44 rounded-md border border-border bg-popover p-1 shadow-popover"
           style={{ left: menu.x, top: menu.y }}
           onMouseDown={(event) => event.stopPropagation()}
         >
@@ -270,7 +270,7 @@ export function TabStrip({ screens }: TabStripProps) {
             role="menuitem"
             disabled={!canOpenInSplit(paneStore, menu.id)}
             onClick={() => openInSplit(menu.id)}
-            className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-list text-popover-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex w-full items-center gap-2 rounded-row px-2 py-2 text-left text-list text-popover-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Columns2 className="h-4 w-4 shrink-0 text-muted-foreground" />
             {t("common.split.openInSplit")}
@@ -283,7 +283,7 @@ export function TabStrip({ screens }: TabStripProps) {
         onClick={() => commands.run("tab.new")}
         aria-label={t("common.command.newTab")}
         content={withShortcut(t("common.command.newTab"), "tab.new")}
-        className="mb-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted"
+        className="mb-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted"
       >
         <Plus className="w-4 h-4" />
       </TooltipButton>

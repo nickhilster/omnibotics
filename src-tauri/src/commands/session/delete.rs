@@ -122,12 +122,12 @@ pub(super) fn resolve_extra_delete_targets(
     // Qwen: `<projects>/<dir>/chats/<id>.jsonl` + its title sidecar.
     if let Some(projects) = crate::providers::qwen::get_base_path() {
         if is_under(Path::new(&projects), path) {
-            return Some(
-                crate::providers::qwen::delete_targets(path).map(|targets| ExtraDeleteTargets {
+            return Some(crate::providers::qwen::delete_targets(path).map(|targets| {
+                ExtraDeleteTargets {
                     provider: "qwen",
                     targets,
-                }),
-            );
+                }
+            }));
         }
     }
     // CodeBuddy: `<projects>/<project>/<session>.jsonl`, no provider index.
@@ -156,7 +156,10 @@ pub(super) fn resolve_extra_delete_targets(
                     .and_then(|n| n.to_str())
                     .unwrap_or_default();
                 if !name.starts_with("session-")
-                    || path.parent().and_then(|p| p.file_name()).and_then(|n| n.to_str())
+                    || path
+                        .parent()
+                        .and_then(|p| p.file_name())
+                        .and_then(|n| n.to_str())
                         != Some("chats")
                 {
                     return Err("Not a Gemini chat path".to_string());
@@ -174,7 +177,10 @@ pub(super) fn resolve_extra_delete_targets(
     // removing the file cannot orphan another session (OM-53 caveat, answered
     // in pi.rs's format notes).
     for (provider, root) in [
-        ("pi", crate::providers::pi::base_path_of(&crate::providers::pi::PI_STORE)),
+        (
+            "pi",
+            crate::providers::pi::base_path_of(&crate::providers::pi::PI_STORE),
+        ),
         ("ompi", crate::providers::ompi::get_base_path()),
     ] {
         if let Some(root) = root {
@@ -214,8 +220,13 @@ fn delete_extra_provider_session(
     session_path: &str,
     extra: ExtraDeleteTargets,
 ) -> Result<(), String> {
-    if quarantine_targets("session-delete", Some(extra.provider), session_path, &extra.targets)
-        .is_ok()
+    if quarantine_targets(
+        "session-delete",
+        Some(extra.provider),
+        session_path,
+        &extra.targets,
+    )
+    .is_ok()
     {
         return Ok(());
     }
@@ -821,9 +832,7 @@ mod tests {
     #[serial]
     async fn pi_delete_quarantines_and_restores_session_file() {
         let home = crate::test_utils::SandboxHome::new();
-        let dir = home
-            .path()
-            .join(".pi/agent/sessions/--Users-me-proj--");
+        let dir = home.path().join(".pi/agent/sessions/--Users-me-proj--");
         fs::create_dir_all(&dir).unwrap();
         let file = dir.join("2026-06-08T20-31-46_abc-123.jsonl");
         fs::write(&file, "{}\n").unwrap();
@@ -844,9 +853,7 @@ mod tests {
     #[serial]
     async fn ompi_delete_quarantines_session_file() {
         let home = crate::test_utils::SandboxHome::new();
-        let dir = home
-            .path()
-            .join(".omp/agent/sessions/--Users-me-proj--");
+        let dir = home.path().join(".omp/agent/sessions/--Users-me-proj--");
         fs::create_dir_all(&dir).unwrap();
         let file = dir.join("2026-06-08T20-31-46_def-456.jsonl");
         fs::write(&file, "{}\n").unwrap();
@@ -858,7 +865,7 @@ mod tests {
         assert_eq!(held[0].provider.as_deref(), Some("ompi"));
     }
 
-    /// OM-53: a CodeBuddy session file (no provider index) quarantines.
+    /// OM-53: a `CodeBuddy` session file (no provider index) quarantines.
     #[tokio::test]
     #[serial]
     async fn codebuddy_delete_quarantines_session_file() {
@@ -908,7 +915,10 @@ mod tests {
     #[tokio::test]
     #[serial]
     async fn qwen_delete_quarantines_chat_file_and_title_sidecar() {
-        if cfg!(windows) { eprintln!("skipping qwen delete quarantine on Windows (path handling)"); return; }
+        if cfg!(windows) {
+            eprintln!("skipping qwen delete quarantine on Windows (path handling)");
+            return;
+        }
         let _home = crate::test_utils::SandboxHome::new();
         let qwen_home = TempDir::new().unwrap();
         let previous = std::env::var_os("QWEN_HOME");

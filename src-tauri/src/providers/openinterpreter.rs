@@ -340,15 +340,13 @@ pub(crate) fn is_session_path(path: &Path) -> bool {
 /// lexically or once resolved — the pre-check that routes a delete here
 /// before the strict validation runs.
 pub(crate) fn is_under_session_roots(path: &Path) -> bool {
-    session_dirs(&ScanReport::default())
-        .iter()
-        .any(|root| {
-            path.starts_with(root)
-                || matches!(
-                    (root.canonicalize(), path.canonicalize()),
-                    (Ok(root), Ok(path)) if path.starts_with(&root)
-                )
-        })
+    session_dirs(&ScanReport::default()).iter().any(|root| {
+        path.starts_with(root)
+            || matches!(
+                (root.canonicalize(), path.canonicalize()),
+                (Ok(root), Ok(path)) if path.starts_with(&root)
+            )
+    })
 }
 
 /// Confine `session_path` to the Open Interpreter session roots and confirm it

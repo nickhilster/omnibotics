@@ -429,13 +429,11 @@ fn resolve_summary(
     sidecar: Option<Sidecar>,
     first_prompt: Option<String>,
 ) -> (Option<String>, bool, Option<String>) {
-    fn is_sidecar_newer(sidecar_ts: &Option<String>, transcript_ts: &Option<String>) -> bool {
+    fn is_sidecar_newer(sidecar_ts: Option<&str>, transcript_ts: Option<&str>) -> bool {
         let side = sidecar_ts
-            .as_deref()
             .and_then(|s| DateTime::parse_from_rfc3339(s).ok())
             .map(|d| d.with_timezone(&Utc));
         let trans = transcript_ts
-            .as_deref()
             .and_then(|s| DateTime::parse_from_rfc3339(s).ok())
             .map(|d| d.with_timezone(&Utc));
         match (side, trans) {
@@ -448,7 +446,9 @@ fn resolve_summary(
         Some(Sidecar::Title(t)) => {
             match transcript_title {
                 Some(transcript) => {
-                    if t.manual && is_sidecar_newer(&t.timestamp, &transcript.timestamp) {
+                    if t.manual
+                        && is_sidecar_newer(t.timestamp.as_deref(), transcript.timestamp.as_deref())
+                    {
                         // Manual sidecar newer than transcript wins; transcript is shadowed.
                         (Some(t), None, Some(transcript.text))
                     } else {
@@ -804,9 +804,7 @@ pub(crate) fn delete_targets(path: &Path) -> Result<Vec<PathBuf>, String> {
     let canonical = validate_chat_file_in(&projects, path)?;
     let mut targets = vec![canonical.clone()];
     let sidecar = sidecar_path(&canonical);
-    if fs::symlink_metadata(&sidecar)
-        .is_ok_and(|m| m.is_file() && !m.file_type().is_symlink())
-    {
+    if fs::symlink_metadata(&sidecar).is_ok_and(|m| m.is_file() && !m.file_type().is_symlink()) {
         targets.push(sidecar);
     }
     Ok(targets)
@@ -1255,7 +1253,11 @@ mod tests {
                 side(REAL_SIDECAR_MANUAL),
                 Some("p".into())
             ),
-            (Some("A".to_string()), true, Some("Demo math session".to_string()))
+            (
+                Some("A".to_string()),
+                true,
+                Some("Demo math session".to_string())
+            )
         );
         assert_eq!(
             resolve_summary(None, side(REAL_SIDECAR_MANUAL), Some("p".into())),
@@ -1285,10 +1287,7 @@ mod tests {
         let ct = session_meta(&data).unwrap().custom_title.unwrap();
         assert_eq!(ct.text, "Demo math session");
         assert!(ct.manual);
-        assert_eq!(
-            ct.timestamp.as_deref(),
-            Some("2026-11-25T04:01:07.509Z")
-        );
+        assert_eq!(ct.timestamp.as_deref(), Some("2026-11-25T04:01:07.509Z"));
     }
 
     #[test]
@@ -1328,16 +1327,11 @@ mod tests {
         // Transcript has an older custom_title, sidecar is newer manual rename.
         let transcript = jsonl(&[
             REAL_PROMPT,
-            &REAL_CUSTOM_TITLE.replace("Demo math session", "Old transcript title").replace(
-                "2026-11-25T04:01:07.509Z",
-                "2026-11-25T04:01:07.000Z",
-            ),
+            &REAL_CUSTOM_TITLE
+                .replace("Demo math session", "Old transcript title")
+                .replace("2026-11-25T04:01:07.509Z", "2026-11-25T04:01:07.000Z"),
         ]);
-        let sessions = list_demo_sessions(
-            "66666666",
-            &transcript,
-            Some(REAL_SIDECAR_MANUAL),
-        );
+        let sessions = list_demo_sessions("66666666", &transcript, Some(REAL_SIDECAR_MANUAL));
         assert_eq!(sessions[0].summary.as_deref(), Some("Demo math session"));
         assert!(sessions[0].is_renamed);
         assert_eq!(
@@ -1354,10 +1348,7 @@ mod tests {
         let transcript = jsonl(&[REAL_PROMPT, REAL_CUSTOM_TITLE]);
         let sessions = list_demo_sessions("66666666", &transcript, Some(old_sidecar));
         assert_eq!(sessions[0].summary.as_deref(), Some("Demo math session"));
-        assert_eq!(
-            sessions[0].shadowed_title.as_deref(),
-            Some("Stale sidecar")
-        );
+        assert_eq!(sessions[0].shadowed_title.as_deref(), Some("Stale sidecar"));
     }
 
     #[test]
@@ -1469,7 +1460,7 @@ mod tests {
                 assert!(t.manual);
                 assert!(t.timestamp.is_some());
             }
-            _ => panic!("expected Title"),
+            Sidecar::Prompt(_) => panic!("expected Title"),
         }
         // The transcript itself is never touched.
         assert_eq!(fs::read_to_string(&chat).unwrap(), "{}\n");

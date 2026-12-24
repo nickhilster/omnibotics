@@ -215,10 +215,7 @@ mod tests {
         let info = detect().unwrap();
         assert_eq!(info.base_path, custom.to_string_lossy().to_string());
         assert!(info.is_available);
-        assert_eq!(
-            get_base_path(),
-            Some(custom.to_string_lossy().to_string())
-        );
+        assert_eq!(get_base_path(), Some(custom.to_string_lossy().to_string()));
     }
 
     #[test]

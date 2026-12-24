@@ -569,7 +569,10 @@ mod tests {
         // list stays out of the serialized form.
         let legacy = r#"{"sessions":{},"projects":{},"settings":{}}"#;
         let metadata: UserMetadata = serde_json::from_str(legacy).unwrap();
-        assert!(metadata.settings.disabled_provider_ids.is_empty());
+        assert_eq!(
+            metadata.settings.disabled_provider_ids,
+            Vec::<String>::new()
+        );
         assert!(!serde_json::to_string(&metadata)
             .unwrap()
             .contains("disabledProviderIds"));

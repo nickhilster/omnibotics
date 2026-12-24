@@ -127,7 +127,7 @@ const mockStore = {
 };
 
 vi.mock("@/store/useAppStore", () => ({
-  useAppStore: (selector: (state: typeof mockStore) => unknown) => selector(mockStore),
+  useAppStore: (selector?: (state: typeof mockStore) => unknown) => selector ? selector(mockStore) : mockStore,
 }));
 
 function createDeferred<T>() {

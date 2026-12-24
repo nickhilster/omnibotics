@@ -1172,7 +1172,9 @@ mod tests {
     /// `~/.cursor/chats` must be rejected outright. A real directory is accepted.
     #[test]
     fn chats_root_rejects_symlinked_chats_dir() {
-        if cfg!(windows) { return; }
+        if cfg!(windows) {
+            return;
+        }
         let tmp = TempDir::new().unwrap();
         let base = tmp.path();
 

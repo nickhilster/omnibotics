@@ -242,12 +242,12 @@ describe("menu manifest (D6)", () => {
     }
   });
 
-  it("puts Back/Forward (⌘[ ⌘]), Claude Code Settings, Archive, Feedback, Updates and Settings… (⌘,) in menus (§6)", () => {
+  it("puts Back/Forward (⌘[ ⌘]), Open Settings, Archive, Feedback, Updates and Settings… (⌘,) in menus (§6)", () => {
     const where = (id: string) => COMMAND_MANIFEST.find((e) => e.id === id);
     expect(where("go.back")).toMatchObject({ menu: "go", shortcut: { mac: "Cmd+[" } });
     expect(where("go.forward")).toMatchObject({ menu: "go", shortcut: { mac: "Cmd+]" } });
     expect(where("go.settingsManager")).toMatchObject({ menu: "go" });
-    expect(en["common.command.openSettingsManager"]).toContain("Claude Code Settings");
+    expect(en["common.command.openSettingsManager"]).toBe("Open Settings");
     expect(where("go.archive")).toMatchObject({ menu: "go" });
     expect(where("help.feedback")).toMatchObject({ menu: "help" });
     expect(where("app.checkForUpdates")).toMatchObject({ menu: "app" });

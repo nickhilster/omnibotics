@@ -125,5 +125,20 @@
   "archive.overview.expiring.projectSelect": "プロジェクトを選択",
   "archive.create.mainSessions": "メインセッション ({{count}})",
   "archive.create.subagentSessions": "サブエージェントセッション ({{count}})",
-  "archive.settings.linkDescription": "クリーンアップ前に会話履歴を管理・保存"
+  "archive.settings.linkDescription": "クリーンアップ前に会話履歴を管理・保存",
+  "quarantine.title": "Recently deleted",
+  "quarantine.restored": "Restored to {{path}}",
+  "quarantine.restoreFailed": "Restore failed",
+  "quarantine.purged": "Permanently deleted",
+  "quarantine.purgeFailed": "Permanent deletion failed",
+  "quarantine.description": "Sessions you delete are held here first — deleting never removes a session permanently. Restore returns an item to its original location after verifying it against its catalogue receipt; permanent deletion is separate and always confirmed.",
+  "quarantine.loadError": "Could not load Recently deleted.",
+  "quarantine.empty": "Nothing is in Recently deleted.",
+  "quarantine.restore": "Restore",
+  "quarantine.deletePermanently": "Delete permanently",
+  "quarantine.purgeConfirmText": "Permanently delete this item? This cannot be undone and bypasses the system trash.",
+  "quarantine.purgeConfirmButton": "Permanently delete",
+  "quarantine.resolvedTitle": "Resolved",
+  "quarantine.statusRestored": "restored",
+  "quarantine.statusPurged": "permanently deleted"
 }

@@ -33,12 +33,12 @@ interface TutorialStep {
 }
 
 /**
- * Onboarding, tutorial and Help (OM-50). One dialog, two views:
+ * Onboarding, tutorial and Help (OM-50, OM-60: agent pane removed).
+ * One dialog, two views:
  *
- * - The tour: six short steps over the core workflows (browse, split
- *   view, handoff, delete safety, the agent pane). Skippable at any
- *   point; closing it in any way marks it seen, and it stays re-openable
- *   from here.
+ * - The tour: five short steps over the core workflows (browse, split
+ *   view, handoff, delete safety). Skippable at any point; closing it
+ *   in any way marks it seen, and it stays re-openable from here.
  * - Help: what Omnibotics is (with the fork-of-Omnilogue origin credit),
  *   the read-only/local safety posture in plain language, and where
  *   settings live.
@@ -97,14 +97,6 @@ export const HelpDialog: React.FC<HelpDialogProps> = ({
       hintKey: "help.tour.delete.hint",
       hint: "Find it: sidebar → Recently deleted.",
     },
-    {
-      titleKey: "help.tour.agentPane.title",
-      title: "Talk to Codex here",
-      bodyKey: "help.tour.agentPane.body",
-      body: "The Agent Pane runs a Codex session from inside Omnibotics, on your own Codex account. Before it changes a file it asks you, one change at a time — there is no “always allow”. Commands are never approved automatically.",
-      hintKey: "help.tour.agentPane.hint",
-      hint: "Find it: sidebar → Agent Pane.",
-    },
   ];
 
   const isLastStep = step === steps.length - 1;
@@ -148,7 +140,7 @@ export const HelpDialog: React.FC<HelpDialogProps> = ({
             </p>
           </div>
         ) : (
-          <div className="flex max-h-[60vh] flex-col gap-5 overflow-y-auto pr-1 py-2">
+          <div className="flex max-h-[60vh] flex-col gap-4 overflow-y-auto pr-1 py-2">
             <section>
               <h3 className="pb-1 text-body font-medium">
                 {t("help.about.title", "What Omnibotics is")}
@@ -164,7 +156,7 @@ export const HelpDialog: React.FC<HelpDialogProps> = ({
                   className="inline-flex items-center gap-1 text-foreground underline-offset-2 transition-colors hover:text-primary hover:underline"
                 >
                   {t("help.about.viewOrigin", "Omnilogue on GitHub")}
-                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               </p>
             </section>
@@ -175,7 +167,7 @@ export const HelpDialog: React.FC<HelpDialogProps> = ({
               <p className="text-list leading-relaxed text-muted-foreground">
                 {t(
                   "help.safety.body",
-                  "Omnibotics reads your tools' session stores without changing them. The only writes are the ones you ask for — renaming a session, deleting one (to Recently deleted first), or a file change you approve in the Agent Pane. Session content never leaves this machine: there is no account and no cloud sync, and handoff packages are plain files in a folder you choose."
+                  "Omnibotics reads your tools' session stores without changing them. The only writes are the ones you ask for — renaming a session or deleting one (to Recently deleted first). Omnibotics has no account or cloud sync. Handoff packages are plain files in a folder you choose. If you request an optional model digest, your configured tool may process the content according to its own settings. Work continues in your provider's own tool."
                 )}
               </p>
             </section>

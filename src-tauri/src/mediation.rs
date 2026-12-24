@@ -1,6 +1,6 @@
 //! Permissions mediation foundation (OM-26) — see docs/mediation-design.md.
 //!
-//! Encodes CodexSidecar's exact rule set. Nothing here executes anything:
+//! Encodes `CodexSidecar`'s exact rule set. Nothing here executes anything:
 //! the mediator only classifies requests and records decisions. Later
 //! features (OM-29/30/31) route requests through it.
 //!
@@ -29,7 +29,9 @@ pub struct Scope {
 
 impl Scope {
     pub fn new(workspace_root: PathBuf) -> Self {
-        Self { root: normalize_lexical(&workspace_root) }
+        Self {
+            root: normalize_lexical(&workspace_root),
+        }
     }
     pub fn root(&self) -> &Path {
         &self.root
@@ -154,13 +156,23 @@ pub struct Mediator {
 
 impl Mediator {
     pub fn new(scope: Scope) -> Self {
-        Self { scope, pending: HashMap::new(), events: Vec::new(), catalogue: None }
+        Self {
+            scope,
+            pending: HashMap::new(),
+            events: Vec::new(),
+            catalogue: None,
+        }
     }
 
     /// A mediator whose every decision is also persisted as an auditable
     /// event in the OM-27 catalogue.
     pub fn with_catalogue(scope: Scope, catalogue: Catalogue) -> Self {
-        Self { scope, pending: HashMap::new(), events: Vec::new(), catalogue: Some(catalogue) }
+        Self {
+            scope,
+            pending: HashMap::new(),
+            events: Vec::new(),
+            catalogue: Some(catalogue),
+        }
     }
 
     pub fn scope(&self) -> &Scope {
@@ -209,13 +221,23 @@ impl Mediator {
         match request {
             MediationRequest::CommandExecution { summary } => {
                 let reason = "command-execution approvals are always declined: an approval must never become a privilege-escalation path".to_string();
-                self.record("command-execution", "auto-declined", vec![summary], reason.clone());
+                self.record(
+                    "command-execution",
+                    "auto-declined",
+                    vec![summary],
+                    reason.clone(),
+                );
                 MediationOutcome::AutoDeclined { reason }
             }
             MediationRequest::FileChange { paths, reason } => {
-                let path_strs: Vec<String> = paths.iter().map(|p| p.to_string_lossy().to_string()).collect();
+                let path_strs: Vec<String> = paths
+                    .iter()
+                    .map(|p| p.to_string_lossy().to_string())
+                    .collect();
                 if paths.is_empty() || paths.iter().any(|p| !self.scope.contains(p)) {
-                    let r = "a file change fell outside the fixed workspace scope, so it was declined".to_string();
+                    let r =
+                        "a file change fell outside the fixed workspace scope, so it was declined"
+                            .to_string();
                     self.record("file-change", "auto-declined", path_strs, r.clone());
                     return MediationOutcome::AutoDeclined { reason: r };
                 }
@@ -231,7 +253,10 @@ impl Mediator {
             MediationRequest::Other { method } => {
                 let message = format!("unsupported request type: {method}");
                 self.record("other", "rejected", vec![method], message.clone());
-                MediationOutcome::Rejected { code: -32601, message }
+                MediationOutcome::Rejected {
+                    code: -32601,
+                    message,
+                }
             }
         }
     }
@@ -240,7 +265,11 @@ impl Mediator {
     /// (`AllowOnce` | `Decline`) — no always-allow exists to pass.
     /// Resolving consumes the approval: a second resolve of the same id
     /// returns an error.
-    pub fn resolve(&mut self, approval_id: &str, decision: HumanDecision) -> Result<HumanDecision, String> {
+    pub fn resolve(
+        &mut self,
+        approval_id: &str,
+        decision: HumanDecision,
+    ) -> Result<HumanDecision, String> {
         let approval = self
             .pending
             .remove(approval_id)
@@ -265,7 +294,9 @@ mod tests {
     #[test]
     fn command_request_auto_declined() {
         let mut m = mediator();
-        let out = m.mediate(MediationRequest::CommandExecution { summary: "rm -rf /".into() });
+        let out = m.mediate(MediationRequest::CommandExecution {
+            summary: "rm -rf /".into(),
+        });
         assert!(matches!(out, MediationOutcome::AutoDeclined { .. }));
         assert!(m.can_submit_turn());
         assert_eq!(m.events().len(), 1);
@@ -312,7 +343,10 @@ mod tests {
                 paths: vec![PathBuf::from(p)],
                 reason: "edit".into(),
             });
-            assert!(matches!(out, MediationOutcome::AutoDeclined { .. }), "path {p} must decline");
+            assert!(
+                matches!(out, MediationOutcome::AutoDeclined { .. }),
+                "path {p} must decline"
+            );
         }
         assert_eq!(m.pending_count(), 0);
     }
@@ -320,7 +354,9 @@ mod tests {
     #[test]
     fn unknown_request_type_is_rejected_not_declined() {
         let mut m = mediator();
-        let out = m.mediate(MediationRequest::Other { method: "item/somethingElse".into() });
+        let out = m.mediate(MediationRequest::Other {
+            method: "item/somethingElse".into(),
+        });
         match out {
             MediationOutcome::Rejected { code, .. } => assert_eq!(code, -32601),
             other => panic!("expected Rejected, got {other:?}"),
@@ -334,8 +370,13 @@ mod tests {
             paths: vec![PathBuf::from("/workspace/project/a.txt")],
             reason: "edit".into(),
         });
-        let MediationOutcome::Pending(p) = out else { panic!("expected pending") };
-        assert_eq!(m.resolve(&p.id, HumanDecision::AllowOnce).unwrap(), HumanDecision::AllowOnce);
+        let MediationOutcome::Pending(p) = out else {
+            panic!("expected pending")
+        };
+        assert_eq!(
+            m.resolve(&p.id, HumanDecision::AllowOnce).unwrap(),
+            HumanDecision::AllowOnce
+        );
         // Second use of the same id fails — allow-once cannot be replayed.
         assert!(m.resolve(&p.id, HumanDecision::AllowOnce).is_err());
         assert!(m.resolve(&p.id, HumanDecision::Decline).is_err());
@@ -349,8 +390,13 @@ mod tests {
             paths: vec![PathBuf::from("/workspace/project/a.txt")],
             reason: "edit".into(),
         });
-        let MediationOutcome::Pending(p) = out else { panic!("expected pending") };
-        assert!(!m.can_submit_turn(), "pending approval must block new turns");
+        let MediationOutcome::Pending(p) = out else {
+            panic!("expected pending")
+        };
+        assert!(
+            !m.can_submit_turn(),
+            "pending approval must block new turns"
+        );
         m.resolve(&p.id, HumanDecision::Decline).unwrap();
         assert!(m.can_submit_turn());
     }
@@ -378,7 +424,9 @@ mod tests {
     fn decisions_are_recorded_in_catalogue_when_attached() {
         let cat = Catalogue::open_in_memory().unwrap();
         let mut m = Mediator::with_catalogue(Scope::new(PathBuf::from("/workspace/project")), cat);
-        m.mediate(MediationRequest::CommandExecution { summary: "x".into() });
+        m.mediate(MediationRequest::CommandExecution {
+            summary: "x".into(),
+        });
         assert_eq!(m.events().len(), 1);
         assert_eq!(m.catalogue_event_count(), 1);
     }

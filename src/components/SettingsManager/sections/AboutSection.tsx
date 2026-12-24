@@ -94,7 +94,7 @@ function AboutDetails() {
   }, []);
 
   return (
-    <div className="p-4 pt-0 space-y-3 border-t border-border/40">
+    <div className="p-4 pt-0 space-y-3 border-t border-border">
       <p className="text-body">
         <span className="font-semibold text-foreground">{APP_NAME}</span>
         {version && (
@@ -115,7 +115,7 @@ function AboutDetails() {
           className="inline-flex items-center gap-1 text-foreground underline-offset-2 transition-colors hover:text-primary hover:underline"
         >
           {t("settings.about.viewOrigin", "Omnilogue on GitHub")}
-          <ExternalLink className="h-3 w-3" aria-hidden="true" />
+          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
       </p>
       <p className="text-list text-muted-foreground">

@@ -50,7 +50,7 @@ fn validate_seed_prompt(seed_prompt: &str) -> Result<(), String> {
     if seed_prompt.len() > 1200 {
         return Err("Handoff seed prompt is too long".to_string());
     }
-    if seed_prompt.chars().any(|c| c.is_control()) {
+    if seed_prompt.chars().any(char::is_control) {
         return Err("Handoff seed prompt contains control characters".to_string());
     }
     let Some(rest) = seed_prompt.strip_prefix(SEED_PREFIX) else {
@@ -78,10 +78,7 @@ fn validate_seed_prompt(seed_prompt: &str) -> Result<(), String> {
 /// (with `'\''` escapes) for POSIX shells, double-quoted for `cmd.exe`,
 /// where `%` (environment expansion) and `"` are refused outright rather
 /// than escaped unreliably.
-pub fn build_launch_command(
-    provider: &str,
-    seed_prompt: &str,
-) -> Result<String, String> {
+pub fn build_launch_command(provider: &str, seed_prompt: &str) -> Result<String, String> {
     build_launch_command_for_platform(provider, seed_prompt, cfg!(target_os = "windows"))
 }
 
@@ -105,7 +102,10 @@ fn build_launch_command_for_platform(
         }
         Ok(format!("{provider} \"{seed_prompt}\""))
     } else {
-        Ok(format!("{provider} '{}'", seed_prompt.replace('\'', "'\\''")))
+        Ok(format!(
+            "{provider} '{}'",
+            seed_prompt.replace('\'', "'\\''")
+        ))
     }
 }
 
@@ -354,9 +354,10 @@ fn validate_digest_model(model: &str) -> Result<(), String> {
     if model.is_empty() || model.len() > 128 {
         return Err("Digest model name is missing or too long".to_string());
     }
-    if !model.chars().all(|c| {
-        c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | '/' | ':' | '+' | '@')
-    }) {
+    if !model
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | '/' | ':' | '+' | '@'))
+    {
         return Err("Digest model name contains unsupported characters".to_string());
     }
     Ok(())
@@ -409,8 +410,8 @@ fn build_digest_invocation(
             ],
         )),
         "codex" => {
-            let output = codex_output_path
-                .ok_or_else(|| "Missing digest output path".to_string())?;
+            let output =
+                codex_output_path.ok_or_else(|| "Missing digest output path".to_string())?;
             Ok((
                 "codex".to_string(),
                 vec![
@@ -507,7 +508,8 @@ fn run_digest(
     } else {
         None
     };
-    let (program, args) = build_digest_invocation(provider, model, prompt, codex_output_path.as_deref())?;
+    let (program, args) =
+        build_digest_invocation(provider, model, prompt, codex_output_path.as_deref())?;
 
     let raw = if provider == "codex" {
         // Codex prints progress to stdout; the final message file is the
@@ -641,7 +643,10 @@ mod tests {
     fn launch_command_accepts_only_claude_and_codex() {
         for provider in ["claude", "codex"] {
             let command = build_launch_command_for_platform(provider, SEED, false).unwrap();
-            assert!(command.starts_with(&format!("{provider} 'You are continuing")), "{command}");
+            assert!(
+                command.starts_with(&format!("{provider} 'You are continuing")),
+                "{command}"
+            );
         }
         for provider in ["copilot", "forgecode", "kimi", "vibe", "sh", ""] {
             assert!(
@@ -686,11 +691,14 @@ mod tests {
     #[test]
     fn digest_invocation_is_fixed_shape_and_locked_down() {
         let prompt = "Summarize the following handoff brief for a receiving agent.\n\n----- BEGIN HANDOFF BRIEF -----\nx";
-        let (program, args) = build_digest_invocation("claude", "claude-sonnet-4-5", prompt, None).unwrap();
+        let (program, args) =
+            build_digest_invocation("claude", "claude-sonnet-4-5", prompt, None).unwrap();
         assert_eq!(program, "claude");
         assert_eq!(args[0], "-p");
         assert_eq!(args[1], prompt);
-        assert!(args.windows(2).any(|w| w == ["--model", "claude-sonnet-4-5"]));
+        assert!(args
+            .windows(2)
+            .any(|w| w == ["--model", "claude-sonnet-4-5"]));
         assert!(args.windows(2).any(|w| w == ["--tools", ""]));
 
         let out = Path::new("/tmp/digest-out.txt");
@@ -698,7 +706,9 @@ mod tests {
             build_digest_invocation("codex", "gpt-5.2-codex", prompt, Some(out)).unwrap();
         assert_eq!(program, "codex");
         assert!(args.windows(2).any(|w| w == ["--sandbox", "read-only"]));
-        assert!(args.windows(2).any(|w| w == ["--ask-for-approval", "never"]));
+        assert!(args
+            .windows(2)
+            .any(|w| w == ["--ask-for-approval", "never"]));
         assert!(args.contains(&"/tmp/digest-out.txt".to_string()));
         assert_eq!(args.last().map(String::as_str), Some(prompt));
     }
@@ -707,13 +717,22 @@ mod tests {
     fn digest_invocation_rejects_other_providers_models_and_prompts() {
         let prompt = "Summarize the following handoff brief";
         for provider in ["copilot", "kimi", "sh", ""] {
-            assert!(build_digest_invocation(provider, "m", prompt, None).is_err(), "{provider}");
+            assert!(
+                build_digest_invocation(provider, "m", prompt, None).is_err(),
+                "{provider}"
+            );
         }
         for model in ["", "a b", "x; rm -rf /", "$(whoami)", &"x".repeat(200)] {
-            assert!(build_digest_invocation("claude", model, prompt, None).is_err(), "{model}");
+            assert!(
+                build_digest_invocation("claude", model, prompt, None).is_err(),
+                "{model}"
+            );
         }
         for bad_prompt in ["hello", "", "Summarize something else entirely"] {
-            assert!(build_digest_invocation("claude", "m", bad_prompt, None).is_err(), "{bad_prompt:?}");
+            assert!(
+                build_digest_invocation("claude", "m", bad_prompt, None).is_err(),
+                "{bad_prompt:?}"
+            );
         }
         let long = format!("{prompt} {}", "x".repeat(60_001));
         assert!(build_digest_invocation("claude", "m", &long, None).is_err());

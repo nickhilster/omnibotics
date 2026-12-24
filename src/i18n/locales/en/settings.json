@@ -628,5 +628,6 @@
   "settings.claudeAiExports.added_other": "claude.ai export added ({{count}} conversations).",
   "settings.claudeAiExports.remove": "Remove export",
   "settings.claudeAiExports.removeConfirm": "Remove this export from the app? The export file itself is not deleted.",
-  "settings.claudeAiExports.removeFailed": "Could not remove the export: {{detail}}"
+  "settings.claudeAiExports.removeFailed": "Could not remove the export: {{detail}}",
+  "settings.providers.configureLabel": "Open {{name}} settings"
 }

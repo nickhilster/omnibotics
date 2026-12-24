@@ -134,7 +134,12 @@ const REACHABILITY: { feature: string; before: string; after: Place[] }[] = [
       { at: "palette", command: "app.checkForUpdates", action: "checkForUpdates" },
     ],
   },
-  { feature: "Claude folder", before: "gear menu", after: [{ at: "gear", label: "common.settings.changeFolder" }] },
+  // OM-39: reach Settings via the Library/palette, then Claude area.
+  // The real relocated button is exercised in UnifiedSettingsManager.navigation.test.tsx.
+  { feature: "Claude folder", before: "gear menu", after: [
+    { at: "library", item: "settingsManager", prop: "onOpenSettingsManager" },
+    { at: "palette", command: "go.settingsManager", action: "openSettingsManager" },
+  ] },
   {
     feature: "Message filters",
     before: "gear menu",
@@ -475,7 +480,7 @@ describe("§6 reachability after T7", () => {
   it("the gear menu no longer offers what moved out of it", () => {
     renderToolbar(fakeActions());
     const menu = openGearByKeyboard();
-    for (const moved of ["common.place.claudeCodeSettings", "common.place.archive", "feedback.title"]) {
+    for (const moved of ["common.place.claudeCodeSettings", "common.place.archive", "feedback.title", "common.settings.changeFolder"]) {
       expect(within(menu).queryByText(moved), moved).toBeNull();
     }
   });
@@ -483,9 +488,10 @@ describe("§6 reachability after T7", () => {
   it("gear entries run from the keyboard (Enter on the focused item)", () => {
     renderToolbar(fakeActions());
     const menu = openGearByKeyboard();
-    const folder = within(menu).getByText("common.settings.changeFolder").closest<HTMLElement>('[role="menuitem"]')!;
-    folder.focus();
-    fireEvent.keyDown(folder, { key: "Enter" });
-    expect(openModal).toHaveBeenCalledWith("folderSelector", { mode: "change" });
+    const providers = within(menu).getByText("settings.providers.title").closest<HTMLElement>('[role="menuitem"]')!;
+    providers.focus();
+    fireEvent.keyDown(providers, { key: "Enter" });
+    expect(useAppStore.getState().view).toBe("settingsManager");
+    expect(useAppStore.getState().settingsArea).toBe("app");
   });
 });

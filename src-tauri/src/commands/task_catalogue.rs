@@ -12,7 +12,10 @@ use std::path::PathBuf;
 use tauri::{AppHandle, Manager};
 
 fn open_catalogue(app: &AppHandle) -> Result<Catalogue, String> {
-    let dir = app.path().app_data_dir().map_err(|e| format!("no app data dir: {e}"))?;
+    let dir = app
+        .path()
+        .app_data_dir()
+        .map_err(|e| format!("no app data dir: {e}"))?;
     Catalogue::open(&catalogue_path(&dir))
 }
 

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { ArchiveRestore, LoaderCircle, ShieldCheck, Trash2 } from "lucide-react";
+import { ArchiveRestore, LoaderCircle, ShieldCheck, Trash } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
@@ -147,15 +147,15 @@ export const QuarantineDialog: React.FC<QuarantineDialogProps> = ({ open, onOpen
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="break-all text-list font-medium">{item.originalPath}</p>
-                        <p className="mt-0.5 text-caption text-muted-foreground">
+                        <p className="mt-1 text-caption text-muted-foreground">
                           {item.provider ?? "—"} · {item.source} · {ageLabel(item.quarantinedAtMs, now)} ·{" "}
                           {item.kind} · <Num>{fmt.bytes(item.size)}</Num>
                         </p>
-                        <p className="mt-0.5 break-all font-mono text-caption text-muted-foreground/70">
+                        <p data-mono="id" className="mt-1 break-all font-mono text-caption text-muted-foreground">
                           sha256 {item.digest.slice(0, 16)}…
                         </p>
                       </div>
-                      <div className="flex shrink-0 gap-1.5">
+                      <div className="flex shrink-0 gap-2">
                         <Button
                           type="button"
                           size="sm"
@@ -178,20 +178,20 @@ export const QuarantineDialog: React.FC<QuarantineDialogProps> = ({ open, onOpen
                           onClick={() => setPurgeConfirmId(item.id)}
                           disabled={busyId !== null}
                         >
-                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <Trash className="h-3.5 w-3.5" aria-hidden="true" />
                           {t("quarantine.deletePermanently", "Delete permanently")}
                         </Button>
                       </div>
                     </div>
                     {purgeConfirmId === item.id && (
-                      <div className="mt-2 flex items-center justify-between gap-3 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2">
+                      <div className="mt-2 flex items-center justify-between gap-3 rounded-md border border-destructive bg-destructive/5 px-3 py-2">
                         <p className="text-list text-destructive">
                           {t(
                             "quarantine.purgeConfirmText",
                             "Permanently delete this item? This cannot be undone and bypasses the system trash.",
                           )}
                         </p>
-                        <div className="flex shrink-0 gap-1.5">
+                        <div className="flex shrink-0 gap-2">
                           <Button
                             type="button"
                             size="sm"

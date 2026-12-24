@@ -528,7 +528,9 @@ mod tests {
 
     #[test]
     fn forgotten_expired_and_displaced_stores_stop_notifying() {
-        if cfg!(windows) { return; }
+        if cfg!(windows) {
+            return;
+        }
         let tmp = tempfile::tempdir().unwrap();
         let parent = tmp.path().join("data");
         fs::create_dir(&parent).unwrap();

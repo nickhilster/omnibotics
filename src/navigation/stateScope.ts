@@ -213,6 +213,9 @@ export const STATE_SCOPE: Readonly<Record<string, StateScope>> = {
   sidebarFilterQuery: "app",
   sidebarFilterScope: "app",
   sidebarFilterResult: "app",
+
+  // Settings area (OM-51): which settings screen is open.
+  settingsArea: "app",
 };
 
 /** The fields of `scope`. */

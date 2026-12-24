@@ -1726,7 +1726,9 @@ mod tests {
 
     #[test]
     fn resolve_claude_roots_skips_symlinked_custom_directory() {
-        if cfg!(windows) { return; }
+        if cfg!(windows) {
+            return;
+        }
         let _home = crate::test_utils::SandboxHome::new();
         let temp = tempfile::TempDir::new().unwrap();
         let real_base = real_temp_root(&temp).join("real-claude");
@@ -1765,7 +1767,9 @@ mod tests {
 
     #[test]
     fn push_root_rejects_symlinked_root() {
-        if cfg!(windows) { return; }
+        if cfg!(windows) {
+            return;
+        }
         let temp = tempfile::TempDir::new().unwrap();
         let real = real_temp_root(&temp).join("real-root");
         fs::create_dir_all(&real).unwrap();
@@ -1840,7 +1844,9 @@ mod tests {
 
     #[test]
     fn validate_claude_path_accepts_symlinked_project_directory() {
-        if cfg!(windows) { return; }
+        if cfg!(windows) {
+            return;
+        }
         let _home = crate::test_utils::SandboxHome::new();
         // Mirrors the shared-sessions layout: a project directory under
         // <root>/projects is a symlink into a real directory elsewhere (e.g.
@@ -1872,7 +1878,9 @@ mod tests {
 
     #[test]
     fn validate_claude_path_rejects_symlink_below_project_directory() {
-        if cfg!(windows) { return; }
+        if cfg!(windows) {
+            return;
+        }
         let _home = crate::test_utils::SandboxHome::new();
         // A symlink deeper than the project directory is not allowed.
         let temp = tempfile::TempDir::new().unwrap();
@@ -1901,7 +1909,9 @@ mod tests {
 
     #[test]
     fn validate_claude_path_rejects_symlinked_session_file() {
-        if cfg!(windows) { return; }
+        if cfg!(windows) {
+            return;
+        }
         let _home = crate::test_utils::SandboxHome::new();
         // The session file itself must be a real file, not a symlink.
         let temp = tempfile::TempDir::new().unwrap();

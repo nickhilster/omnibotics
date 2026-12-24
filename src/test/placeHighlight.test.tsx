@@ -302,7 +302,7 @@ describe("mobile tab bar follows the place", () => {
     ["conversation", ["common.place.messages"]],
     ["analytics", ["common.place.analytics"]],
     ["board", ["common.place.board"]],
-    ["settingsManager", ["common.place.claudeCodeSettings"]],
+    ["settingsManager", ["common.place.settings"]],
     ["globalStats", []],
     ["archive", []],
   ] as const)("%s → %j", (view, expected) => {

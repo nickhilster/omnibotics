@@ -507,10 +507,13 @@ describe("§6 reachability through the real shell", () => {
       }
     });
 
-    it("Claude folder opens the folder picker", async () => {
+    it("OM-39: folder picker moved to Claude settings; gear Providers still reaches app settings", async () => {
       await renderShell();
-      await activate(gearItem(await openGear(), t("common.settings.changeFolder")));
-      await waitFor(() => expect(modal("folderSelector")?.getAttribute("data-mode")).toBe("change"));
+      const gear = await openGear();
+      expect(gear.textContent).not.toContain(t("common.settings.changeFolder"));
+      await activate(gearItem(gear, t("settings.providers.title")));
+      await waitFor(() => expect(state().view).toBe("settingsManager"));
+      expect(state().settingsArea).toBe("app");
     });
 
     it("message filter, minimap and high contrast toggle their setting", async () => {

@@ -5,7 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { MessageSquare, BarChart3 } from "lucide-react";
+import { MessageSquare, ChartColumn } from "lucide-react";
 import i18n from "@/i18n";
 import { SplitView, type SplitPaneInfo } from "./SplitView";
 
@@ -22,7 +22,7 @@ const panes: SplitPaneInfo[] = [
   },
   {
     id: "b",
-    icon: BarChart3,
+    icon: ChartColumn,
     label: "beta-project · Analytics",
     viewTitle: "Analytics",
     projectName: "beta-project",

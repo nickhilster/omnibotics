@@ -435,7 +435,9 @@ mod tests {
 
     #[test]
     fn live_inputs_cover_a_wal_and_the_events_directory_without_copying_a_tree() {
-        if cfg!(windows) { return; }
+        if cfg!(windows) {
+            return;
+        }
         let dir = tempfile::tempdir().unwrap();
         let file = dir.path().join("data.db");
         std::fs::write(&file, "data").unwrap();

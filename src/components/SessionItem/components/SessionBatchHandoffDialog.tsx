@@ -321,7 +321,7 @@ export const SessionBatchHandoffDialog: React.FC<SessionBatchHandoffDialogProps>
               {batch.sessions.map((session) => (
                 <li key={session.path} className="flex items-baseline justify-between gap-2">
                   <span className="min-w-0 truncate">
-                    <span className="font-mono text-caption text-muted-foreground">{session.path}/</span>{" "}
+                    <span data-mono="path" className="font-mono text-caption text-muted-foreground">{session.path}/</span>{" "}
                     {session.entry.source.title}
                   </span>
                   <span className="shrink-0 text-caption text-muted-foreground">
@@ -341,7 +341,7 @@ export const SessionBatchHandoffDialog: React.FC<SessionBatchHandoffDialogProps>
                 onChange={(e) => setEditedIndex(e.target.value)}
                 disabled={isConfirming}
                 rows={12}
-                className="font-mono text-caption leading-relaxed"
+                data-mono="code" className="font-mono text-caption leading-relaxed"
               />
             </label>
           </div>

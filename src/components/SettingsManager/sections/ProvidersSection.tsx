@@ -235,7 +235,7 @@ export function ProvidersSection({
 
           <div className="space-y-2">
             {hasDetectedProviders && visibleRows.length === 0 && (
-              <p className="text-list text-muted-foreground px-3.5 py-2.5">
+              <p className="text-list text-muted-foreground px-4 py-3">
                 {t(
                   "settings.providers.noneDetected",
                   "No providers detected on this machine yet."
@@ -255,7 +255,7 @@ export function ProvidersSection({
               return (
                 <div
                   key={id}
-                  className="flex items-center gap-3 rounded-lg border border-border/50 bg-background/60 px-3.5 py-2.5"
+                  className="flex items-center gap-3 rounded-lg border border-border/50 bg-background/60 px-4 py-3"
                 >
                   <ProviderMark provider={id} />
                   <div className="min-w-0 flex-1">
