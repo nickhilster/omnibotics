@@ -45,6 +45,25 @@ export function openHandoffLaunchInTerminal(
   return api<void>("open_handoff_launch_in_terminal", { provider, seedPrompt, cwd });
 }
 
+/**
+ * Model digest (OM-38, desktop only): one locked-down one-shot run through
+ * the target provider's own CLI with the user's configured model. The
+ * prompt is fixed-shape and built from the redacted brief only.
+ */
+export function generateHandoffDigest(
+  provider: string,
+  model: string,
+  prompt: string,
+  cwd: string | null,
+): Promise<string> {
+  return api<string>("generate_handoff_digest", { provider, model, prompt, cwd });
+}
+
+/** Claude Code settings scopes (for the digest's configured-model lookup). */
+export function getClaudeSettingsScopes(projectPath?: string): Promise<Record<string, unknown>> {
+  return api<Record<string, unknown>>("get_all_settings", { projectPath });
+}
+
 /** Join a directory and a file name with the platform separator in the dir. */
 export function joinPath(dir: string, name: string): string {
   const sep = dir.includes("\\") && !dir.includes("/") ? "\\" : "/";

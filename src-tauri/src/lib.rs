@@ -4,6 +4,7 @@ pub mod commands;
 pub mod export;
 pub mod logging;
 pub mod mediation;
+pub mod quarantine;
 pub mod task_catalogue;
 pub mod menu;
 pub mod models;
@@ -75,7 +76,8 @@ use crate::commands::{
         clear_unavailable_sessions, delete_session, get_recent_edits, get_session_message_count,
         get_session_subagents, load_project_sessions, load_project_sessions_page,
         load_session_api_view, load_session_messages, load_session_messages_paginated,
-        move_session_to_project, open_handoff_launch_in_terminal, open_resume_in_terminal,
+        generate_handoff_digest, move_session_to_project, open_handoff_launch_in_terminal,
+        open_resume_in_terminal,
         preview_unavailable_session_cleanup,
         read_restore_target, rename_opencode_session_title, rename_session_native,
         reset_session_native_name, restore_file, search_messages, search_session_messages,
@@ -335,6 +337,7 @@ fn run_tauri() {
             move_session_to_project,
             open_resume_in_terminal,
             open_handoff_launch_in_terminal,
+            generate_handoff_digest,
             // Native session rename commands
             rename_session_native,
             reset_session_native_name,

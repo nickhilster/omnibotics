@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
+  ArrowRightLeft,
   CheckCheck,
   Copy,
   CloudDownload,
@@ -23,6 +24,7 @@ import type { ClaudeSession } from "@/types";
 import { useSessionBatchActions } from "../hooks/useSessionBatchActions";
 import { SessionMultiDeleteDialog } from "./SessionMultiDeleteDialog";
 import { SessionMultiResumeDialog } from "./SessionMultiResumeDialog";
+import { SessionBatchHandoffDialog } from "./SessionBatchHandoffDialog";
 
 interface SessionSelectionBarProps {
   /** All sessions loaded for the project (used to resolve selected IDs). */
@@ -53,6 +55,7 @@ export const SessionSelectionBar: React.FC<SessionSelectionBarProps> = ({
   const { isDesktop } = usePlatform();
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isResumeDialogOpen, setIsResumeDialogOpen] = useState(false);
+  const [isBatchHandoffOpen, setIsBatchHandoffOpen] = useState(false);
 
   const sessionSelectionIds = useAppStore((s) => s.sessionSelectionIds);
   const isServerReadOnly = useAppStore((s) => s.isServerReadOnly);
@@ -103,6 +106,16 @@ export const SessionSelectionBar: React.FC<SessionSelectionBarProps> = ({
           ),
     [selectedProject?.path_status, selectedSessions]
   );
+  // Batch handoff (OM-38) needs a working directory (the project's
+  // actual path) and a real session file per session; handoff is
+  // desktop-only (spec §8 Q5).
+  const handoffableSessions = useMemo(
+    () =>
+      isServerReadOnly || !selectedProject?.actual_path || selectedProject.path_status === "unavailable"
+        ? []
+        : selectedSessions.filter((s) => !isPromptHistorySession(s)),
+    [isServerReadOnly, selectedProject?.actual_path, selectedProject?.path_status, selectedSessions]
+  );
 
   const selectedCount = selectedSessions.length;
   const deletableCount = deletableSessions.length;
@@ -117,7 +130,7 @@ export const SessionSelectionBar: React.FC<SessionSelectionBarProps> = ({
   // Escape leaves selection mode, but only when a confirm dialog isn't
   // open (there Escape closes the dialog) and no operation is in flight.
   useEffect(() => {
-    if (isDeleteDialogOpen || isResumeDialogOpen || isDeleting || isResuming) return;
+    if (isDeleteDialogOpen || isResumeDialogOpen || isBatchHandoffOpen || isDeleting || isResuming) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") exitSessionSelectionMode();
     };
@@ -126,6 +139,7 @@ export const SessionSelectionBar: React.FC<SessionSelectionBarProps> = ({
   }, [
     isDeleteDialogOpen,
     isResumeDialogOpen,
+    isBatchHandoffOpen,
     isDeleting,
     isResuming,
     exitSessionSelectionMode,
@@ -326,6 +340,23 @@ export const SessionSelectionBar: React.FC<SessionSelectionBarProps> = ({
         {!isServerReadOnly && isDesktop && (
           <button
             type="button"
+            onClick={() => setIsBatchHandoffOpen(true)}
+            disabled={handoffableSessions.length === 0}
+            className={cn(actionButtonClass, "text-muted-foreground hover:bg-muted/50 hover:text-foreground")}
+          >
+            <ArrowRightLeft className="h-3.5 w-3.5" />
+            <span>
+              {t("session.selection.handoff", {
+                count: handoffableSessions.length,
+                defaultValue: "Hand off ({{count}})",
+              })}
+            </span>
+          </button>
+        )}
+
+        {!isServerReadOnly && isDesktop && (
+          <button
+            type="button"
             onClick={() => setIsResumeDialogOpen(true)}
             disabled={resumableCount === 0}
             className={cn(actionButtonClass, "ml-auto text-muted-foreground hover:bg-muted/50 hover:text-foreground")}
@@ -384,6 +415,14 @@ export const SessionSelectionBar: React.FC<SessionSelectionBarProps> = ({
         names={deleteNames}
         isDeleting={isDeleting}
         onConfirm={handleConfirmDelete}
+      />
+
+      <SessionBatchHandoffDialog
+        open={isBatchHandoffOpen}
+        onOpenChange={setIsBatchHandoffOpen}
+        sessions={handoffableSessions}
+        cwd={selectedProject?.actual_path ?? null}
+        onDelivered={exitSessionSelectionMode}
       />
     </div>
   );

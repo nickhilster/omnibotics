@@ -22,11 +22,20 @@ import { isTauri } from "@/utils/platform";
 import {
   buildHandoffPackage,
   buildSeedPrompt,
+  insertDigestIntoBrief,
   type HandoffGitState,
   type HandoffPackage,
 } from "@/services/handoff/package";
 import {
+  buildDigestPrompt,
+  findClaudeConfiguredModel,
+  resolveDigestModel,
+  type DigestModelConfig,
+} from "@/services/handoff/digest";
+import {
   createHandoffPackageDir,
+  generateHandoffDigest,
+  getClaudeSettingsScopes,
   getHandoffDefaultDir,
   getHandoffGitState,
   joinPath,
@@ -89,6 +98,13 @@ export const SessionHandoffDialog: React.FC<SessionHandoffDialogProps> = ({
   const [clipboardContent, setClipboardContent] = useState<ClipboardContent>("seed");
   const [baseDir, setBaseDir] = useState("");
   const [editedBrief, setEditedBrief] = useState<string | null>(null);
+  // Model digest (OM-38): opt-in, default OFF. The deterministic brief is
+  // always assembled and shipped; a digest only supplements it.
+  const [digestEnabled, setDigestEnabled] = useState(false);
+  const [digestText, setDigestText] = useState("");
+  const [isGeneratingDigest, setIsGeneratingDigest] = useState(false);
+  const [digestError, setDigestError] = useState<string | null>(null);
+  const [claudeSettingsModel, setClaudeSettingsModel] = useState<string | null>(null);
 
   // Seeded launch (OM-37) exists only for providers with a verified
   // new-session CLI form; for every other target the option is absent.
@@ -119,6 +135,10 @@ export const SessionHandoffDialog: React.FC<SessionHandoffDialogProps> = ({
     setLoadError(null);
     setMessages(null);
     setEditedBrief(null);
+    setDigestEnabled(false);
+    setDigestText("");
+    setDigestError(null);
+    setClaudeSettingsModel(null);
     setDeliveryMode("clipboard");
     setClipboardContent("seed");
     // Default target: first detected provider other than the source, else
@@ -129,19 +149,21 @@ export const SessionHandoffDialog: React.FC<SessionHandoffDialogProps> = ({
 
     (async () => {
       try {
-        const [msgs, gitState, defaultDir, version] = await Promise.all([
+        const [msgs, gitState, defaultDir, version, settingsScopes] = await Promise.all([
           loadSessionMessages(providerId, session.file_path),
           cwd ? getHandoffGitState(cwd).catch(() => null) : Promise.resolve(null),
           savedBaseDir ? Promise.resolve(savedBaseDir) : getHandoffDefaultDir().catch(() => ""),
           import("@tauri-apps/api/app")
             .then(({ getVersion }) => getVersion())
             .catch(() => "unknown"),
+          getClaudeSettingsScopes(cwd ?? undefined).catch(() => null),
         ]);
         if (cancelled) return;
         setMessages(msgs);
         setGit(gitState);
         setBaseDir(defaultDir);
         setForkVersion(version);
+        setClaudeSettingsModel(findClaudeConfiguredModel(settingsScopes));
       } catch (error) {
         if (!cancelled) setLoadError(String(error));
       } finally {
@@ -194,19 +216,88 @@ export const SessionHandoffDialog: React.FC<SessionHandoffDialogProps> = ({
     if (pkg) setEditedBrief(pkg.brief);
   }, [pkg]);
 
+  // Digest availability comes from settings already present in the app:
+  // the Claude Code settings model, or an explicit --model in the target's
+  // saved resume args. Nothing configured → the option stays off.
+  const digestConfig: DigestModelConfig | null = useMemo(
+    () =>
+      resolveDigestModel({
+        provider: targetProvider,
+        claudeSettingsModel,
+        resumeCliArgs: resumeCliArgs?.[targetProvider] ?? null,
+      }),
+    [targetProvider, claudeSettingsModel, resumeCliArgs],
+  );
+  useEffect(() => {
+    if (!digestConfig) setDigestEnabled(false);
+  }, [digestConfig]);
+  useEffect(() => {
+    setDigestText("");
+    setDigestError(null);
+  }, [targetProvider]);
+
+  const digestActive = digestEnabled && !!digestConfig && digestText.trim().length > 0;
+  const digestPkg: HandoffPackage | null = useMemo(() => {
+    if (!pkg || !messages || !digestActive) return null;
+    try {
+      return buildHandoffPackage({
+        source: {
+          provider: providerId,
+          sessionId: session.actual_session_id,
+          title,
+          filePath: session.file_path,
+        },
+        targetProvider,
+        cwd,
+        git,
+        messages,
+        generatedAt: pkg.manifest.generatedAt ? new Date(pkg.manifest.generatedAt) : new Date(),
+        forkVersion,
+        resumeCommand,
+        digest: digestText,
+      });
+    } catch {
+      return null;
+    }
+  }, [pkg, messages, digestActive, digestText, providerId, session, title, targetProvider, cwd, git, forkVersion, resumeCommand]);
+  const activePkg = digestPkg ?? pkg;
+  const finalBrief = useMemo(() => {
+    if (editedBrief === null) return null;
+    return digestActive ? insertDigestIntoBrief(editedBrief, digestText) : editedBrief;
+  }, [editedBrief, digestActive, digestText]);
+
+  const handleGenerateDigest = async () => {
+    if (!pkg || !digestConfig) return;
+    setIsGeneratingDigest(true);
+    setDigestError(null);
+    try {
+      const text = await generateHandoffDigest(
+        targetProvider,
+        digestConfig.model,
+        buildDigestPrompt(pkg.brief),
+        cwd,
+      );
+      setDigestText(text);
+    } catch (error) {
+      setDigestError(String(error));
+    } finally {
+      setIsGeneratingDigest(false);
+    }
+  };
+
   const lastModifiedMs = Date.parse(session.last_modified);
   const isRecentlyActive = Number.isFinite(lastModifiedMs) && Date.now() - lastModifiedMs < ACTIVE_WINDOW_MS;
   const packageDir = pkg && baseDir ? joinPath(baseDir, pkg.dirName) : "";
   const briefPath = packageDir ? joinPath(packageDir, "BRIEF.md") : "";
 
   const handleConfirm = async () => {
-    if (!pkg || !editedBrief || !packageDir) return;
+    if (!pkg || !activePkg || !finalBrief || !packageDir) return;
     setIsConfirming(true);
     try {
       await createHandoffPackageDir(packageDir);
-      await writeHandoffFile(joinPath(packageDir, "BRIEF.md"), editedBrief);
-      await writeHandoffFile(joinPath(packageDir, "transcript.md"), pkg.transcript);
-      await writeHandoffFile(joinPath(packageDir, "handoff.json"), pkg.manifestJson);
+      await writeHandoffFile(joinPath(packageDir, "BRIEF.md"), finalBrief);
+      await writeHandoffFile(joinPath(packageDir, "transcript.md"), activePkg.transcript);
+      await writeHandoffFile(joinPath(packageDir, "handoff.json"), activePkg.manifestJson);
 
       if (baseDir && baseDir !== savedBaseDir) {
         await updateUserSettings({ handoffBaseDir: baseDir });
@@ -221,7 +312,7 @@ export const SessionHandoffDialog: React.FC<SessionHandoffDialogProps> = ({
       } else if (deliveryMode === "clipboard") {
         const text =
           clipboardContent === "full-brief"
-            ? editedBrief
+            ? finalBrief
             : buildSeedPrompt({ sourceProvider: providerId, briefPath, cwd });
         await copyTextToClipboard(text);
       } else if (isTauri()) {
@@ -389,7 +480,7 @@ export const SessionHandoffDialog: React.FC<SessionHandoffDialogProps> = ({
               </div>
               <div>
                 <dt className="text-muted-foreground">{t("session.handoff.summaryRedactions", "Redactions")}</dt>
-                <dd className="font-medium">{pkg.stats.redactionCount}</dd>
+                <dd className="font-medium">{activePkg?.stats.redactionCount ?? pkg.stats.redactionCount}</dd>
               </div>
             </dl>
 
@@ -402,6 +493,74 @@ export const SessionHandoffDialog: React.FC<SessionHandoffDialogProps> = ({
                 )}
               </p>
             )}
+
+            <div className="flex flex-col gap-2 rounded-md border border-border p-3">
+              <label className="flex items-center gap-2 text-list font-medium">
+                <input
+                  type="checkbox"
+                  checked={digestEnabled && !!digestConfig}
+                  onChange={(e) => setDigestEnabled(e.target.checked)}
+                  disabled={!digestConfig || isConfirming || isGeneratingDigest}
+                />
+                {t("session.handoff.digestToggle", "Include a model digest (optional, off by default)")}
+              </label>
+              {digestConfig ? (
+                <p className="text-caption text-muted-foreground">
+                  {t("session.handoff.digestConfigured", {
+                    provider: getProviderLabel((key, fallback) => t(key, fallback), targetProvider),
+                    model: digestConfig.model,
+                    defaultValue:
+                      "Runs one locked-down, read-only call through the {{provider}} CLI with your configured model ({{model}}). The digest is generated from the redacted brief only, and you review and edit it below before anything is delivered. The deterministic brief above remains the default and ships regardless.",
+                  })}
+                </p>
+              ) : (
+                <p className="text-caption text-muted-foreground">
+                  {t(
+                    "session.handoff.digestUnavailable",
+                    "No configured model was found for this target in the app's settings (Claude Code settings model, or a --model in the provider's saved resume arguments), so the digest stays off. The deterministic brief remains the default.",
+                  )}
+                </p>
+              )}
+              {digestEnabled && digestConfig && (
+                <>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void handleGenerateDigest()}
+                      disabled={isConfirming || isGeneratingDigest}
+                    >
+                      {isGeneratingDigest && (
+                        <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                      )}
+                      {t("session.handoff.digestGenerate", "Generate digest")}
+                    </Button>
+                    {digestError && (
+                      <span className="text-caption text-destructive">
+                        {t("session.handoff.digestError", "Digest generation failed")}: {digestError}
+                      </span>
+                    )}
+                  </div>
+                  <label className="flex flex-col gap-1 text-list">
+                    <span className="font-medium">
+                      {t("session.handoff.digestLabel", "Digest (review and edit before confirming)")}
+                    </span>
+                    <Textarea
+                      value={digestText}
+                      onChange={(e) => setDigestText(e.target.value)}
+                      disabled={isConfirming || isGeneratingDigest}
+                      rows={6}
+                      placeholder={t(
+                        "session.handoff.digestPlaceholder",
+                        "Generate a digest, then review and edit it here. It is included only when this box is non-empty.",
+                      )}
+                      className="text-caption leading-relaxed"
+                    />
+                  </label>
+                </>
+              )}
+            </div>
 
             <label className="flex flex-col gap-1 text-list">
               <span className="font-medium">{t("session.handoff.briefLabel", "Brief (editable — the confirmed text is what gets written)")}</span>
@@ -420,7 +579,7 @@ export const SessionHandoffDialog: React.FC<SessionHandoffDialogProps> = ({
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isConfirming}>
             {t("common.cancel", "Cancel")}
           </Button>
-          <Button type="button" onClick={() => void handleConfirm()} disabled={isConfirming || isLoading || !pkg || !editedBrief || !baseDir}>
+          <Button type="button" onClick={() => void handleConfirm()} disabled={isConfirming || isGeneratingDigest || isLoading || !pkg || !finalBrief || !baseDir}>
             {isConfirming ? (
               <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
             ) : deliveryMode === "clipboard" ? (

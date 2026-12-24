@@ -52,6 +52,8 @@ export interface HandoffManifest {
     finalAssistantMessage: string | null;
   };
   resumeCommand: string | null;
+  /** Optional user-reviewed model digest (OM-38); redacted like all other package text. */
+  digest: string | null;
   redactionCount: number;
   files: { brief: string; transcript: string; manifest: string };
 }
@@ -79,6 +81,78 @@ export interface BuildHandoffInput {
   generatedAt: Date;
   forkVersion: string;
   resumeCommand: string | null;
+  /** Opt-in model digest text (OM-38). Null/omitted keeps the package purely deterministic. */
+  digest?: string | null;
+  /**
+   * Internal batch-builder switch: when false, the redaction count covers
+   * only the brief + transcript, because a batch writes one top-level
+   * manifest instead of this session's standalone manifest.
+   */
+  standaloneManifest?: boolean;
+}
+
+export interface BatchSessionEntry {
+  path: string;
+  source: HandoffSourceInfo;
+  target: { provider: string; sameProvider: boolean };
+  cwd: string | null;
+  git: HandoffGitState | null;
+  filesTouched: string[];
+  pending: HandoffManifest["pending"];
+  resumeCommand: string | null;
+  digest: string | null;
+  redactionCount: number;
+  files: { brief: string; transcript: string };
+}
+
+export interface BatchHandoffManifest {
+  schemaVersion: number;
+  kind: "batch";
+  generatedAt: string;
+  forkVersion: string;
+  target: { provider: string };
+  sharedContext: { cwd: string | null; git: HandoffGitState | null } | null;
+  redactionCount: number;
+  files: { index: string; manifest: string };
+  sessions: BatchSessionEntry[];
+}
+
+export interface BatchHandoffSessionPackage {
+  /** Zero-padded subfolder name, e.g. `01-claude-handoff-mvp-work`. */
+  dirName: string;
+  /** Manifest `path` value, e.g. `sessions/01-claude-handoff-mvp-work`. */
+  path: string;
+  pkg: HandoffPackage;
+  entry: BatchSessionEntry;
+}
+
+export interface BatchHandoffPackage {
+  index: string;
+  manifest: BatchHandoffManifest;
+  manifestJson: string;
+  sessions: BatchHandoffSessionPackage[];
+  stats: {
+    sessionCount: number;
+    filesTouchedCount: number;
+    transcriptChars: number;
+    redactionCount: number;
+  };
+  /** `<date>-batch-<slug>` directory name for the batch package. */
+  dirName: string;
+}
+
+export interface BuildBatchHandoffInput {
+  sessions: Array<{
+    source: HandoffSourceInfo;
+    cwd: string | null;
+    git: HandoffGitState | null;
+    messages: ClaudeMessage[];
+    resumeCommand: string | null;
+    digest?: string | null;
+  }>;
+  targetProvider: string;
+  generatedAt: Date;
+  forkVersion: string;
 }
 
 function messageText(msg: ClaudeMessage): string {
@@ -198,6 +272,33 @@ export function buildSeedPrompt(input: { sourceProvider: string; briefPath: stri
   );
 }
 
+function digestSectionLines(digest: string): string[] {
+  return [
+    "## Model digest (optional, user-reviewed)",
+    "",
+    "Generated with the user's own configured model and reviewed in the handoff preview before delivery. Treat it as a summary, not as source evidence; the deterministic sections and transcript govern on any conflict.",
+    "",
+    digest.trim(),
+    "",
+  ];
+}
+
+/**
+ * Insert a digest section into an already-assembled brief. Used by the
+ * preview dialog when the user edits the deterministic brief separately:
+ * the digest is redacted here before it joins the (already redacted) text.
+ */
+export function insertDigestIntoBrief(brief: string, digest: string | null | undefined): string {
+  const trimmed = digest?.trim();
+  if (!trimmed) return brief;
+  const redacted = redactText(trimmed).text;
+  const section = digestSectionLines(redacted).join("\n");
+  const marker = "\n## Working directory & git state";
+  const at = brief.indexOf(marker);
+  if (at < 0) return `${brief.trimEnd()}\n\n${section}`;
+  return `${brief.slice(0, at)}\n${section}${brief.slice(at + 1)}`;
+}
+
 function gitSection(git: HandoffGitState | null, cwd: string | null): string[] {
   const lines: string[] = [`- Working directory: ${cwd ?? "(unknown)"}`];
   if (!git || !git.available) {
@@ -221,6 +322,7 @@ function gitSection(git: HandoffGitState | null, cwd: string | null): string[] {
 
 export function buildHandoffPackage(input: BuildHandoffInput): HandoffPackage {
   const { source, targetProvider, cwd, git, messages, generatedAt, forkVersion, resumeCommand } = input;
+  const digest = input.digest?.trim() ? input.digest.trim() : null;
   const generatedAtIso = generatedAt.toISOString();
   const users = userTexts(messages);
   const firstUser = users[0] ?? null;
@@ -256,6 +358,7 @@ export function buildHandoffPackage(input: BuildHandoffInput): HandoffPackage {
     "",
     lastUser ?? "(none recorded)",
     "",
+    ...(digest ? digestSectionLines(digest) : []),
     "## Working directory & git state",
     "",
     ...gitSection(git, cwd),
@@ -308,6 +411,7 @@ export function buildHandoffPackage(input: BuildHandoffInput): HandoffPackage {
       finalAssistantMessage: finalAssistant,
     },
     resumeCommand,
+    digest,
     redactionCount: 0, // set after the manifest's own redaction pass below
     files: { brief: "BRIEF.md", transcript: "transcript.md", manifest: "handoff.json" },
   };
@@ -315,7 +419,7 @@ export function buildHandoffPackage(input: BuildHandoffInput): HandoffPackage {
   // The manifest carries the same excerpts as the brief, so it goes through
   // the same pass; the marker contains no JSON-significant characters.
   const manifestRedacted = redactText(JSON.stringify(manifest, null, 2));
-  redactionCount += manifestRedacted.count;
+  if (input.standaloneManifest !== false) redactionCount += manifestRedacted.count;
   const finalManifest = JSON.parse(manifestRedacted.text) as HandoffManifest;
   finalManifest.redactionCount = redactionCount;
   const manifestJson = JSON.stringify(finalManifest, null, 2);
@@ -331,5 +435,144 @@ export function buildHandoffPackage(input: BuildHandoffInput): HandoffPackage {
       redactionCount,
     },
     dirName: handoffDirName(generatedAt, source.provider, targetProvider, source.title),
+  };
+}
+
+export function batchHandoffDirName(generatedAt: Date, slugSource: string): string {
+  const date = generatedAt.toISOString().slice(0, 10);
+  return `${date}-batch-${slugifyTitle(slugSource)}`;
+}
+
+function sameGitContext(a: HandoffGitState | null, b: HandoffGitState | null): boolean {
+  if (a === null || b === null) return a === b;
+  return (
+    a.available === b.available &&
+    a.repo_root === b.repo_root &&
+    a.branch === b.branch &&
+    a.head_commit === b.head_commit &&
+    a.is_worktree === b.is_worktree &&
+    a.worktree_path === b.worktree_path
+  );
+}
+
+/**
+ * Batch handoff assembly (OM-38, spec §3 batch form): many sessions, ONE
+ * package. Each session keeps its single-session brief/transcript; the batch
+ * adds only an index brief and one top-level manifest. Redaction runs over
+ * the index and every session artifact, and the manifest carries the total.
+ */
+export function buildBatchHandoffPackage(input: BuildBatchHandoffInput): BatchHandoffPackage {
+  if (input.sessions.length === 0) {
+    throw new Error("A batch handoff needs at least one session");
+  }
+  const generatedAtIso = input.generatedAt.toISOString();
+
+  const sessions: BatchHandoffSessionPackage[] = input.sessions.map((session, index) => {
+    const pkg = buildHandoffPackage({
+      source: session.source,
+      targetProvider: input.targetProvider,
+      cwd: session.cwd,
+      git: session.git,
+      messages: session.messages,
+      generatedAt: input.generatedAt,
+      forkVersion: input.forkVersion,
+      resumeCommand: session.resumeCommand,
+      digest: session.digest ?? null,
+      standaloneManifest: false,
+    });
+    const dirName = `${String(index + 1).padStart(2, "0")}-${session.source.provider}-${slugifyTitle(session.source.title)}`;
+    const entry: BatchSessionEntry = {
+      path: `sessions/${dirName}`,
+      source: pkg.manifest.source,
+      target: pkg.manifest.target,
+      cwd: pkg.manifest.cwd,
+      git: pkg.manifest.git,
+      filesTouched: pkg.manifest.filesTouched,
+      pending: pkg.manifest.pending,
+      resumeCommand: pkg.manifest.resumeCommand,
+      digest: pkg.manifest.digest,
+      redactionCount: pkg.stats.redactionCount,
+      files: { brief: "BRIEF.md", transcript: "transcript.md" },
+    };
+    return { dirName, path: entry.path, pkg, entry };
+  });
+
+  const first = input.sessions[0];
+  const sharedContext =
+    first &&
+    input.sessions.every((s) => s.cwd === first.cwd && sameGitContext(s.git, first.git))
+      ? { cwd: first.cwd, git: first.git }
+      : null;
+
+  const indexLines: string[] = [
+    `# Batch handoff — ${sessions.length} session${sessions.length === 1 ? "" : "s"}`,
+    "",
+    "## Provenance",
+    "",
+    `- Generated at: ${generatedAtIso}`,
+    `- Omnilogue (TeamBotics Fork) version: ${input.forkVersion}`,
+    `- Target provider: ${input.targetProvider}`,
+    "",
+    "## Sessions",
+    "",
+    ...sessions.map(
+      (s, i) =>
+        `${i + 1}. ${s.entry.source.provider} — ${s.entry.source.sessionId} — ${s.entry.source.title} → \`${s.path}/BRIEF.md\``,
+    ),
+    "",
+    "## Shared context",
+    "",
+  ];
+  if (sharedContext) {
+    indexLines.push("All sessions in this batch share one working context:", "", ...gitSection(sharedContext.git, sharedContext.cwd), "");
+  } else {
+    indexLines.push(
+      "These sessions do not share one working directory / git state; each session's own context is in its brief.",
+      "",
+    );
+  }
+  indexLines.push(
+    "Each session folder holds that session's `BRIEF.md` and `transcript.md`. The machine-readable manifest is `handoff.json` at this level.",
+    "",
+  );
+
+  const indexRedacted = redactText(indexLines.join("\n"));
+  let redactionCount =
+    indexRedacted.count + sessions.reduce((sum, s) => sum + s.pkg.stats.redactionCount, 0);
+
+  const manifest: BatchHandoffManifest = {
+    schemaVersion: HANDOFF_SCHEMA_VERSION,
+    kind: "batch",
+    generatedAt: generatedAtIso,
+    forkVersion: input.forkVersion,
+    target: { provider: input.targetProvider },
+    sharedContext,
+    redactionCount: 0, // set after the manifest's own redaction pass below
+    files: { index: "BATCH.md", manifest: "handoff.json" },
+    sessions: sessions.map((s) => s.entry),
+  };
+  const manifestRedacted = redactText(JSON.stringify(manifest, null, 2));
+  redactionCount += manifestRedacted.count;
+  const finalManifest = JSON.parse(manifestRedacted.text) as BatchHandoffManifest;
+  finalManifest.redactionCount = redactionCount;
+  // Session entries inside the top-level manifest were redacted by the pass
+  // above; keep the returned per-session objects in sync with what is written.
+  finalManifest.sessions.forEach((entry, i) => {
+    const session = sessions[i];
+    if (session) session.entry = entry;
+  });
+
+  return {
+    index: indexRedacted.text,
+    manifest: finalManifest,
+    manifestJson: JSON.stringify(finalManifest, null, 2),
+    sessions,
+    stats: {
+      sessionCount: sessions.length,
+      filesTouchedCount: sessions.reduce((sum, s) => sum + s.pkg.stats.filesTouchedCount, 0),
+      transcriptChars: sessions.reduce((sum, s) => sum + s.pkg.stats.transcriptChars, 0),
+      redactionCount,
+    },
+    dirName: batchHandoffDirName(input.generatedAt, first?.source.title ?? "sessions"),
   };
 }

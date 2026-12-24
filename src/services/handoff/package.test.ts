@@ -1,6 +1,12 @@
 import { describe, it, expect } from "vitest";
 import type { ClaudeMessage } from "@/types";
-import { buildHandoffPackage, HANDOFF_SCHEMA_VERSION, type HandoffGitState } from "./package";
+import {
+  buildBatchHandoffPackage,
+  buildHandoffPackage,
+  HANDOFF_SCHEMA_VERSION,
+  insertDigestIntoBrief,
+  type HandoffGitState,
+} from "./package";
 
 function makeMessage(overrides: Partial<ClaudeMessage> & { type: ClaudeMessage["type"] }): ClaudeMessage {
   return {
@@ -221,5 +227,148 @@ describe("handoff.json manifest schema (OM-36)", () => {
     });
     expect(pkg.manifest.target.sameProvider).toBe(true);
     expect(pkg.brief).toContain("(same-provider handoff)");
+  });
+});
+
+describe("handoff digest (OM-38)", () => {
+  const baseInput = {
+    source: { provider: "claude", sessionId: "s-digest", title: "Digest work", filePath: "/x/s.jsonl" },
+    targetProvider: "codex",
+    cwd: "/repo",
+    git: GIT,
+    messages: fixtureMessages(),
+    generatedAt: new Date("2026-12-23T15:00:00.000Z"),
+    forkVersion: "2.2.6",
+    resumeCommand: null,
+  };
+
+  it("is off by default: no digest section and a null manifest digest", () => {
+    const pkg = buildHandoffPackage(baseInput);
+    expect(pkg.brief).not.toContain("Model digest");
+    expect(pkg.manifest.digest).toBeNull();
+  });
+
+  it("includes an opted-in digest in the brief and manifest, redacted", () => {
+    const pkg = buildHandoffPackage({
+      ...baseInput,
+      digest: "Goal: ship it. Note AKIAIOSFODNN7EXAMPLE stays secret.",
+    });
+    expect(pkg.brief).toContain("## Model digest (optional, user-reviewed)");
+    expect(pkg.brief).toContain("Goal: ship it.");
+    expect(pkg.brief).not.toContain("AKIAIOSFODNN7EXAMPLE");
+    expect(pkg.manifest.digest).toContain("Goal: ship it.");
+    expect(pkg.manifest.digest).not.toContain("AKIAIOSFODNN7EXAMPLE");
+    expect(pkg.manifest.redactionCount).toBe(pkg.stats.redactionCount);
+    expect(pkg.stats.redactionCount).toBeGreaterThan(0);
+  });
+
+  it("insertDigestIntoBrief places the section before the git state and redacts it", () => {
+    const base = buildHandoffPackage(baseInput);
+    const merged = insertDigestIntoBrief(base.brief, "State: halfway. AKIAIOSFODNN7EXAMPLE");
+    expect(merged).toContain("## Model digest (optional, user-reviewed)");
+    expect(merged.indexOf("## Model digest")).toBeLessThan(merged.indexOf("## Working directory"));
+    expect(merged).not.toContain("AKIAIOSFODNN7EXAMPLE");
+    expect(insertDigestIntoBrief(base.brief, "  ")).toBe(base.brief);
+    expect(insertDigestIntoBrief(base.brief, null)).toBe(base.brief);
+  });
+});
+
+describe("batch handoff package (OM-38, spec §3 batch form)", () => {
+  function batchInput() {
+    return {
+      targetProvider: "codex",
+      generatedAt: new Date("2026-12-23T15:00:00.000Z"),
+      forkVersion: "2.2.6",
+      sessions: [
+        {
+          source: { provider: "claude", sessionId: "s1", title: "First task", filePath: "/x/s1.jsonl" },
+          cwd: "/repo",
+          git: GIT,
+          messages: fixtureMessages(),
+          resumeCommand: "claude --resume s1",
+        },
+        {
+          source: { provider: "codex", sessionId: "s2", title: "Second task", filePath: "/x/s2.jsonl" },
+          cwd: "/repo",
+          git: GIT,
+          messages: [
+            makeMessage({ type: "user", content: "Use AKIAIOSFODNN7EXAMPLE here" }),
+            makeMessage({ type: "assistant", content: "Done." }),
+          ],
+          resumeCommand: null,
+        },
+      ],
+    };
+  }
+
+  it("builds one batch directory with numbered per-session subfolders", () => {
+    const batch = buildBatchHandoffPackage(batchInput());
+    expect(batch.dirName).toBe("2026-12-23-batch-first-task");
+    expect(batch.sessions.map((s) => s.dirName)).toEqual(["01-claude-first-task", "02-codex-second-task"]);
+    expect(batch.sessions.map((s) => s.path)).toEqual([
+      "sessions/01-claude-first-task",
+      "sessions/02-codex-second-task",
+    ]);
+    for (const session of batch.sessions) {
+      expect(session.pkg.brief).toContain("## Provenance");
+      expect(session.pkg.transcript.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("manifest is kind batch with a sessions array reusing single-session fields", () => {
+    const batch = buildBatchHandoffPackage(batchInput());
+    const manifest = batch.manifest;
+    expect(manifest.schemaVersion).toBe(HANDOFF_SCHEMA_VERSION);
+    expect(manifest.kind).toBe("batch");
+    expect(manifest.files).toEqual({ index: "BATCH.md", manifest: "handoff.json" });
+    expect(manifest.sessions).toHaveLength(2);
+    expect(manifest.sessions[0]).toMatchObject({
+      path: "sessions/01-claude-first-task",
+      source: { provider: "claude", sessionId: "s1", title: "First task" },
+      target: { provider: "codex", sameProvider: false },
+      cwd: "/repo",
+      files: { brief: "BRIEF.md", transcript: "transcript.md" },
+    });
+    expect(manifest.sessions[0]?.git?.branch).toBe("feat/human-layer");
+    expect(JSON.parse(batch.manifestJson)).toEqual(manifest);
+  });
+
+  it("index lists every session and the shared context when sessions share one", () => {
+    const batch = buildBatchHandoffPackage(batchInput());
+    expect(batch.index).toContain("# Batch handoff — 2 sessions");
+    expect(batch.index).toContain("claude — s1 — First task");
+    expect(batch.index).toContain("codex — s2 — Second task");
+    expect(batch.index).toContain("sessions/01-claude-first-task/BRIEF.md");
+    expect(batch.manifest.sharedContext?.cwd).toBe("/repo");
+    expect(batch.index).toContain("share one working context");
+    expect(batch.index).toContain("Branch: feat/human-layer");
+  });
+
+  it("keeps per-session context separate when sessions do not share a cwd", () => {
+    const input = batchInput();
+    input.sessions[1] = { ...input.sessions[1]!, cwd: "/other", git: null };
+    const batch = buildBatchHandoffPackage(input);
+    expect(batch.manifest.sharedContext).toBeNull();
+    expect(batch.index).toContain("do not share one working directory");
+  });
+
+  it("redaction runs across the whole batch with one total count", () => {
+    const batch = buildBatchHandoffPackage(batchInput());
+    expect(batch.index).not.toContain("AKIAIOSFODNN7EXAMPLE");
+    for (const session of batch.sessions) {
+      expect(session.pkg.brief).not.toContain("AKIAIOSFODNN7EXAMPLE");
+      expect(session.pkg.transcript).not.toContain("AKIAIOSFODNN7EXAMPLE");
+    }
+    expect(batch.manifestJson).not.toContain("AKIAIOSFODNN7EXAMPLE");
+    expect(batch.stats.redactionCount).toBeGreaterThan(0);
+    expect(batch.manifest.redactionCount).toBe(batch.stats.redactionCount);
+    const perSession = batch.sessions.reduce((sum, s) => sum + s.entry.redactionCount, 0);
+    expect(batch.stats.redactionCount).toBeGreaterThanOrEqual(perSession);
+  });
+
+  it("rejects an empty batch", () => {
+    expect(() =>
+      buildBatchHandoffPackage({ targetProvider: "codex", generatedAt: new Date(), forkVersion: "2.2.6", sessions: [] }),
+    ).toThrow(/at least one session/);
   });
 });

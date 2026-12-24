@@ -1,5 +1,7 @@
+use std::io::Read;
 use std::path::Path;
-use std::process::Command;
+use std::process::{Command, Stdio};
+use std::time::{Duration, Instant};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TerminalInvocation {
@@ -337,6 +339,219 @@ pub async fn open_handoff_launch_in_terminal(
     spawn_terminal_command(&command, cwd.as_deref())
 }
 
+/// Providers whose CLI has a verified locked-down one-shot digest form
+/// (OM-38). Same pair as the seeded launch: Claude and Codex.
+const HANDOFF_DIGEST_PROVIDERS: &[&str] = &["claude", "codex"];
+
+/// The digest prompt is fixed-shape (frontend `buildDigestPrompt`): a
+/// bounded, already-redacted brief under a fixed instruction prefix.
+const DIGEST_PROMPT_PREFIX: &str = "Summarize the following handoff brief";
+const DIGEST_PROMPT_MAX_CHARS: usize = 60_000;
+const DIGEST_OUTPUT_MAX_CHARS: usize = 20_000;
+const DIGEST_TIMEOUT: Duration = Duration::from_secs(120);
+
+fn validate_digest_model(model: &str) -> Result<(), String> {
+    if model.is_empty() || model.len() > 128 {
+        return Err("Digest model name is missing or too long".to_string());
+    }
+    if !model.chars().all(|c| {
+        c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | '/' | ':' | '+' | '@')
+    }) {
+        return Err("Digest model name contains unsupported characters".to_string());
+    }
+    Ok(())
+}
+
+fn validate_digest_prompt(prompt: &str) -> Result<(), String> {
+    if prompt.chars().count() > DIGEST_PROMPT_MAX_CHARS {
+        return Err("Digest prompt is too long".to_string());
+    }
+    if prompt.contains('\0') {
+        return Err("Digest prompt contains a NUL byte".to_string());
+    }
+    if !prompt.starts_with(DIGEST_PROMPT_PREFIX) {
+        return Err("Not a recognized digest prompt".to_string());
+    }
+    Ok(())
+}
+
+/// Build the fixed argv for a one-shot digest run. No shell is involved:
+/// the prompt travels as ONE argv entry, tools are disabled (Claude) or
+/// sandboxed read-only with approvals off (Codex), and the model is the
+/// one the user already configured — no new credentials, no new endpoint.
+fn build_digest_invocation(
+    provider: &str,
+    model: &str,
+    prompt: &str,
+    codex_output_path: Option<&Path>,
+) -> Result<(String, Vec<String>), String> {
+    if !HANDOFF_DIGEST_PROVIDERS.contains(&provider) {
+        return Err(format!(
+            "Model digest is not available for provider '{provider}'"
+        ));
+    }
+    validate_digest_model(model)?;
+    validate_digest_prompt(prompt)?;
+    match provider {
+        "claude" => Ok((
+            "claude".to_string(),
+            vec![
+                "-p".to_string(),
+                prompt.to_string(),
+                "--model".to_string(),
+                model.to_string(),
+                "--output-format".to_string(),
+                "text".to_string(),
+                // No tools at all: the digest is a pure summarization of
+                // the brief text it is handed.
+                "--tools".to_string(),
+                String::new(),
+            ],
+        )),
+        "codex" => {
+            let output = codex_output_path
+                .ok_or_else(|| "Missing digest output path".to_string())?;
+            Ok((
+                "codex".to_string(),
+                vec![
+                    "exec".to_string(),
+                    "--model".to_string(),
+                    model.to_string(),
+                    "--sandbox".to_string(),
+                    "read-only".to_string(),
+                    "--ask-for-approval".to_string(),
+                    "never".to_string(),
+                    "--skip-git-repo-check".to_string(),
+                    "--output-last-message".to_string(),
+                    output.to_string_lossy().to_string(),
+                    prompt.to_string(),
+                ],
+            ))
+        }
+        _ => unreachable!("provider checked above"),
+    }
+}
+
+/// Run a child to completion with a hard timeout, capturing stdout. The
+/// child's stderr is drained (so it cannot block on a full pipe) but never
+/// surfaced: it can echo prompt content, so failures report status only.
+fn run_with_timeout(
+    program: &str,
+    args: &[String],
+    cwd: Option<&str>,
+    timeout: Duration,
+) -> Result<String, String> {
+    let mut child = Command::new(program)
+        .args(args)
+        .current_dir(cwd.unwrap_or("."))
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("Digest command could not start: {e}"))?;
+
+    let mut stdout_pipe = child.stdout.take();
+    let stdout_thread = std::thread::spawn(move || {
+        let mut buf = Vec::new();
+        if let Some(mut pipe) = stdout_pipe.take() {
+            let _ = pipe.read_to_end(&mut buf);
+        }
+        buf
+    });
+    let mut stderr_pipe = child.stderr.take();
+    let stderr_thread = std::thread::spawn(move || {
+        let mut buf = Vec::new();
+        if let Some(mut pipe) = stderr_pipe.take() {
+            let _ = pipe.read_to_end(&mut buf);
+        }
+    });
+
+    let started = Instant::now();
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) => {
+                if started.elapsed() > timeout {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    return Err("Digest command timed out".to_string());
+                }
+                std::thread::sleep(Duration::from_millis(100));
+            }
+            Err(e) => return Err(format!("Digest command failed to run: {e}")),
+        }
+    };
+    let stdout = stdout_thread.join().unwrap_or_default();
+    let _ = stderr_thread.join();
+    if !status.success() {
+        return Err("Digest command failed".to_string());
+    }
+    Ok(String::from_utf8_lossy(&stdout).to_string())
+}
+
+fn run_digest(
+    provider: &str,
+    model: &str,
+    prompt: &str,
+    cwd: Option<&str>,
+) -> Result<String, String> {
+    let codex_output_path = if provider == "codex" {
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        Some(std::env::temp_dir().join(format!(
+            "omnibotics-digest-{}-{stamp}.txt",
+            std::process::id()
+        )))
+    } else {
+        None
+    };
+    let (program, args) = build_digest_invocation(provider, model, prompt, codex_output_path.as_deref())?;
+
+    let raw = if provider == "codex" {
+        // Codex prints progress to stdout; the final message file is the
+        // digest. The file is removed whatever happens.
+        let run = run_with_timeout(&program, &args, cwd, DIGEST_TIMEOUT);
+        let path = codex_output_path.as_deref().expect("codex output path set");
+        let content = match run {
+            Ok(_) => std::fs::read_to_string(path)
+                .map_err(|_| "Digest command produced no output".to_string()),
+            Err(e) => Err(e),
+        };
+        let _ = std::fs::remove_file(path);
+        content?
+    } else {
+        run_with_timeout(&program, &args, cwd, DIGEST_TIMEOUT)?
+    };
+
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Err("Digest command produced no output".to_string());
+    }
+    Ok(trimmed.chars().take(DIGEST_OUTPUT_MAX_CHARS).collect())
+}
+
+/// Model digest (OM-38): one-shot, locked-down summarization through the
+/// target provider's own CLI with the user's configured model. Opt-in from
+/// the handoff dialog only; the prompt is fixed-shape and built from the
+/// redacted brief, and the result is always reviewed in the preview before
+/// anything is delivered.
+#[tauri::command]
+pub async fn generate_handoff_digest(
+    provider: String,
+    model: String,
+    prompt: String,
+    cwd: Option<String>,
+) -> Result<String, String> {
+    let cwd = validate_cwd(cwd)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        run_digest(&provider, &model, &prompt, cwd.as_deref())
+    })
+    .await
+    .map_err(|e| format!("Digest task failed: {e}"))?
+}
+
 fn spawn_terminal_command(command: &str, cwd: Option<&str>) -> Result<(), String> {
     let invocations = terminal_invocations(command, cwd);
     let mut last_error: Option<String> = None;
@@ -466,6 +681,44 @@ mod tests {
         assert!(build_launch_command_for_platform("claude", &percent, true).is_err());
         let quote = SEED.replace("/tmp/handoffs", "/tmp/a\"b");
         assert!(build_launch_command_for_platform("claude", &quote, true).is_err());
+    }
+
+    #[test]
+    fn digest_invocation_is_fixed_shape_and_locked_down() {
+        let prompt = "Summarize the following handoff brief for a receiving agent.\n\n----- BEGIN HANDOFF BRIEF -----\nx";
+        let (program, args) = build_digest_invocation("claude", "claude-sonnet-4-5", prompt, None).unwrap();
+        assert_eq!(program, "claude");
+        assert_eq!(args[0], "-p");
+        assert_eq!(args[1], prompt);
+        assert!(args.windows(2).any(|w| w == ["--model", "claude-sonnet-4-5"]));
+        assert!(args.windows(2).any(|w| w == ["--tools", ""]));
+
+        let out = Path::new("/tmp/digest-out.txt");
+        let (program, args) =
+            build_digest_invocation("codex", "gpt-5.2-codex", prompt, Some(out)).unwrap();
+        assert_eq!(program, "codex");
+        assert!(args.windows(2).any(|w| w == ["--sandbox", "read-only"]));
+        assert!(args.windows(2).any(|w| w == ["--ask-for-approval", "never"]));
+        assert!(args.contains(&"/tmp/digest-out.txt".to_string()));
+        assert_eq!(args.last().map(String::as_str), Some(prompt));
+    }
+
+    #[test]
+    fn digest_invocation_rejects_other_providers_models_and_prompts() {
+        let prompt = "Summarize the following handoff brief";
+        for provider in ["copilot", "kimi", "sh", ""] {
+            assert!(build_digest_invocation(provider, "m", prompt, None).is_err(), "{provider}");
+        }
+        for model in ["", "a b", "x; rm -rf /", "$(whoami)", &"x".repeat(200)] {
+            assert!(build_digest_invocation("claude", model, prompt, None).is_err(), "{model}");
+        }
+        for bad_prompt in ["hello", "", "Summarize something else entirely"] {
+            assert!(build_digest_invocation("claude", "m", bad_prompt, None).is_err(), "{bad_prompt:?}");
+        }
+        let long = format!("{prompt} {}", "x".repeat(60_001));
+        assert!(build_digest_invocation("claude", "m", &long, None).is_err());
+        // Codex without an output path is a programming error, not a run.
+        assert!(build_digest_invocation("codex", "m", prompt, None).is_err());
     }
 
     #[test]
