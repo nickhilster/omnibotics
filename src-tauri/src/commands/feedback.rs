@@ -47,8 +47,10 @@ pub async fn send_feedback(feedback: FeedbackData) -> Result<(), String> {
 
     // Generate mailto link
 
-    let feedback_email = std::env::var("FEEDBACK_EMAIL")
-        .unwrap_or_else(|_| "feedback@claude-history-viewer.app".to_string());
+    // TeamBotics fork (OM-55): feedback goes to the fork's own inbox. The
+    // upstream FEEDBACK_EMAIL env override is retired — one canonical
+    // address, decided by Nik 2026-12-23.
+    let feedback_email = "teambotics@gmail.com";
     let mailto_url =
         format!("mailto:{feedback_email}?subject={encoded_subject}&body={encoded_body}");
 
@@ -71,7 +73,7 @@ pub async fn get_system_info() -> Result<SystemInfo, String> {
 
 #[tauri::command]
 pub async fn open_github_issues(feedback: Option<FeedbackData>) -> Result<(), String> {
-    let base_url = "https://github.com/jhlee0409/omnilogue/issues/new";
+    let base_url = "https://github.com/nickhilster/omnilogue/issues/new";
 
     let github_url = match feedback {
         Some(fb) => {

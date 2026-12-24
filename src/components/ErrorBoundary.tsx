@@ -197,10 +197,10 @@ ${t("error.emailTemplate.thanks", {
                   </p>
                   <div className="flex flex-col gap-3">
                     <a
-                      href={`mailto:relee6203@gmail.com?subject=${emailSubject}&body=${emailBody}`}
+                      href={`mailto:teambotics@gmail.com?subject=${emailSubject}&body=${emailBody}`}
                       className="text-body font-medium text-info hover:underline"
                     >
-                      relee6203@gmail.com
+                      teambotics@gmail.com
                     </a>
                     <Button
                       variant="outline"
