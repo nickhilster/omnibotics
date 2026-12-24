@@ -593,6 +593,7 @@ fn desktop_sessions(
                 has_errors: false,
                 summary: Some(display_label),
                 is_renamed: false,
+                shadowed_title: None,
                 provider: Some("antigravity".to_string()),
                 storage_type: None,
                 entrypoint: None,

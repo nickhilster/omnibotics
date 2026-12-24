@@ -7718,6 +7718,7 @@ mod tests {
             has_errors: false,
             summary: None,
             is_renamed: false,
+            shadowed_title: None,
             provider: Some("antigravity".to_string()),
             storage_type: None,
             entrypoint: None,

@@ -427,6 +427,7 @@ impl CodeSession {
             has_errors,
             summary: self.summary,
             is_renamed: false,
+            shadowed_title: None,
             provider: Some(PROVIDER_ID.to_string()),
             storage_type: Some("jsonl".to_string()),
             entrypoint: Some(self.entrypoint),

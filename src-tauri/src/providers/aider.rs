@@ -137,6 +137,7 @@ pub fn load_sessions(
             has_errors: false,
             summary,
             is_renamed: false,
+            shadowed_title: None,
             provider: Some("aider".to_string()),
             storage_type: Some("markdown".to_string()),
             entrypoint: None,

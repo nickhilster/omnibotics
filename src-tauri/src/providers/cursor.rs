@@ -395,6 +395,7 @@ fn composer_to_session(composer: &Value, project_name: &str) -> Option<ClaudeSes
         has_errors: false,
         summary: Some(name.to_string()),
         is_renamed: false,
+        shadowed_title: None,
         provider: Some("cursor".to_string()),
         storage_type: Some("sqlite".to_string()),
         entrypoint: None,

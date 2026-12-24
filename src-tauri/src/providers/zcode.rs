@@ -340,6 +340,7 @@ fn load_sessions_conn_reporting(
                     has_errors: false,
                     summary,
                     is_renamed: title_source.as_deref() == Some("custom"),
+                    shadowed_title: None,
                     provider: Some(PROVIDER.to_string()),
                     storage_type: Some("sqlite".to_string()),
                     entrypoint: None,

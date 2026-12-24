@@ -1515,6 +1515,7 @@ pub async fn get_expiring_sessions(
                     has_errors: false,
                     summary,
                     is_renamed: false,
+                    shadowed_title: None,
                     provider: None,
                     storage_type: None,
                     entrypoint: None,

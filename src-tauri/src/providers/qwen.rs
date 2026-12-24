@@ -229,7 +229,7 @@ pub(crate) fn load_sessions_reporting(
         if meta.cwd.as_deref().unwrap_or("unknown") != target_cwd {
             continue;
         }
-        let (summary, is_renamed) =
+        let (summary, is_renamed, shadowed_title) =
             resolve_summary(meta.custom_title, read_sidecar(&file, report), meta.summary);
         let mtime = file_mtime_rfc3339(&file);
         let first = meta.first_ts.clone().unwrap_or_else(|| mtime.clone());
@@ -250,6 +250,7 @@ pub(crate) fn load_sessions_reporting(
             has_errors: false,
             summary,
             is_renamed,
+            shadowed_title,
             provider: Some(PROVIDER.to_string()),
             storage_type: None,
             entrypoint: None,
@@ -351,6 +352,9 @@ struct NativeTitle {
     text: String,
     /// `true` for a name the user chose (`/rename`), `false` for a generated one.
     manual: bool,
+    /// RFC3339 timestamp when the title was set, if known.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    timestamp: Option<String>,
 }
 
 /// `systemPayload` of a `custom_title` record. A missing `titleSource` is a
@@ -362,9 +366,14 @@ fn custom_title_of(rec: &Value) -> Option<NativeTitle> {
         return None;
     }
     let source = payload.get("titleSource").and_then(Value::as_str);
+    let ts = rec
+        .get("timestamp")
+        .and_then(Value::as_str)
+        .map(str::to_string);
     Some(NativeTitle {
         text: text.to_string(),
         manual: source != Some("auto"),
+        timestamp: ts,
     })
 }
 
@@ -390,10 +399,15 @@ fn parse_sidecar(data: &str) -> Option<Sidecar> {
     if name.is_empty() || name.chars().count() > SIDECAR_NAME_MAX_CHARS {
         return None;
     }
+    let updated_at = value
+        .get("updatedAt")
+        .and_then(Value::as_str)
+        .map(str::to_string);
     let title = |manual| {
         Some(Sidecar::Title(NativeTitle {
             text: name.to_string(),
             manual,
+            timestamp: updated_at.clone(),
         }))
     };
     match value.get("source").and_then(Value::as_str)? {
@@ -405,25 +419,57 @@ fn parse_sidecar(data: &str) -> Option<Sidecar> {
 }
 
 /// The session's list title and whether the user named it. The producer's
-/// order: transcript `custom_title`, then a non-prompt sidecar; otherwise the
-/// first real prompt (or, for a transcript that lost its head, the sidecar's
-/// prompt label).
+/// order (OM-57): a manual sidecar rename newer than the transcript record
+/// wins; otherwise transcript `custom_title`, then a non-prompt sidecar;
+/// otherwise the first real prompt (or, for a transcript that lost its head,
+/// the sidecar's prompt label). Returns the display title, whether it is a
+/// manual rename, and any shadowed title that was not displayed.
 fn resolve_summary(
     transcript_title: Option<NativeTitle>,
     sidecar: Option<Sidecar>,
     first_prompt: Option<String>,
-) -> (Option<String>, bool) {
-    let (title, prompt_label) = match sidecar {
-        Some(Sidecar::Title(t)) => (transcript_title.or(Some(t)), None),
-        Some(Sidecar::Prompt(p)) => (transcript_title, Some(p)),
-        None => (transcript_title, None),
+) -> (Option<String>, bool, Option<String>) {
+    fn is_sidecar_newer(sidecar_ts: &Option<String>, transcript_ts: &Option<String>) -> bool {
+        let side = sidecar_ts
+            .as_deref()
+            .and_then(|s| DateTime::parse_from_rfc3339(s).ok())
+            .map(|d| d.with_timezone(&Utc));
+        let trans = transcript_ts
+            .as_deref()
+            .and_then(|s| DateTime::parse_from_rfc3339(s).ok())
+            .map(|d| d.with_timezone(&Utc));
+        match (side, trans) {
+            (Some(s), Some(t)) => s > t,
+            _ => false,
+        }
+    }
+
+    let (title, prompt_label, shadowed) = match sidecar {
+        Some(Sidecar::Title(t)) => {
+            match transcript_title {
+                Some(transcript) => {
+                    if t.manual && is_sidecar_newer(&t.timestamp, &transcript.timestamp) {
+                        // Manual sidecar newer than transcript wins; transcript is shadowed.
+                        (Some(t), None, Some(transcript.text))
+                    } else {
+                        // Transcript wins; if sidecar was manual, it is shadowed.
+                        let shadowed = if t.manual { Some(t.text) } else { None };
+                        (Some(transcript), None, shadowed)
+                    }
+                }
+                None => (Some(t), None, None),
+            }
+        }
+        Some(Sidecar::Prompt(p)) => (transcript_title, Some(p), None),
+        None => (transcript_title, None, None),
     };
     if let Some(t) = title {
-        return (Some(t.text), t.manual);
+        return (Some(t.text), t.manual, shadowed);
     }
     (
         first_prompt.or_else(|| prompt_label.map(|p| summarize(&p))),
         false,
+        None,
     )
 }
 
@@ -1199,31 +1245,32 @@ mod tests {
         let manual = |t: &str| NativeTitle {
             text: t.to_string(),
             manual: true,
+            timestamp: None,
         };
         let side = parse_sidecar;
-        // Transcript record beats the sidecar; the sidecar beats the prompt.
+        // Transcript record beats the sidecar when sidecar not newer; the sidecar beats the prompt.
         assert_eq!(
             resolve_summary(
                 Some(manual("A")),
                 side(REAL_SIDECAR_MANUAL),
                 Some("p".into())
             ),
-            (Some("A".to_string()), true)
+            (Some("A".to_string()), true, Some("Demo math session".to_string()))
         );
         assert_eq!(
             resolve_summary(None, side(REAL_SIDECAR_MANUAL), Some("p".into())),
-            (Some("Demo math session".to_string()), true)
+            (Some("Demo math session".to_string()), true, None)
         );
         // A generated title is shown but is not a user rename.
         let auto = r#"{"version":1,"displayName":"Fix math","source":"auto","updatedAt":""}"#;
         assert_eq!(
             resolve_summary(None, side(auto), Some("p".into())),
-            (Some("Fix math".to_string()), false)
+            (Some("Fix math".to_string()), false, None)
         );
         // A transcript that lost its head falls back to the prompt label.
         assert_eq!(
             resolve_summary(None, side(REAL_SIDECAR_PROMPT), None),
-            (Some(summarize(PROMPT_TEXT)), false)
+            (Some(summarize(PROMPT_TEXT)), false, None)
         );
         // Invalid sidecars are ignored like the producer's reader does.
         assert!(side(r#"{"version":2,"displayName":"x","source":"manual"}"#).is_none());
@@ -1235,9 +1282,81 @@ mod tests {
             &REAL_CUSTOM_TITLE.replace("Demo math session", "First"),
             &REAL_CUSTOM_TITLE.replace(r#","titleSource":"manual""#, ""),
         ]);
+        let ct = session_meta(&data).unwrap().custom_title.unwrap();
+        assert_eq!(ct.text, "Demo math session");
+        assert!(ct.manual);
         assert_eq!(
-            session_meta(&data).unwrap().custom_title,
-            Some(manual("Demo math session"))
+            ct.timestamp.as_deref(),
+            Some("2026-11-25T04:01:07.509Z")
+        );
+    }
+
+    #[test]
+    fn manual_sidecar_newer_than_transcript_wins_and_shadows_transcript() {
+        let transcript = NativeTitle {
+            text: "Old transcript title".to_string(),
+            manual: true,
+            timestamp: Some("2026-11-25T04:01:07.509Z".to_string()),
+        };
+        // Sidecar 27ms newer (536 vs 509)
+        let sidecar = parse_sidecar(REAL_SIDECAR_MANUAL).unwrap();
+        let (summary, is_renamed, shadowed) =
+            resolve_summary(Some(transcript), Some(sidecar), None);
+        assert_eq!(summary.as_deref(), Some("Demo math session"));
+        assert!(is_renamed);
+        assert_eq!(shadowed.as_deref(), Some("Old transcript title"));
+    }
+
+    #[test]
+    fn manual_sidecar_older_than_transcript_stays_shadowed() {
+        let transcript = NativeTitle {
+            text: "New transcript title".to_string(),
+            manual: true,
+            timestamp: Some("2026-11-25T04:01:08.000Z".to_string()),
+        };
+        let sidecar = parse_sidecar(REAL_SIDECAR_MANUAL).unwrap();
+        let (summary, is_renamed, shadowed) =
+            resolve_summary(Some(transcript), Some(sidecar), None);
+        assert_eq!(summary.as_deref(), Some("New transcript title"));
+        assert!(is_renamed);
+        assert_eq!(shadowed.as_deref(), Some("Demo math session"));
+    }
+
+    #[test]
+    #[serial_test::serial]
+    fn qwen_rename_precedence_integration_newer_sidecar_displays() {
+        // Transcript has an older custom_title, sidecar is newer manual rename.
+        let transcript = jsonl(&[
+            REAL_PROMPT,
+            &REAL_CUSTOM_TITLE.replace("Demo math session", "Old transcript title").replace(
+                "2026-11-25T04:01:07.509Z",
+                "2026-11-25T04:01:07.000Z",
+            ),
+        ]);
+        let sessions = list_demo_sessions(
+            "66666666",
+            &transcript,
+            Some(REAL_SIDECAR_MANUAL),
+        );
+        assert_eq!(sessions[0].summary.as_deref(), Some("Demo math session"));
+        assert!(sessions[0].is_renamed);
+        assert_eq!(
+            sessions[0].shadowed_title.as_deref(),
+            Some("Old transcript title")
+        );
+    }
+
+    #[test]
+    #[serial_test::serial]
+    fn qwen_rename_precedence_integration_older_sidecar_shadowed() {
+        // Sidecar older than transcript — transcript wins, sidecar shadowed.
+        let old_sidecar = r#"{"version":1,"displayName":"Stale sidecar","source":"manual","updatedAt":"2026-11-25T04:01:06.000Z"}"#;
+        let transcript = jsonl(&[REAL_PROMPT, REAL_CUSTOM_TITLE]);
+        let sessions = list_demo_sessions("66666666", &transcript, Some(old_sidecar));
+        assert_eq!(sessions[0].summary.as_deref(), Some("Demo math session"));
+        assert_eq!(
+            sessions[0].shadowed_title.as_deref(),
+            Some("Stale sidecar")
         );
     }
 
@@ -1343,13 +1462,15 @@ mod tests {
         let value: Value = serde_json::from_str(&data).unwrap();
         assert_eq!(value["version"], 1);
         assert_eq!(value["source"], "manual");
-        assert_eq!(
-            parse_sidecar(&data),
-            Some(Sidecar::Title(NativeTitle {
-                text: "My Qwen Session".to_string(),
-                manual: true,
-            }))
-        );
+        let parsed = parse_sidecar(&data).unwrap();
+        match parsed {
+            Sidecar::Title(t) => {
+                assert_eq!(t.text, "My Qwen Session");
+                assert!(t.manual);
+                assert!(t.timestamp.is_some());
+            }
+            _ => panic!("expected Title"),
+        }
         // The transcript itself is never touched.
         assert_eq!(fs::read_to_string(&chat).unwrap(), "{}\n");
     }

@@ -745,6 +745,7 @@ fn extract_session_metadata(
             has_errors,
             summary: final_summary,
             is_renamed: rename_name.is_some(),
+            shadowed_title: None,
             provider: None,
             storage_type: None,
             entrypoint,

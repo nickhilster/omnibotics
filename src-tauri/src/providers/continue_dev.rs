@@ -373,6 +373,7 @@ fn listed_session(f: &Family, file: &Path) -> Option<(String, ClaudeSession)> {
             has_errors: doc.has_errors,
             summary,
             is_renamed: doc.title.is_some(),
+            shadowed_title: None,
             provider: Some(f.provider_id.to_string()),
             storage_type: Some("json".to_string()),
             entrypoint: None,

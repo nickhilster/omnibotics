@@ -203,6 +203,7 @@ fn load_sessions_conn(conn: &Connection, working_dir: &str) -> Result<Vec<Claude
                 has_errors: false,
                 summary,
                 is_renamed: false,
+                shadowed_title: None,
                 provider: Some(PROVIDER.to_string()),
                 storage_type: Some("sqlite".to_string()),
                 entrypoint: None,

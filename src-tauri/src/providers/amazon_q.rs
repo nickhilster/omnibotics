@@ -198,6 +198,7 @@ fn read_session(key: &str) -> Result<Vec<ClaudeSession>, String> {
         has_errors,
         summary,
         is_renamed: false,
+        shadowed_title: None,
         provider: Some(PROVIDER.to_string()),
         storage_type: Some("sqlite".to_string()),
         entrypoint: None,

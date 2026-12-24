@@ -746,6 +746,7 @@ fn load_sessions_conn(
                 has_errors: false,
                 summary: row.title.or(row.first_user).map(|t| summarize(&t)),
                 is_renamed: false,
+                shadowed_title: None,
                 provider: Some(PROVIDER.to_string()),
                 storage_type: Some("sqlite".to_string()),
                 entrypoint: None,

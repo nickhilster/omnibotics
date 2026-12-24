@@ -640,6 +640,7 @@ fn group_session(
         has_errors: false,
         summary: group_summary(group),
         is_renamed: false,
+        shadowed_title: None,
         provider: Some("claude".to_string()),
         storage_type: Some(STORAGE_TYPE.to_string()),
         entrypoint: None,

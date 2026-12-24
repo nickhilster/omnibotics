@@ -210,6 +210,7 @@ pub(crate) fn load_sessions_reporting(
                 has_errors: false,
                 summary: session_summary(&task, label),
                 is_renamed: false,
+                shadowed_title: None,
                 provider: Some("cline".to_string()),
                 storage_type: Some("json".to_string()),
                 entrypoint: None,

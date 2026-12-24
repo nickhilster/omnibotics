@@ -339,6 +339,7 @@ mod tests {
         assert_eq!(
             ids(win.submenu(MenuId::Help).unwrap()),
             vec![
+                "help.open",
                 "help.feedback",
                 "help.openLogFolder",
                 "-",
@@ -407,7 +408,7 @@ mod tests {
         }));
         assert!(go.contains(&ItemSpec::Command {
             id: "go.settingsManager".into(),
-            label: "Open Claude Code Settings".into(),
+            label: "Open Settings".into(),
             accelerator: None,
             toggle: false,
         }));
@@ -632,7 +633,7 @@ mod tests {
         assert_eq!(ko.submenu(MenuId::Go).unwrap().label, "이동");
         assert!(ko.items().any(|item| matches!(
             item,
-            ItemSpec::Command { id, label, .. } if id == "go.settingsManager" && label == "Claude Code 설정 열기"
+            ItemSpec::Command { id, label, .. } if id == "go.settingsManager" && label == "설정 열기"
         )));
     }
 }

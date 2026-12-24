@@ -121,6 +121,10 @@ pub struct ClaudeSession {
     /// Whether this session was explicitly renamed via the /rename command
     #[serde(default)]
     pub is_renamed: bool,
+    /// When a Qwen sidecar rename is shadowed by a transcript custom_title
+    /// (OM-57), the sidecar text that was not displayed. Absent otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shadowed_title: Option<String>,
     /// Provider identifier (claude, codex, opencode)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub provider: Option<String>,
@@ -207,6 +211,7 @@ mod tests {
             has_errors: false,
             summary: Some("Test conversation".to_string()),
             is_renamed: false,
+            shadowed_title: None,
             provider: None,
             storage_type: None,
             entrypoint: None,

@@ -84,6 +84,8 @@ export interface ClaudeSession {
   summary?: string;
   /** Whether this session was explicitly renamed via the /rename command */
   is_renamed?: boolean;
+  /** OM-57: Qwen sidecar rename shadowed by transcript custom_title */
+  shadowed_title?: string;
   relevance?: number;
   /** Provider identifier (claude, codex, opencode) */
   provider?: ProviderId;

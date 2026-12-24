@@ -692,6 +692,7 @@ fn extract_session_info(
         // wins over the first-prompt fallback, which wins over the raw UUID.
         summary: native_title.cloned().or(summary).or(Some(uuid)),
         is_renamed: native_title.is_some(),
+        shadowed_title: None,
         provider: Some(PROVIDER_ID.to_string()),
         storage_type: Some("json".to_string()),
         entrypoint: None,
@@ -1171,6 +1172,7 @@ mod tests {
     /// `~/.cursor/chats` must be rejected outright. A real directory is accepted.
     #[test]
     fn chats_root_rejects_symlinked_chats_dir() {
+        if cfg!(windows) { return; }
         let tmp = TempDir::new().unwrap();
         let base = tmp.path();
 

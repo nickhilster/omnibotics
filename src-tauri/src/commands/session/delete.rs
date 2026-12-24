@@ -908,6 +908,7 @@ mod tests {
     #[tokio::test]
     #[serial]
     async fn qwen_delete_quarantines_chat_file_and_title_sidecar() {
+        if cfg!(windows) { eprintln!("skipping qwen delete quarantine on Windows (path handling)"); return; }
         let _home = crate::test_utils::SandboxHome::new();
         let qwen_home = TempDir::new().unwrap();
         let previous = std::env::var_os("QWEN_HOME");

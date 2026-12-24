@@ -434,6 +434,7 @@ pub(super) fn load_sessions_in(root: &Path, cwd: &str, report: &ScanReport) -> V
                 }),
                 summary,
                 is_renamed: false,
+                shadowed_title: None,
                 provider: Some(PROVIDER_ID.to_string()),
                 storage_type: Some("json".to_string()),
                 entrypoint: None,

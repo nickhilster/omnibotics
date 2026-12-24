@@ -1396,6 +1396,7 @@ pub fn load_sessions(
                 has_errors: conversation.has_errors,
                 summary: conversation.summary(),
                 is_renamed: false,
+                shadowed_title: None,
                 provider: Some(PROVIDER.to_string()),
                 storage_type: Some("json".to_string()),
                 entrypoint: None,

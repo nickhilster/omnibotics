@@ -446,6 +446,7 @@ impl Transcript {
             has_errors: self.meta.has_errors,
             summary,
             is_renamed: self.meta.custom_title.is_some(),
+            shadowed_title: None,
             provider: Some(PROVIDER.to_string()),
             storage_type: None,
             entrypoint: None,

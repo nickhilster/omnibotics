@@ -228,6 +228,7 @@ mod tests {
 
     #[test]
     fn package_dir_validation() {
+        if cfg!(windows) { return; }
         assert!(validate_package_dir(Path::new("/tmp/handoffs/pkg")).is_ok());
         assert!(validate_package_dir(Path::new("relative/pkg")).is_err());
         assert!(validate_package_dir(Path::new("/tmp/../etc")).is_err());

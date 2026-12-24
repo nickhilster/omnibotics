@@ -1221,6 +1221,7 @@ fn to_session(dir: SessionDir) -> Option<ClaudeSession> {
         has_errors: summary.has_errors,
         summary: dir.title.map(|t| summarize(&t)).or(summary.title),
         is_renamed: false,
+        shadowed_title: None,
         provider: Some(PROVIDER.to_string()),
         storage_type: Some("sqlite".to_string()),
         entrypoint: None,

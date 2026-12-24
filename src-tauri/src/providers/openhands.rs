@@ -155,6 +155,7 @@ pub fn load_sessions(
                 .or(summary)
                 .or_else(|| Some(sid.clone())),
             is_renamed: false,
+            shadowed_title: None,
             provider: Some(PROVIDER.to_string()),
             storage_type: Some("json".to_string()),
             entrypoint: None,

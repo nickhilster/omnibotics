@@ -225,6 +225,7 @@ pub(crate) fn load_sessions_of_reporting(
             has_errors: meta.has_errors,
             summary: meta.summary,
             is_renamed: meta.is_renamed,
+            shadowed_title: None,
             provider: Some(store.id.to_string()),
             storage_type: None,
             entrypoint: None,

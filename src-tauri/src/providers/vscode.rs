@@ -586,6 +586,7 @@ fn load_sessions_in(
             has_errors: false,
             summary: info.summary,
             is_renamed: info.is_renamed,
+            shadowed_title: None,
             provider: Some(PROVIDER_ID.to_string()),
             storage_type: None,
             entrypoint: Some(ENTRYPOINT.to_string()),

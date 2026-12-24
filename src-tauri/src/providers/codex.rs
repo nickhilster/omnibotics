@@ -428,6 +428,7 @@ fn to_claude_session(
         has_errors: false,
         summary: native_title.cloned().or(info.summary),
         is_renamed: native_title.is_some(),
+        shadowed_title: None,
         provider: Some("codex".to_string()),
         storage_type: None,
         entrypoint: None,

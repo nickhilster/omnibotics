@@ -217,6 +217,7 @@ pub(crate) fn load_sessions_reporting(
             has_errors: false,
             summary: meta.summary,
             is_renamed: false,
+            shadowed_title: None,
             provider: Some("gemini".to_string()),
             storage_type: Some("json".to_string()),
             entrypoint: None,

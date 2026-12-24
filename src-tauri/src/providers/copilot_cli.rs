@@ -534,6 +534,7 @@ pub(crate) fn load_sessions_reporting(
             has_errors: false,
             summary: info.summary,
             is_renamed: false,
+            shadowed_title: None,
             provider: Some(client.provider_id().to_string()),
             storage_type: None,
             entrypoint: Some(info.client_kind.entrypoint().to_string()),

@@ -310,6 +310,7 @@ fn load_sessions_from_base_path_reporting(
             has_errors: false,
             summary: info.summary,
             is_renamed: false,
+            shadowed_title: None,
             provider: Some(PROVIDER_ID.to_string()),
             storage_type: Some("jsonl".to_string()),
             entrypoint: None,

@@ -379,6 +379,7 @@ impl CliSession {
             has_errors: false,
             summary: self.summary.or(meta.first_user),
             is_renamed: false,
+            shadowed_title: None,
             provider: Some(PROVIDER_ID.to_string()),
             storage_type: Some("jsonl".to_string()),
             entrypoint: None,

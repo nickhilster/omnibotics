@@ -332,6 +332,7 @@ fn load_sessions_conn(conn: &Connection, target_ws: &str) -> Result<Vec<ClaudeSe
                 has_errors: false,
                 summary: Some(summary),
                 is_renamed: false,
+                shadowed_title: None,
                 provider: Some(PROVIDER.to_string()),
                 storage_type: Some("sqlite".to_string()),
                 entrypoint: None,

@@ -173,6 +173,7 @@ pub fn load_sessions_from_base_path(
             has_errors: false,
             summary: info.summary,
             is_renamed: info.is_renamed,
+            shadowed_title: None,
             provider: Some(PROVIDER_ID.to_string()),
             storage_type: Some(info.storage_type),
             entrypoint: None,

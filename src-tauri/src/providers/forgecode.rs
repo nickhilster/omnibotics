@@ -526,6 +526,7 @@ fn load_sessions_from_db(
                 has_errors: false,
                 summary: row.title.filter(|title| !title.trim().is_empty()),
                 is_renamed: false,
+                shadowed_title: None,
                 provider: Some(PROVIDER_ID.to_string()),
                 storage_type: Some(STORAGE_TYPE.to_string()),
                 entrypoint: None,

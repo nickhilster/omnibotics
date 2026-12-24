@@ -944,6 +944,7 @@ fn read_session_info(file_path: &Path) -> Option<ClaudeSession> {
         has_errors: false,
         summary: final_summary,
         is_renamed,
+        shadowed_title: None,
         provider: Some(PROVIDER_ID.to_string()),
         storage_type: None,
         entrypoint: Some("cli".to_string()),

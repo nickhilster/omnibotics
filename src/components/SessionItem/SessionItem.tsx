@@ -2,6 +2,7 @@ import React, { useCallback, useState } from "react";
 import { ArrowRightLeft, Check, ChevronDown, ChevronRight, Ellipsis, RotateCcwClock, Star } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
+import { formatDateTime } from "@/lib/format/date";
 import { Num } from "@/lib/format/Num";
 import { recordedTime } from "@/lib/format/missingValue";
 import { NativeRenameDialog } from "@/components/NativeRenameDialog";
@@ -57,7 +58,7 @@ export const SessionItem: React.FC<SessionItemProps> = ({
   isBranchExpanded = false,
   onToggleBranch,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const editing = useSessionEditing(session, project);
   const [contextMenu, setContextMenu] = useState<ContextMenuPosition | null>(null);
   const isFavorite = useAppStore((s) => s.userMetadata.sessions[session.session_id]?.starred === true);
@@ -221,6 +222,37 @@ export const SessionItem: React.FC<SessionItemProps> = ({
     </span>
   );
 
+  // OM-57: Qwen sidecar rename shadowed by transcript custom_title.
+  // The displayed title is summary; shadowed_title is the other title that
+  // was not displayed because it was older. Must never be silent.
+  const shadowMark = session.shadowed_title && (
+    <span
+      title={t("session.qwen.shadowed", "Renamed to '{{shadowed}}' in Omnilogue, but transcript title '{{displayed}}' is newer and takes precedence", {
+        shadowed: session.shadowed_title,
+        displayed: session.summary ?? "",
+      })}
+      aria-label={t("session.qwen.shadowed", "Renamed to '{{shadowed}}' in Omnilogue, but transcript title '{{displayed}}' is newer and takes precedence", {
+        shadowed: session.shadowed_title,
+        displayed: session.summary ?? "",
+      })}
+      className="shrink-0 text-amber-600 dark:text-amber-400"
+    >
+      <svg
+        width="14"
+        height="14"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        aria-hidden="true"
+      >
+        <path d="M12 9v4" />
+        <path d="M12 17h.01" />
+        <path d="M10.3 3.3L3.3 20.3a1.5 1.5 0 0 0 1.3 2.2h14.8a1.5 1.5 0 0 0 1.3-2.2L13.7 3.3a1.6 1.6 0 0 0-2.6 0z" />
+      </svg>
+    </span>
+  );
+
   // Provenance badge (OM-36): the latest confirmed handoff, recorded in
   // app-owned metadata only. Clicking reveals the package folder.
   const handoffMark = latestHandoff && (
@@ -228,11 +260,11 @@ export const SessionItem: React.FC<SessionItemProps> = ({
       type="button"
       title={t("session.handoff.badge", "Handed off → {{provider}} at {{time}}", {
         provider: latestHandoff.targetProvider,
-        time: new Date(latestHandoff.at).toLocaleString(),
+        time: formatDateTime(latestHandoff.at, i18n.language),
       })}
       aria-label={t("session.handoff.badge", "Handed off → {{provider}} at {{time}}", {
         provider: latestHandoff.targetProvider,
-        time: new Date(latestHandoff.at).toLocaleString(),
+        time: formatDateTime(latestHandoff.at, i18n.language),
       })}
       className="shrink-0 text-muted-foreground hover:text-foreground"
       onClick={(e) => {
@@ -355,6 +387,7 @@ export const SessionItem: React.FC<SessionItemProps> = ({
             {name}
           </span>
         )}
+        {shadowMark}
         {promptHistoryMark}
         {handoffMark}
         {favoriteMark}
@@ -511,6 +544,7 @@ export const SessionItem: React.FC<SessionItemProps> = ({
             onContextMenuOpenChange={editing.setIsContextMenuOpen}
           />
           )}
+          {shadowMark}
           {handoffMark}
           {favoriteMark}
         </div>
