@@ -1,3 +1,4 @@
+pub mod agent_pane;
 pub mod antigravity;
 pub mod archive;
 pub mod claude_ai_export;

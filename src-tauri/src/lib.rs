@@ -1,16 +1,17 @@
+pub mod agent_pane;
 pub mod cli;
 pub mod cli_args;
 pub mod commands;
 pub mod export;
 pub mod logging;
 pub mod mediation;
-pub mod quarantine;
-pub mod task_catalogue;
 pub mod menu;
 pub mod models;
 pub mod multi_window;
 pub mod provider_audit;
 pub mod providers;
+pub mod quarantine;
+pub mod task_catalogue;
 pub mod utils;
 pub mod window_state;
 pub mod wsl;
@@ -43,6 +44,10 @@ use crate::commands::antigravity::{
     get_antigravity_project_summary, get_antigravity_session, load_antigravity_state,
 };
 use crate::commands::{
+    agent_pane::{
+        agent_pane_interrupt, agent_pane_resolve, agent_pane_send, agent_pane_start,
+        agent_pane_status, agent_pane_stop, AgentPaneState,
+    },
     archive::{
         create_archive, delete_archive, export_session, get_archive_base_path,
         get_archive_disk_usage, get_archive_sessions, get_expiring_sessions, list_archives,
@@ -72,23 +77,22 @@ use crate::commands::{
         detect_claude_config_dir, get_claude_folder_path, get_git_log, scan_projects,
         validate_claude_folder, validate_custom_claude_dir,
     },
+    quarantine::{list_quarantine_items, purge_quarantine_item, restore_quarantine_item},
     session::{
-        clear_unavailable_sessions, delete_session, get_recent_edits, get_session_message_count,
-        get_session_subagents, load_project_sessions, load_project_sessions_page,
-        load_session_api_view, load_session_messages, load_session_messages_paginated,
-        generate_handoff_digest, move_session_to_project, open_handoff_launch_in_terminal,
-        open_resume_in_terminal,
-        preview_unavailable_session_cleanup,
-        read_restore_target, rename_opencode_session_title, rename_session_native,
-        reset_session_native_name, restore_file, search_messages, search_session_messages,
+        clear_unavailable_sessions, delete_session, generate_handoff_digest, get_recent_edits,
+        get_session_message_count, get_session_subagents, load_project_sessions,
+        load_project_sessions_page, load_session_api_view, load_session_messages,
+        load_session_messages_paginated, move_session_to_project, open_handoff_launch_in_terminal,
+        open_resume_in_terminal, preview_unavailable_session_cleanup, read_restore_target,
+        rename_opencode_session_title, rename_session_native, reset_session_native_name,
+        restore_file, search_messages, search_session_messages,
     },
     settings::{delete_preset, get_preset, load_presets, save_preset},
-    quarantine::{list_quarantine_items, purge_quarantine_item, restore_quarantine_item},
-    task_catalogue::{approve_task, delete_task, list_tasks, prepare_task, record_task_outcome},
     stats::{
         get_global_stats_summary, get_project_stats_summary, get_project_token_stats,
         get_session_comparison, get_session_token_stats, usage_breakdown::get_usage_breakdown,
     },
+    task_catalogue::{approve_task, delete_task, list_tasks, prepare_task, record_task_outcome},
     unified_presets::{
         delete_unified_preset, get_unified_preset, load_unified_presets, save_unified_preset,
     },
@@ -256,6 +260,7 @@ fn run_tauri() {
         .manage(MetadataState::default())
         .manage(startup_session_hint)
         .manage(watcher::WatcherState::default())
+        .manage(AgentPaneState::default())
         .invoke_handler(tauri::generate_handler![
             crate::cli::get_startup_session_hint,
             get_claude_folder_path,
@@ -324,6 +329,13 @@ fn run_tauri() {
             record_task_outcome,
             list_tasks,
             delete_task,
+            // Agent pane commands (OM-29/OM-30): mediated Codex session
+            agent_pane_start,
+            agent_pane_send,
+            agent_pane_interrupt,
+            agent_pane_resolve,
+            agent_pane_stop,
+            agent_pane_status,
             // Quarantine commands (OM-28): list / restore / purge held items
             list_quarantine_items,
             restore_quarantine_item,
