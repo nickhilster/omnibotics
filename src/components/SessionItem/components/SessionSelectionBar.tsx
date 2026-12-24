@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/useAppStore";
 import {
   supportsResumeCommandForSession,
-  supportsSessionDeletion,
+  supportsSessionDeletionForSession,
 } from "@/utils/providers";
 import { hasDangerousFlag, NO_RESUME_ARGS } from "@/utils/resumeArgs";
 import { isPromptHistorySession } from "@/utils/promptHistory";
@@ -92,7 +92,9 @@ export const SessionSelectionBar: React.FC<SessionSelectionBarProps> = ({
         ? []
         : selectedSessions.filter(
             // A prompt-history session (#764) has no file to delete.
-            (s) => !isPromptHistorySession(s) && supportsSessionDeletion(s.provider ?? "claude")
+            (s) =>
+              !isPromptHistorySession(s) &&
+              supportsSessionDeletionForSession(s.provider ?? "claude", s.file_path)
           ),
     [isServerReadOnly, selectedSessions]
   );

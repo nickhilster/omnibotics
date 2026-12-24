@@ -329,6 +329,27 @@ pub(crate) fn search_with_filters(
     results
 }
 
+/// True if `path` is an Open Interpreter rollout file under its session
+/// roots (the strict validation in [`validate_under_base`]).
+pub(crate) fn is_session_path(path: &Path) -> bool {
+    validate_under_base(path).is_ok()
+}
+
+/// True if `path` sits under one of the Open Interpreter session roots,
+/// lexically or once resolved — the pre-check that routes a delete here
+/// before the strict validation runs.
+pub(crate) fn is_under_session_roots(path: &Path) -> bool {
+    session_dirs(&ScanReport::default())
+        .iter()
+        .any(|root| {
+            path.starts_with(root)
+                || matches!(
+                    (root.canonicalize(), path.canonicalize()),
+                    (Ok(root), Ok(path)) if path.starts_with(&root)
+                )
+        })
+}
+
 /// Confine `session_path` to the Open Interpreter session roots and confirm it
 /// is a rollout file. Canonicalizes both sides.
 fn validate_under_base(path: &Path) -> Result<PathBuf, String> {

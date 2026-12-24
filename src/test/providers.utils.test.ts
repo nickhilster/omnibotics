@@ -14,6 +14,7 @@ import {
   supportsNativeRename,
   supportsRecentEdits,
   supportsSessionDeletion,
+  supportsSessionDeletionForSession,
   supportsSubagents,
   supportsTrashCleanup,
 } from "@/utils/providers";
@@ -122,9 +123,37 @@ describe("providers utils", () => {
     expect(supportsSessionDeletion("cursor-acp")).toBe(false);
     // Index files (Continue sessions.json, Cline taskHistory.json), shared
     // history files, and monitor-state regeneration (Antigravity) keep these off.
-    for (const provider of ["antigravity", "cline", "continue", "aider", "gemini"] as const) {
+    for (const provider of ["antigravity", "cline", "continue", "aider"] as const) {
       expect(supportsSessionDeletion(provider)).toBe(false);
     }
+  });
+
+  it("enables deletion for the standalone-file providers (OM-53)", () => {
+    // Standalone `.jsonl` files with no provider index; the backend
+    // deletes them quarantine-first.
+    for (const provider of ["codebuddy", "gemini", "openinterpreter", "pi", "ompi", "qwen"] as const) {
+      expect(supportsSessionDeletion(provider)).toBe(true);
+    }
+  });
+
+  it("gates Gemini deletion per session: current .jsonl only (OM-53)", () => {
+    expect(
+      supportsSessionDeletionForSession("gemini", "/home/u/.gemini/tmp/p/chats/session-1.jsonl")
+    ).toBe(true);
+    // Legacy `.json` sessions stay undeletable — the menu must not promise
+    // a delete the backend refuses.
+    expect(
+      supportsSessionDeletionForSession("gemini", "/home/u/.gemini/tmp/p/chats/session-1.json")
+    ).toBe(false);
+    // Other providers have no per-session carve-out.
+    expect(supportsSessionDeletionForSession("qwen", "/home/u/.qwen/projects/p/chats/s.jsonl")).toBe(
+      true
+    );
+    expect(supportsSessionDeletionForSession("hermes", "hermes://state.db/1")).toBe(false);
+  });
+
+  it("enables native rename for Qwen via its title sidecar (OM-53)", () => {
+    expect(supportsNativeRename("qwen")).toBe(true);
   });
 
   it("clears unavailable locations only for providers whose delete goes to the trash", () => {

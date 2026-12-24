@@ -451,3 +451,79 @@ describe("useSessionEditing clipboard actions", () => {
     expect(useAppStore.getState().selectedSession).toEqual(session);
   });
 });
+
+describe("useSessionEditing OM-53 menu gates", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useAppStore.setState({
+      projects: [],
+      selectedProject: null,
+      selectedSession: null,
+      sessions: [],
+      isServerReadOnly: false,
+    });
+  });
+
+  const withSession = (overrides: Partial<typeof session>) => ({
+    ...session,
+    ...overrides,
+  });
+
+  it("hides Copy File Path for URI-backed sessions instead of copying a synthetic URI", () => {
+    const hermes = withSession({
+      provider: "hermes",
+      file_path: "hermes://state.db/session-1",
+    });
+    const { result } = renderHook(() => useSessionEditing(hermes));
+    expect(result.current.supportsCopyFilePath).toBe(false);
+    expect(result.current.supportsRevealInFinder).toBe(false);
+  });
+
+  it("offers Copy File Path and the JSONL reveal label for real .jsonl files", () => {
+    const { result } = renderHook(() => useSessionEditing(session));
+    expect(result.current.supportsCopyFilePath).toBe(true);
+    expect(result.current.revealInFinderLabel).toBe("Show JSONL File");
+  });
+
+  it("names the reveal target honestly for .json files and folders", () => {
+    const cline = withSession({
+      provider: "cline",
+      file_path: "/home/u/.cline/tasks/123/checkpoints/session.json",
+    });
+    const { result: clineResult } = renderHook(() => useSessionEditing(cline));
+    expect(clineResult.current.revealInFinderLabel).toBe("Show Session File");
+
+    const antigravity = withSession({
+      provider: "antigravity",
+      file_path: "/home/u/.antigravity/conversations/conv-1",
+    });
+    const { result: agResult } = renderHook(() => useSessionEditing(antigravity));
+    expect(agResult.current.revealInFinderLabel).toBe("Show Session Folder");
+  });
+
+  it("offers delete for Gemini .jsonl chats but not legacy .json sessions", () => {
+    const current = withSession({
+      provider: "gemini",
+      file_path: "/home/u/.gemini/tmp/proj/chats/session-1.jsonl",
+    });
+    const { result: currentResult } = renderHook(() => useSessionEditing(current));
+    expect(currentResult.current.supportsSessionDeletion).toBe(true);
+
+    const legacy = withSession({
+      provider: "gemini",
+      file_path: "/home/u/.gemini/tmp/proj/chats/session-1.json",
+    });
+    const { result: legacyResult } = renderHook(() => useSessionEditing(legacy));
+    expect(legacyResult.current.supportsSessionDeletion).toBe(false);
+  });
+
+  it("offers delete and native rename for Qwen sessions", () => {
+    const qwen = withSession({
+      provider: "qwen",
+      file_path: "/home/u/.qwen/projects/proj/chats/sess-1.jsonl",
+    });
+    const { result } = renderHook(() => useSessionEditing(qwen));
+    expect(result.current.supportsSessionDeletion).toBe(true);
+    expect(result.current.supportsNativeRename).toBe(true);
+  });
+});

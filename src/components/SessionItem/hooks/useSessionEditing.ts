@@ -16,7 +16,7 @@ import {
   getResumeCommand,
   supportsNativeRename as providerSupportsNativeRename,
   supportsResumeCommandForSession,
-  supportsSessionDeletion as providerSupportsSessionDeletion,
+  supportsSessionDeletionForSession as providerSupportsSessionDeletionForSession,
 } from "@/utils/providers";
 import { parseResumeArgs } from "@/utils/resumeArgs";
 import { isPromptHistorySession } from "@/utils/promptHistory";
@@ -79,9 +79,20 @@ export function useSessionEditing(session: ClaudeSession, owner?: ClaudeProject)
   const supportsNativeRename =
     !isReadOnly && providerSupportsNativeRename(providerId);
   const supportsSessionDeletion =
-    !isReadOnly && providerSupportsSessionDeletion(providerId);
+    !isReadOnly &&
+    providerSupportsSessionDeletionForSession(providerId, session.file_path);
   const supportsRevealInFinder = !isPromptHistory && isAbsolutePath(session.file_path);
-  const supportsCopyFilePath = !isPromptHistory;
+  // Copy File Path is only honest for real filesystem paths: URI-backed
+  // sessions (`hermes://…`, `opencode://…`) have no file path to copy
+  // (OM-53), so the item hides for them instead of copying a synthetic URI.
+  const supportsCopyFilePath = !isPromptHistory && isAbsolutePath(session.file_path);
+  // The reveal item names what will actually open (OM-53): a `.jsonl`
+  // file, another session file (`.json`), or a session folder.
+  const revealInFinderLabel = session.file_path.endsWith(".jsonl")
+    ? t("session.showJsonlFile", "Show JSONL File")
+    : /\.[A-Za-z0-9]+$/.test(session.file_path.split(/[\\/]/).pop() ?? "")
+      ? t("session.showSessionFile", "Show Session File")
+      : t("session.showSessionFolder", "Show Session Folder");
   // Moving relocates `<projects>/<project>/<id>.jsonl`, which only Claude Code
   // sessions have; the backend re-validates the layout.
   const supportsSessionMove =
@@ -592,6 +603,7 @@ export function useSessionEditing(session: ClaudeSession, owner?: ClaudeProject)
     supportsResumeCommand,
     supportsSessionDeletion,
     supportsRevealInFinder,
+    revealInFinderLabel,
     supportsCopyFilePath,
     supportsSessionMove,
     isArchivedCodexSession,

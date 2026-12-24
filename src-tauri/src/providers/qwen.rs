@@ -30,12 +30,13 @@
 //! typed by the user and are dropped, except `<task-notification>` text which
 //! the viewer already renders as an agent update.
 
+use crate::commands::session::NativeRenameResult;
 use crate::commands::session::SearchFilters;
 use crate::models::{ClaudeMessage, ClaudeProject, ClaudeSession, TokenUsage};
 use crate::providers::scan_report::ScanReport;
 use crate::providers::ProviderInfo;
 use crate::utils::{build_provider_message, search_json_value_case_insensitive};
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, SecondsFormat, Utc};
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::fs;
@@ -695,11 +696,160 @@ fn mark_tool_outcome(blocks: &mut [Value], call_result: Option<&Value>) {
 
 /// The `<sessionId>.title.json` sidecar next to a chat file, if readable.
 fn read_sidecar(chat_file: &Path, report: &ScanReport) -> Option<Sidecar> {
-    let path = chat_file.with_extension("title.json");
+    let path = sidecar_path(chat_file);
     if is_symlink(&path) {
         return None;
     }
     parse_sidecar(&report.read_to_string(&path)?)
+}
+
+/// The `<sessionId>.title.json` sidecar path for a chat file.
+fn sidecar_path(chat_file: &Path) -> PathBuf {
+    chat_file.with_extension("title.json")
+}
+
+/// Confine `path` to a real Qwen chat file: `<projects>/<dir>/chats/<stem>.jsonl`,
+/// the file itself a non-symlink regular file. Returns the canonical path.
+/// This is the write-side boundary for the sidecar writer and for delete:
+/// nothing outside the store layout the scanner reads is ever touched.
+fn validate_chat_file_in(projects: &Path, path: &Path) -> Result<PathBuf, String> {
+    if !path.is_absolute() {
+        return Err("Session path must be absolute".to_string());
+    }
+    if path.extension().and_then(|e| e.to_str()) != Some("jsonl") {
+        return Err("Only .jsonl session files can be modified".to_string());
+    }
+    let meta = fs::symlink_metadata(path)
+        .map_err(|_| format!("Session file not found: {}", path.display()))?;
+    if meta.file_type().is_symlink() {
+        return Err("Session file cannot be a symlink".to_string());
+    }
+    if !meta.is_file() {
+        return Err("Session target must be a regular .jsonl file".to_string());
+    }
+    let canonical_projects = projects
+        .canonicalize()
+        .map_err(|e| format!("Failed to resolve Qwen projects directory: {e}"))?;
+    let canonical = path
+        .canonicalize()
+        .map_err(|e| format!("Failed to resolve session path: {e}"))?;
+    let rel = canonical
+        .strip_prefix(&canonical_projects)
+        .map_err(|_| "Session path is outside the Qwen projects directory".to_string())?;
+    let parts: Vec<_> = rel.components().collect();
+    if parts.len() != 3 || parts[1].as_os_str() != "chats" {
+        return Err("Not a Qwen chat path".to_string());
+    }
+    Ok(canonical)
+}
+
+/// True if `path` names a Qwen chat file inside the store layout.
+pub(crate) fn is_session_path(path: &Path) -> bool {
+    projects_dir()
+        .map(|projects| validate_chat_file_in(&projects, path).is_ok())
+        .unwrap_or(false)
+}
+
+/// Everything removing a Qwen session takes with it (OM-53): the chat file
+/// and its `<sessionId>.title.json` sidecar, when one exists as a real file.
+/// The path is validated to the store layout first.
+pub(crate) fn delete_targets(path: &Path) -> Result<Vec<PathBuf>, String> {
+    let projects = projects_dir().ok_or("Qwen projects directory not found")?;
+    let canonical = validate_chat_file_in(&projects, path)?;
+    let mut targets = vec![canonical.clone()];
+    let sidecar = sidecar_path(&canonical);
+    if fs::symlink_metadata(&sidecar)
+        .is_ok_and(|m| m.is_file() && !m.file_type().is_symlink())
+    {
+        targets.push(sidecar);
+    }
+    Ok(targets)
+}
+
+/// Native rename for a Qwen session (OM-53): Qwen Code's own title
+/// mechanism is the `<sessionId>.title.json` sidecar, so renaming writes
+/// `{version:1, displayName, source:"manual", updatedAt}` there — the
+/// transcript itself is never touched. An empty title resets: a title
+/// sidecar is removed (a `prompt` sidecar is the producer's first-prompt
+/// label, not a title, and is left alone).
+pub fn rename_session_title(
+    file_path: &str,
+    new_title: &str,
+) -> Result<NativeRenameResult, String> {
+    let projects = projects_dir().ok_or("Qwen projects directory not found")?;
+    rename_session_title_in(&projects, Path::new(file_path), new_title)
+}
+
+fn rename_session_title_in(
+    projects: &Path,
+    chat_file: &Path,
+    new_title: &str,
+) -> Result<NativeRenameResult, String> {
+    let canonical = validate_chat_file_in(projects, chat_file)?;
+    let sidecar = sidecar_path(&canonical);
+    let existing = fs::read_to_string(&sidecar)
+        .ok()
+        .and_then(|data| parse_sidecar(&data));
+    let previous_title = match &existing {
+        Some(Sidecar::Title(t)) => t.text.clone(),
+        _ => String::new(),
+    };
+    let result_path = chat_file.to_string_lossy().to_string();
+    let normalized = new_title.trim();
+
+    if normalized.is_empty() {
+        if matches!(existing, Some(Sidecar::Title(_))) {
+            fs::remove_file(&sidecar)
+                .map_err(|e| format!("Failed to remove the title sidecar: {e}"))?;
+        }
+        return Ok(NativeRenameResult {
+            success: true,
+            previous_title,
+            new_title: String::new(),
+            file_path: result_path,
+        });
+    }
+    if normalized.chars().count() > SIDECAR_NAME_MAX_CHARS {
+        return Err(format!(
+            "Title is longer than the {SIDECAR_NAME_MAX_CHARS} characters Qwen Code accepts"
+        ));
+    }
+    if normalized.chars().any(|c| c == '\n' || c == '\r') {
+        return Err("Title cannot contain newline characters".to_string());
+    }
+
+    let payload = json!({
+        "version": 1,
+        "displayName": normalized,
+        "source": "manual",
+        "updatedAt": Utc::now().to_rfc3339_opts(SecondsFormat::Millis, true),
+    });
+    let serialized = serde_json::to_string(&payload)
+        .map_err(|e| format!("Failed to serialize the title sidecar: {e}"))?;
+    // Atomic replace: temp file in the same directory, then rename over.
+    let nonce = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let temp_path = sidecar.with_extension(format!("json.{nonce}.tmp"));
+    fs::write(&temp_path, serialized)
+        .map_err(|e| format!("Failed to write the title sidecar: {e}"))?;
+    #[cfg(target_os = "windows")]
+    if sidecar.exists() {
+        fs::remove_file(&sidecar)
+            .map_err(|e| format!("Failed to replace the title sidecar: {e}"))?;
+    }
+    if let Err(e) = fs::rename(&temp_path, &sidecar) {
+        let _ = fs::remove_file(&temp_path);
+        return Err(format!("Failed to replace the title sidecar: {e}"));
+    }
+
+    Ok(NativeRenameResult {
+        success: true,
+        previous_title,
+        new_title: normalized.to_string(),
+        file_path: result_path,
+    })
 }
 
 /// First non-thought text of a record's message (for the session summary).
@@ -1168,5 +1318,83 @@ mod tests {
             .as_str()
             .unwrap()
             .starts_with("Command: npm test"));
+    }
+
+    /// A projects root holding one chat file, for the sidecar writer tests.
+    fn writer_fixture() -> (tempfile::TempDir, PathBuf, PathBuf) {
+        let root = tempfile::TempDir::new().unwrap();
+        let projects = root.path().join("projects");
+        let chats = projects.join("proj-a").join("chats");
+        fs::create_dir_all(&chats).unwrap();
+        let chat = chats.join("sess-1.jsonl");
+        fs::write(&chat, "{}\n").unwrap();
+        (root, projects, chat)
+    }
+
+    #[test]
+    fn sidecar_writer_creates_a_manual_title_the_reader_accepts() {
+        let (_root, projects, chat) = writer_fixture();
+        let result = rename_session_title_in(&projects, &chat, "My Qwen Session").unwrap();
+        assert_eq!(result.previous_title, "");
+        assert_eq!(result.new_title, "My Qwen Session");
+
+        let sidecar = sidecar_path(&chat);
+        let data = fs::read_to_string(&sidecar).unwrap();
+        let value: Value = serde_json::from_str(&data).unwrap();
+        assert_eq!(value["version"], 1);
+        assert_eq!(value["source"], "manual");
+        assert_eq!(
+            parse_sidecar(&data),
+            Some(Sidecar::Title(NativeTitle {
+                text: "My Qwen Session".to_string(),
+                manual: true,
+            }))
+        );
+        // The transcript itself is never touched.
+        assert_eq!(fs::read_to_string(&chat).unwrap(), "{}\n");
+    }
+
+    #[test]
+    fn sidecar_writer_reports_and_replaces_the_previous_title() {
+        let (_root, projects, chat) = writer_fixture();
+        rename_session_title_in(&projects, &chat, "First").unwrap();
+        let result = rename_session_title_in(&projects, &chat, "Second").unwrap();
+        assert_eq!(result.previous_title, "First");
+        assert_eq!(result.new_title, "Second");
+    }
+
+    #[test]
+    fn sidecar_reset_removes_a_title_sidecar_but_keeps_a_prompt_sidecar() {
+        let (_root, projects, chat) = writer_fixture();
+        rename_session_title_in(&projects, &chat, "Named").unwrap();
+        let result = rename_session_title_in(&projects, &chat, "").unwrap();
+        assert_eq!(result.previous_title, "Named");
+        assert!(!sidecar_path(&chat).exists());
+
+        // A `prompt` sidecar is the producer's first-prompt label, not a
+        // title: reset leaves it in place and reports no previous title.
+        fs::write(
+            sidecar_path(&chat),
+            r#"{"version":1,"displayName":"first prompt","source":"prompt"}"#,
+        )
+        .unwrap();
+        let result = rename_session_title_in(&projects, &chat, "  ").unwrap();
+        assert_eq!(result.previous_title, "");
+        assert!(sidecar_path(&chat).exists());
+    }
+
+    #[test]
+    fn sidecar_writer_validates_title_and_path() {
+        let (_root, projects, chat) = writer_fixture();
+        let too_long = "x".repeat(SIDECAR_NAME_MAX_CHARS + 1);
+        assert!(rename_session_title_in(&projects, &chat, &too_long).is_err());
+        assert!(rename_session_title_in(&projects, &chat, "bad\ntitle").is_err());
+
+        // A chat-shaped file outside the projects layout is refused.
+        let outside = tempfile::TempDir::new().unwrap();
+        let stray = outside.path().join("sess-9.jsonl");
+        fs::write(&stray, "{}\n").unwrap();
+        assert!(rename_session_title_in(&projects, &stray, "Nope").is_err());
+        assert!(!sidecar_path(&stray).exists());
     }
 }

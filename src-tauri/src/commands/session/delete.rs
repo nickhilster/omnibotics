@@ -67,6 +67,173 @@ pub(super) fn quarantine_targets(
     Ok(())
 }
 
+/// A delete resolved for one of the standalone-file providers enabled in
+/// OM-53 (codebuddy, gemini, openinterpreter, pi, ompi, qwen): the session
+/// file plus any companion artifacts that must move with it.
+pub(super) struct ExtraDeleteTargets {
+    /// Provider id, recorded on the quarantine receipt.
+    pub provider: &'static str,
+    /// The session file first, then companions (Qwen's title sidecar).
+    pub targets: Vec<PathBuf>,
+}
+
+/// The shared shape of the OM-53 providers' session files: an absolute,
+/// plain `.jsonl` file (not a symlink) — the store-root confinement is each
+/// provider's own check below.
+fn validate_extra_session_file(path: &Path) -> Result<(), String> {
+    if !path.is_absolute() {
+        return Err("Session path must be absolute".to_string());
+    }
+    if path.extension().and_then(|e| e.to_str()) != Some("jsonl") {
+        return Err("Only .jsonl session files can be deleted".to_string());
+    }
+    let metadata = fs::symlink_metadata(path)
+        .map_err(|_| format!("Session file not found: {}", path.display()))?;
+    if metadata.file_type().is_symlink() {
+        return Err("Session file cannot be a symlink".to_string());
+    }
+    if !metadata.is_file() {
+        return Err("Session target must be a regular .jsonl file".to_string());
+    }
+    Ok(())
+}
+
+/// Canonical containment: `path` resolved must sit strictly inside `root`.
+fn validate_under_root(root: &Path, path: &Path) -> Result<(), String> {
+    let canonical_root = root
+        .canonicalize()
+        .map_err(|e| format!("Failed to resolve session root: {e}"))?;
+    let canonical = path
+        .canonicalize()
+        .map_err(|e| format!("Failed to resolve session path: {e}"))?;
+    if canonical == canonical_root || !canonical.starts_with(&canonical_root) {
+        return Err("Session path is outside the provider's session root".to_string());
+    }
+    Ok(())
+}
+
+/// If `path` lives under one of the OM-53 providers' store roots, resolve
+/// its delete targets with that provider's own validation — a path under a
+/// provider root that fails validation is an error, never a fall-through to
+/// the Claude/Codex transcript path. `None` means no provider claims it.
+pub(super) fn resolve_extra_delete_targets(
+    path: &Path,
+) -> Option<Result<ExtraDeleteTargets, String>> {
+    // Qwen: `<projects>/<dir>/chats/<id>.jsonl` + its title sidecar.
+    if let Some(projects) = crate::providers::qwen::get_base_path() {
+        if is_under(Path::new(&projects), path) {
+            return Some(
+                crate::providers::qwen::delete_targets(path).map(|targets| ExtraDeleteTargets {
+                    provider: "qwen",
+                    targets,
+                }),
+            );
+        }
+    }
+    // CodeBuddy: `<projects>/<project>/<session>.jsonl`, no provider index.
+    if let Some(root) = crate::providers::codebuddy::get_base_path() {
+        if is_under(Path::new(&root), path) {
+            return Some((|| {
+                validate_extra_session_file(path)?;
+                validate_under_root(Path::new(&root), path)?;
+                Ok(ExtraDeleteTargets {
+                    provider: "codebuddy",
+                    targets: vec![path.to_path_buf()],
+                })
+            })());
+        }
+    }
+    // Gemini: `<base>/tmp/<project>/chats/session-*.jsonl`. The `.jsonl`
+    // requirement keeps legacy `.json` sessions undeletable (OM-53).
+    if let Some(base) = crate::providers::gemini::get_base_path() {
+        let tmp_root = Path::new(&base).join("tmp");
+        if tmp_root.is_dir() && is_under(&tmp_root, path) {
+            return Some((|| {
+                validate_extra_session_file(path)?;
+                validate_under_root(&tmp_root, path)?;
+                let name = path
+                    .file_name()
+                    .and_then(|n| n.to_str())
+                    .unwrap_or_default();
+                if !name.starts_with("session-")
+                    || path.parent().and_then(|p| p.file_name()).and_then(|n| n.to_str())
+                        != Some("chats")
+                {
+                    return Err("Not a Gemini chat path".to_string());
+                }
+                Ok(ExtraDeleteTargets {
+                    provider: "gemini",
+                    targets: vec![path.to_path_buf()],
+                })
+            })());
+        }
+    }
+    // Pi / oh-my-pi: `<sessions>/<escaped-cwd>/<timestamp>_<uuid>.jsonl`.
+    // Their `parentId` links are entries inside this one file (the tree is
+    // intra-file; a session header carries no parent-session reference), so
+    // removing the file cannot orphan another session (OM-53 caveat, answered
+    // in pi.rs's format notes).
+    for (provider, root) in [
+        ("pi", crate::providers::pi::base_path_of(&crate::providers::pi::PI_STORE)),
+        ("ompi", crate::providers::ompi::get_base_path()),
+    ] {
+        if let Some(root) = root {
+            if is_under(Path::new(&root), path) {
+                return Some((|| {
+                    validate_extra_session_file(path)?;
+                    validate_under_root(Path::new(&root), path)?;
+                    Ok(ExtraDeleteTargets {
+                        provider,
+                        targets: vec![path.to_path_buf()],
+                    })
+                })());
+            }
+        }
+    }
+    // Open Interpreter: `rollout-*.jsonl` under its own session roots; the
+    // provider's validator also checks the rollout filename shape.
+    if crate::providers::openinterpreter::is_under_session_roots(path) {
+        return Some((|| {
+            validate_extra_session_file(path)?;
+            if !crate::providers::openinterpreter::is_session_path(path) {
+                return Err("Not an Open Interpreter rollout file".to_string());
+            }
+            Ok(ExtraDeleteTargets {
+                provider: "openinterpreter",
+                targets: vec![path.to_path_buf()],
+            })
+        })());
+    }
+    None
+}
+
+/// Deletes one OM-53 provider session: quarantine first (OM-28), the system
+/// trash as the fallback — never a permanent delete. The #256
+/// trash-then-permanent fallback belongs to the Claude/Codex path only.
+fn delete_extra_provider_session(
+    session_path: &str,
+    extra: ExtraDeleteTargets,
+) -> Result<(), String> {
+    if quarantine_targets("session-delete", Some(extra.provider), session_path, &extra.targets)
+        .is_ok()
+    {
+        return Ok(());
+    }
+    log::warn!(
+        "Quarantine unavailable for {} session {session_path}; falling back to the system trash",
+        extra.provider
+    );
+    let mut iter = extra.targets.iter();
+    let file = iter.next().expect("targets always holds the session file");
+    trash_only(file).map_err(|e| format!("Failed to delete session: {e}"))?;
+    for companion in iter {
+        trash_only(companion).map_err(|e| {
+            format!("The session file was moved to the trash, but its companion file was not: {e}")
+        })?;
+    }
+    Ok(())
+}
+
 /// True if `path` names something under `root` (lexically, or once both are
 /// resolved — `root` itself may sit behind a symlink).
 fn is_under(root: &Path, path: &Path) -> bool {
@@ -326,6 +493,15 @@ pub async fn delete_session(file_path: String) -> Result<(), String> {
                     path,
                 );
             }
+        }
+    }
+
+    // OM-53 providers keep their sessions as standalone `.jsonl` files in
+    // their own stores; a path under one of their roots is resolved by that
+    // provider's validation (quarantine-first, trash-only fallback).
+    if path.is_absolute() && path.extension().and_then(|e| e.to_str()) == Some("jsonl") {
+        if let Some(extra) = resolve_extra_delete_targets(path) {
+            return delete_extra_provider_session(&file_path, extra?);
         }
     }
 
@@ -622,5 +798,174 @@ mod tests {
             .unwrap_err();
         assert_eq!(err, "Session path is outside the provider's session root");
         assert!(real.exists());
+    }
+
+    /// Held quarantine items whose original path is `path`.
+    fn held_items_for(path: &Path) -> Vec<crate::quarantine::QuarantineItem> {
+        let store = crate::quarantine::QuarantineStore::open_default().unwrap();
+        store
+            .list_items()
+            .unwrap()
+            .into_iter()
+            .filter(|item| {
+                item.original_path == path.to_string_lossy()
+                    && item.status == crate::quarantine::QuarantineStatus::Held
+            })
+            .collect()
+    }
+
+    /// OM-53: a Pi session file deletes through the quarantine-first path,
+    /// receipted as Pi, and restores whole (its `parentId` tree is inside
+    /// the one file, so nothing else can be orphaned).
+    #[tokio::test]
+    #[serial]
+    async fn pi_delete_quarantines_and_restores_session_file() {
+        let home = crate::test_utils::SandboxHome::new();
+        let dir = home
+            .path()
+            .join(".pi/agent/sessions/--Users-me-proj--");
+        fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("2026-06-08T20-31-46_abc-123.jsonl");
+        fs::write(&file, "{}\n").unwrap();
+
+        delete_session(file.to_string_lossy().into()).await.unwrap();
+        assert!(!file.exists());
+        let held = held_items_for(&file);
+        assert_eq!(held.len(), 1);
+        assert_eq!(held[0].provider.as_deref(), Some("pi"));
+
+        let store = crate::quarantine::QuarantineStore::open_default().unwrap();
+        store.restore_item(&held[0].id).unwrap();
+        assert!(file.exists());
+    }
+
+    /// OM-53: oh-my-pi shares the Pi format under its own store root.
+    #[tokio::test]
+    #[serial]
+    async fn ompi_delete_quarantines_session_file() {
+        let home = crate::test_utils::SandboxHome::new();
+        let dir = home
+            .path()
+            .join(".omp/agent/sessions/--Users-me-proj--");
+        fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("2026-06-08T20-31-46_def-456.jsonl");
+        fs::write(&file, "{}\n").unwrap();
+
+        delete_session(file.to_string_lossy().into()).await.unwrap();
+        assert!(!file.exists());
+        let held = held_items_for(&file);
+        assert_eq!(held.len(), 1);
+        assert_eq!(held[0].provider.as_deref(), Some("ompi"));
+    }
+
+    /// OM-53: a CodeBuddy session file (no provider index) quarantines.
+    #[tokio::test]
+    #[serial]
+    async fn codebuddy_delete_quarantines_session_file() {
+        let home = crate::test_utils::SandboxHome::new();
+        let dir = home.path().join(".codebuddy/projects/proj-a");
+        fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("sess-1.jsonl");
+        fs::write(&file, "{}\n").unwrap();
+
+        delete_session(file.to_string_lossy().into()).await.unwrap();
+        assert!(!file.exists());
+        let held = held_items_for(&file);
+        assert_eq!(held.len(), 1);
+        assert_eq!(held[0].provider.as_deref(), Some("codebuddy"));
+    }
+
+    /// OM-53: Gemini's current `.jsonl` chats quarantine; the legacy `.json`
+    /// format stays undeletable and untouched.
+    #[tokio::test]
+    #[serial]
+    async fn gemini_delete_quarantines_jsonl_and_refuses_legacy_json() {
+        let home = crate::test_utils::SandboxHome::new();
+        let chats = home.path().join(".gemini/tmp/proj-a/chats");
+        fs::create_dir_all(&chats).unwrap();
+        let current = chats.join("session-1.jsonl");
+        fs::write(&current, "{}\n").unwrap();
+        let legacy = chats.join("session-2.json");
+        fs::write(&legacy, "{}").unwrap();
+
+        delete_session(current.to_string_lossy().into())
+            .await
+            .unwrap();
+        assert!(!current.exists());
+        let held = held_items_for(&current);
+        assert_eq!(held.len(), 1);
+        assert_eq!(held[0].provider.as_deref(), Some("gemini"));
+
+        let err = delete_session(legacy.to_string_lossy().into())
+            .await
+            .unwrap_err();
+        assert_eq!(err, "Only .jsonl session files can be deleted");
+        assert!(legacy.exists());
+    }
+
+    /// OM-53: deleting a Qwen session takes its `.title.json` sidecar with
+    /// it into quarantine, and restore brings both back.
+    #[tokio::test]
+    #[serial]
+    async fn qwen_delete_quarantines_chat_file_and_title_sidecar() {
+        let _home = crate::test_utils::SandboxHome::new();
+        let qwen_home = TempDir::new().unwrap();
+        let previous = std::env::var_os("QWEN_HOME");
+        std::env::set_var("QWEN_HOME", qwen_home.path());
+        let chats = qwen_home.path().join("projects/proj-a/chats");
+        fs::create_dir_all(&chats).unwrap();
+        let file = chats.join("sess-1.jsonl");
+        fs::write(&file, "{}\n").unwrap();
+        let sidecar = chats.join("sess-1.title.json");
+        fs::write(
+            &sidecar,
+            r#"{"version":1,"displayName":"Named","source":"manual"}"#,
+        )
+        .unwrap();
+
+        let result = delete_session(file.to_string_lossy().into()).await;
+        match previous {
+            Some(v) => std::env::set_var("QWEN_HOME", v),
+            None => std::env::remove_var("QWEN_HOME"),
+        }
+        result.unwrap();
+        assert!(!file.exists());
+        assert!(!sidecar.exists());
+        let held_file = held_items_for(&file);
+        let held_sidecar = held_items_for(&sidecar);
+        assert_eq!(held_file.len(), 1);
+        assert_eq!(held_file[0].provider.as_deref(), Some("qwen"));
+        assert_eq!(held_sidecar.len(), 1);
+
+        let store = crate::quarantine::QuarantineStore::open_default().unwrap();
+        store.restore_item(&held_file[0].id).unwrap();
+        store.restore_item(&held_sidecar[0].id).unwrap();
+        assert!(file.exists());
+        assert!(sidecar.exists());
+    }
+
+    /// OM-53: an Open Interpreter rollout quarantines under its own roots.
+    #[tokio::test]
+    #[serial]
+    async fn openinterpreter_delete_quarantines_rollout() {
+        let _home = crate::test_utils::SandboxHome::new();
+        let oi_home = TempDir::new().unwrap();
+        let previous = std::env::var_os("INTERPRETER_HOME");
+        std::env::set_var("INTERPRETER_HOME", oi_home.path());
+        let sessions = oi_home.path().join("sessions");
+        fs::create_dir_all(&sessions).unwrap();
+        let file = sessions.join("rollout-2026-02-21T10-00-00-uuid1.jsonl");
+        fs::write(&file, "{}\n").unwrap();
+
+        let result = delete_session(file.to_string_lossy().into()).await;
+        match previous {
+            Some(v) => std::env::set_var("INTERPRETER_HOME", v),
+            None => std::env::remove_var("INTERPRETER_HOME"),
+        }
+        result.unwrap();
+        assert!(!file.exists());
+        let held = held_items_for(&file);
+        assert_eq!(held.len(), 1);
+        assert_eq!(held[0].provider.as_deref(), Some("openinterpreter"));
     }
 }

@@ -115,7 +115,9 @@ const PROVIDER_SESSION_CAPABILITIES: Record<ProviderId, ProviderSessionCapabilit
     supportsConversationBreakdown: false,
     supportsNativeRename: false,
     supportsResumeCommand: false,
-    supportsSessionDeletion: false,
+    // Standalone `.jsonl` files with no provider index: the backend's
+    // generic path deletes them quarantine-first (OM-53).
+    supportsSessionDeletion: true,
     supportsArchiveCreation: false,
   },
   codex: {
@@ -185,7 +187,10 @@ const PROVIDER_SESSION_CAPABILITIES: Record<ProviderId, ProviderSessionCapabilit
     supportsConversationBreakdown: false,
     supportsNativeRename: false,
     supportsResumeCommand: false,
-    supportsSessionDeletion: false,
+    // Current `.jsonl` chats only — legacy `.json` sessions stay
+    // undeletable; `supportsSessionDeletionForSession` applies that
+    // per-session gate (OM-53).
+    supportsSessionDeletion: true,
     supportsArchiveCreation: false,
   },
   goose: {
@@ -257,21 +262,25 @@ const PROVIDER_SESSION_CAPABILITIES: Record<ProviderId, ProviderSessionCapabilit
     supportsConversationBreakdown: false,
     supportsNativeRename: false,
     supportsResumeCommand: false,
-    supportsSessionDeletion: false,
+    // Pi-format standalone `.jsonl` files (OM-53).
+    supportsSessionDeletion: true,
     supportsArchiveCreation: false,
   },
   openinterpreter: {
     supportsConversationBreakdown: false,
     supportsNativeRename: false,
     supportsResumeCommand: false,
-    supportsSessionDeletion: false,
+    // `rollout-*.jsonl` files under its own session roots (OM-53).
+    supportsSessionDeletion: true,
     supportsArchiveCreation: false,
   },
   pi: {
     supportsConversationBreakdown: false,
     supportsNativeRename: false,
     supportsResumeCommand: false,
-    supportsSessionDeletion: false,
+    // Standalone `.jsonl` files; the `parentId` tree is intra-file, so
+    // deleting one file cannot orphan another session (OM-53).
+    supportsSessionDeletion: true,
     supportsArchiveCreation: false,
   },
   pearai: {
@@ -290,9 +299,13 @@ const PROVIDER_SESSION_CAPABILITIES: Record<ProviderId, ProviderSessionCapabilit
   },
   qwen: {
     supportsConversationBreakdown: false,
-    supportsNativeRename: false,
+    // Qwen Code's own title mechanism is the `<sessionId>.title.json`
+    // sidecar; the backend writes it (OM-53).
+    supportsNativeRename: true,
     supportsResumeCommand: false,
-    supportsSessionDeletion: false,
+    // Standalone `.jsonl` chats; the title sidecar moves with the file
+    // (OM-53).
+    supportsSessionDeletion: true,
     supportsArchiveCreation: false,
   },
   zcode: {
@@ -571,6 +584,22 @@ export function supportsSessionDeletion(provider?: ProviderId | string): boolean
   }
   return PROVIDER_SESSION_CAPABILITIES[provider as ProviderId]
     .supportsSessionDeletion;
+}
+
+/**
+ * Per-session variant of supportsSessionDeletion. Gemini's capability
+ * covers only its current `.jsonl` chats — legacy `.json` sessions must
+ * not be offered a delete the backend refuses (OM-53).
+ */
+export function supportsSessionDeletionForSession(
+  provider: ProviderId | string | undefined,
+  filePath: string | undefined
+): boolean {
+  if (!supportsSessionDeletion(provider)) return false;
+  if (provider === "gemini") {
+    return typeof filePath === "string" && filePath.endsWith(".jsonl");
+  }
+  return true;
 }
 
 export function supportsArchiveCreation(provider?: ProviderId | string): boolean {

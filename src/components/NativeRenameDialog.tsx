@@ -43,7 +43,8 @@ export const NativeRenameDialog: React.FC<NativeRenameDialogProps> = ({
   const isOpenCode = provider === "opencode";
   const isCodex = provider === "codex";
   const isForgeCode = provider === "forgecode";
-  const usesStandaloneTitlePreview = isClaude || isCodex || isOpenCode || isForgeCode;
+  const isQwen = provider === "qwen";
+  const usesStandaloneTitlePreview = isClaude || isCodex || isOpenCode || isForgeCode || isQwen;
 
   // Extract existing title if present. For providers that use a standalone
   // title (OpenCode, Codex, ForgeCode, and Claude `/rename`) the saved name is the title,
@@ -51,14 +52,14 @@ export const NativeRenameDialog: React.FC<NativeRenameDialogProps> = ({
   // arrives empty and a blind save would silently reset the title.
   useEffect(() => {
     if (!open) return;
-    if (isOpenCode || isForgeCode || ((isClaude || isCodex) && isRenamed)) {
+    if (isOpenCode || isForgeCode || isQwen || ((isClaude || isCodex) && isRenamed)) {
       setTitle(currentName);
     } else {
       // Legacy Claude rename used a `[Title] first message` prefix.
       const match = currentName.match(/^\[(.+?)\]/);
       setTitle(match?.[1] ?? "");
     }
-  }, [open, currentName, isClaude, isCodex, isForgeCode, isOpenCode, isRenamed]);
+  }, [open, currentName, isClaude, isCodex, isForgeCode, isOpenCode, isQwen, isRenamed]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -67,7 +68,7 @@ export const NativeRenameDialog: React.FC<NativeRenameDialogProps> = ({
       const result = await renameNative(filePath, title, provider);
       onSuccess?.(
         result.new_title,
-        isClaude || isCodex ? normalizedTitle.length > 0 : !!result.new_title
+        isClaude || isCodex || isQwen ? normalizedTitle.length > 0 : !!result.new_title
       );
       onOpenChange(false);
     } catch {
@@ -93,7 +94,9 @@ export const NativeRenameDialog: React.FC<NativeRenameDialogProps> = ({
                 ? t("session.nativeRename.titleCodex", "Rename in Codex CLI")
               : isForgeCode
                 ? t("session.nativeRename.titleForgeCode", "Rename in ForgeCode")
-                : t("session.nativeRename.title")}
+                : isQwen
+                  ? t("session.nativeRename.titleQwen", "Rename in Qwen Code")
+                  : t("session.nativeRename.title")}
           </DialogTitle>
           <DialogDescription>
             {isOpenCode
@@ -111,7 +114,12 @@ export const NativeRenameDialog: React.FC<NativeRenameDialogProps> = ({
                     "session.nativeRename.descriptionForgeCode",
                     "This updates the ForgeCode conversation title in the Forge database."
                   )
-                : t("session.nativeRename.description")}
+                : isQwen
+                  ? t(
+                      "session.nativeRename.descriptionQwen",
+                      "This updates the Qwen Code session title in its title sidecar file."
+                    )
+                  : t("session.nativeRename.description")}
           </DialogDescription>
         </DialogHeader>
 
@@ -135,7 +143,12 @@ export const NativeRenameDialog: React.FC<NativeRenameDialogProps> = ({
                         "session.nativeRename.warningForgeCode",
                         "This operation updates the ForgeCode conversation title stored in the Forge database."
                       )
-                    : t("session.nativeRename.warning")}
+                    : isQwen
+                      ? t(
+                          "session.nativeRename.warningQwen",
+                          "This operation updates the Qwen Code title sidecar next to the session file. The transcript itself is not modified. The change is reversible."
+                        )
+                      : t("session.nativeRename.warning")}
               </AlertDescription>
             </Alert>
 

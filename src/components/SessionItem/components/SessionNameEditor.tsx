@@ -45,6 +45,7 @@ export const SessionNameEditor: React.FC<SessionNameEditorProps> = ({
   supportsResumeCommand,
   supportsSessionDeletion,
   supportsRevealInFinder,
+  revealInFinderLabel,
   supportsCopyFilePath = true,
   supportsSessionMove,
   inputRef,
@@ -235,10 +236,15 @@ export const SessionNameEditor: React.FC<SessionNameEditorProps> = ({
                         "session.nativeRename.menuItemForgeCode",
                         "Rename in ForgeCode"
                       )
-                    : t(
-                        "session.nativeRename.menuItem",
-                        "Rename in Claude Code"
-                      )}
+                    : providerId === "qwen"
+                      ? t(
+                          "session.nativeRename.menuItemQwen",
+                          "Rename in Qwen Code"
+                        )
+                      : t(
+                          "session.nativeRename.menuItem",
+                          "Rename in Claude Code"
+                        )}
               </DropdownMenuItem>
             </>
           )}
@@ -262,7 +268,7 @@ export const SessionNameEditor: React.FC<SessionNameEditorProps> = ({
           {supportsRevealInFinder && (
             <DropdownMenuItem onClick={onRevealInFinder}>
               <FolderOpen className="w-3.5 h-3.5 mr-2" />
-              {t("session.showJsonlFile", "Show JSONL File")}
+              {revealInFinderLabel ?? t("session.showJsonlFile", "Show JSONL File")}
             </DropdownMenuItem>
           )}
           {supportsSessionMove && (

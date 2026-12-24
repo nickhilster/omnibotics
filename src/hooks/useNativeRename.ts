@@ -77,7 +77,12 @@ export const useNativeRename = (): UseNativeRenameReturn => {
         }
       }
 
-      if (provider !== "claude" && provider !== "codex" && provider !== "forgecode") {
+      if (
+        provider !== "claude" &&
+        provider !== "codex" &&
+        provider !== "forgecode" &&
+        provider !== "qwen"
+      ) {
         const errorMessage = `Native rename is not supported for provider: ${provider}`;
         setError(errorMessage);
         throw new Error(errorMessage);
@@ -89,8 +94,11 @@ export const useNativeRename = (): UseNativeRenameReturn => {
         throw new Error(errorMessage);
       }
 
-      // Claude and Codex sessions are filesystem-backed and require absolute paths.
-      if ((provider === "claude" || provider === "codex") && !isAbsolutePath(filePath)) {
+      // Claude, Codex and Qwen sessions are filesystem-backed and require absolute paths.
+      if (
+        (provider === "claude" || provider === "codex" || provider === "qwen") &&
+        !isAbsolutePath(filePath)
+      ) {
         const errorMessage = "Invalid file path: must be an absolute path";
         setError(errorMessage);
         throw new Error(errorMessage);

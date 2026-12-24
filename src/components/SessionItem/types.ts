@@ -57,6 +57,8 @@ export interface SessionNameEditorProps {
   supportsResumeCommand: boolean;
   supportsSessionDeletion: boolean;
   supportsRevealInFinder: boolean;
+  /** What the reveal item says — names the actual target (OM-53). */
+  revealInFinderLabel?: string;
   /** The session is a file whose path can be copied (default: it is). */
   supportsCopyFilePath?: boolean;
   supportsSessionMove: boolean;

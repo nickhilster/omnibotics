@@ -33,6 +33,8 @@ interface SessionContextMenuProps {
   supportsResumeCommand: boolean;
   supportsSessionDeletion: boolean;
   supportsRevealInFinder: boolean;
+  /** What the reveal item says — names the actual target (OM-53). */
+  revealInFinderLabel?: string;
   /** The session is a file whose path can be copied (default: it is). */
   supportsCopyFilePath?: boolean;
   supportsSessionMove: boolean;
@@ -82,6 +84,7 @@ export const SessionContextMenu: React.FC<SessionContextMenuProps> = ({
   supportsResumeCommand,
   supportsSessionDeletion,
   supportsRevealInFinder,
+  revealInFinderLabel,
   supportsCopyFilePath = true,
   supportsSessionMove,
   providerId,
@@ -201,7 +204,9 @@ export const SessionContextMenu: React.FC<SessionContextMenuProps> = ({
         ? t("session.nativeRename.menuItemCodex", "Rename in Codex CLI")
         : providerId === "forgecode"
           ? t("session.nativeRename.menuItemForgeCode", "Rename in ForgeCode")
-          : t("session.nativeRename.menuItem", "Rename in Claude Code");
+          : providerId === "qwen"
+            ? t("session.nativeRename.menuItemQwen", "Rename in Qwen Code")
+            : t("session.nativeRename.menuItem", "Rename in Claude Code");
   const nativeRenameHint =
     providerId === "opencode"
       ? t("session.nativeRename.tooltipOpenCode")
@@ -209,7 +214,9 @@ export const SessionContextMenu: React.FC<SessionContextMenuProps> = ({
         ? t("session.nativeRename.tooltipCodex")
         : providerId === "forgecode"
           ? t("session.nativeRename.tooltipForgeCode")
-          : t("session.nativeRename.tooltip");
+          : providerId === "qwen"
+            ? t("session.nativeRename.tooltipQwen")
+            : t("session.nativeRename.tooltip");
 
   const handleAction = (handler: ((e: React.MouseEvent) => void) | (() => void)) => {
     return (e: React.MouseEvent) => {
@@ -314,7 +321,7 @@ export const SessionContextMenu: React.FC<SessionContextMenuProps> = ({
         {supportsRevealInFinder && (
           <button type="button" role="menuitem" onClick={handleAction(onRevealInFinder)} className={menuItemClass}>
             <FolderOpen className="w-3.5 h-3.5" />
-            <span>{t("session.showJsonlFile", "Show JSONL File")}</span>
+            <span>{revealInFinderLabel ?? t("session.showJsonlFile", "Show JSONL File")}</span>
           </button>
         )}
 

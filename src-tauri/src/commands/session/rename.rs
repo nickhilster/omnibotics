@@ -111,6 +111,12 @@ pub async fn rename_session_native(
         return crate::providers::codex::rename_session_title(&file_path, &new_title);
     }
 
+    // Qwen Code titles live in the `<sessionId>.title.json` sidecar (OM-53);
+    // the writer confines the path to the Qwen store layout itself.
+    if crate::providers::qwen::is_session_path(std::path::Path::new(&file_path)) {
+        return crate::providers::qwen::rename_session_title(&file_path, &new_title);
+    }
+
     // 2. Validate file path is within ~/.claude directory (security: prevent path traversal)
     validate_claude_path(&file_path)?;
 
