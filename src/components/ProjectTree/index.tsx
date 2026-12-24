@@ -3,6 +3,8 @@ import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useSt
 import {
   Blocks,
   Bot,
+  ChevronDown,
+  ChevronRight,
   CircleQuestionMark,
   Folder,
   LoaderCircle,
@@ -129,6 +131,10 @@ export const ProjectTree: React.FC<ProjectTreeProps> = ({
   const fmt = useFormat();
   const keyboardHelpId = `${asideId}-keyboard-help`;
   const projectsHeadingId = `${asideId}-projects-heading`;
+  const projectsBodyId = `${asideId}-projects-body`;
+  // Sidebar section collapse (OM-56): persisted view preference.
+  const projectsSectionCollapsed = useAppStore((s) => s.projectsSectionCollapsed);
+  const setProjectsSectionCollapsed = useAppStore((s) => s.setProjectsSectionCollapsed);
   const isGlobalStatsActive = libraryItem === "globalStats";
   const activeProviders = useAppStore((state) => state.activeProviders);
   const detectedProviders = useAppStore((state) => state.providers);
@@ -1058,7 +1064,20 @@ export const ProjectTree: React.FC<ProjectTreeProps> = ({
           <section aria-labelledby={projectsHeadingId} aria-busy={projectsPending} className="px-2 pb-2">
             <div className="flex items-center justify-between px-2 pt-1.5 pb-1">
               <h2 id={projectsHeadingId} className="text-caption font-medium text-muted-foreground">
-                {t("project.projects")}
+                <button
+                  type="button"
+                  aria-expanded={!projectsSectionCollapsed}
+                  aria-controls={projectsBodyId}
+                  onClick={() => void setProjectsSectionCollapsed(!projectsSectionCollapsed)}
+                  className="flex items-center gap-1 rounded outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  {t("project.projects")}
+                  {projectsSectionCollapsed ? (
+                    <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  ) : (
+                    <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+                  )}
+                </button>
               </h2>
               <div className="flex items-center gap-2">
                 {/* Providers (OM-20): always visible, whatever the project
@@ -1094,6 +1113,8 @@ export const ProjectTree: React.FC<ProjectTreeProps> = ({
                 {projectCountKnown && <span className="text-caption tabular-nums text-muted-foreground">{filteredProjects.length}</span>}
               </div>
             </div>
+            {!projectsSectionCollapsed && (
+              <div id={projectsBodyId}>
             <div className="flex items-center gap-1 pb-1">
               <div className="relative min-w-0 flex-1">
                 <Search
@@ -1217,6 +1238,8 @@ export const ProjectTree: React.FC<ProjectTreeProps> = ({
                   inlineSessions={inlineSessions}
                   isSelectionRetained={isSelectionRetained}
                 />
+              </div>
+            )}
               </div>
             )}
           </section>

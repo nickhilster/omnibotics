@@ -51,6 +51,10 @@ export const LibrarySection: React.FC<LibrarySectionProps> = ({
   const { t } = useTranslation();
   const fmt = useFormat();
   const headingId = useId();
+  // Sidebar section collapse (OM-56): persisted view preference.
+  const librarySectionCollapsed = useAppStore((s) => s.librarySectionCollapsed);
+  const setLibrarySectionCollapsed = useAppStore((s) => s.setLibrarySectionCollapsed);
+  const bodyId = `${headingId}-body`;
   const recent = useAppStore((s) => s.recentSessions);
   const userMetadata = useAppStore((s) => s.userMetadata);
   const loadedSessions = useAppStore((s) => s.sessions);
@@ -72,9 +76,23 @@ export const LibrarySection: React.FC<LibrarySectionProps> = ({
   return (
     <nav aria-labelledby={headingId} className="px-2 pt-1.5 pb-1">
       <h2 id={headingId} className="px-2 pb-1 text-caption font-medium text-muted-foreground">
-        {t("project.library.title")}
+        <button
+          type="button"
+          aria-expanded={!librarySectionCollapsed}
+          aria-controls={bodyId}
+          onClick={() => void setLibrarySectionCollapsed(!librarySectionCollapsed)}
+          className="flex items-center gap-1 rounded outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          {t("project.library.title")}
+          {librarySectionCollapsed ? (
+            <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+          ) : (
+            <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+          )}
+        </button>
       </h2>
-      <ul>
+      {!librarySectionCollapsed && (
+      <ul id={bodyId}>
         <li>
           <DisclosureRow
             icon={SCREEN_ICONS.recent}
@@ -193,6 +211,7 @@ export const LibrarySection: React.FC<LibrarySectionProps> = ({
           </li>
         )}
       </ul>
+      )}
     </nav>
   );
 };

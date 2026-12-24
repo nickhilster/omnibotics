@@ -57,6 +57,13 @@ export interface SettingsSliceState {
    * preference only — it never changes a provider's enabled state.
    */
   providersOnlyDetected: boolean;
+  /**
+   * Sidebar section collapse (OM-56): the Library and Projects section
+   * headers toggle their bodies; the choice persists like the other view
+   * preferences. The collapsed rail is a separate layout and unaffected.
+   */
+  librarySectionCollapsed: boolean;
+  projectsSectionCollapsed: boolean;
 }
 
 export interface SettingsSliceActions {
@@ -80,6 +87,8 @@ export interface SettingsSliceActions {
   setExpandLongMessages: (expand: boolean) => Promise<void>;
   toggleExpandLongMessages: () => void;
   setProvidersOnlyDetected: (only: boolean) => Promise<void>;
+  setLibrarySectionCollapsed: (collapsed: boolean) => Promise<void>;
+  setProjectsSectionCollapsed: (collapsed: boolean) => Promise<void>;
   /**
    * Apply preference `key` saved by another window (`settings.json` keys this
    * store holds): in memory only - that window saved it. Unknown keys and
@@ -141,6 +150,8 @@ const initialSettingsState: SettingsSliceState = {
   showInlineTokenUsage: false,
   expandLongMessages: false,
   providersOnlyDetected: false,
+  librarySectionCollapsed: false,
+  projectsSectionCollapsed: false,
 };
 
 // ============================================================================
@@ -261,6 +272,8 @@ export const createSettingsSlice: StateCreator<
       const savedInlineTokenUsage = await store.get<boolean>("showInlineTokenUsage");
       const savedExpandLongMessages = await store.get<boolean>("expandLongMessages");
       const savedProvidersOnlyDetected = await store.get<boolean>("providersOnlyDetected");
+      const savedLibrarySectionCollapsed = await store.get<boolean>("librarySectionCollapsed");
+      const savedProjectsSectionCollapsed = await store.get<boolean>("projectsSectionCollapsed");
       set({
         fontScale: normalizeFontScale(savedFontScale),
         uiScale: normalizeUiScale(savedUiScale),
@@ -269,6 +282,8 @@ export const createSettingsSlice: StateCreator<
         showInlineTokenUsage: savedInlineTokenUsage === true,
         expandLongMessages: savedExpandLongMessages === true,
         providersOnlyDetected: savedProvidersOnlyDetected === true,
+        librarySectionCollapsed: savedLibrarySectionCollapsed === true,
+        projectsSectionCollapsed: savedProjectsSectionCollapsed === true,
       });
     } catch (error) {
       console.warn("Failed to load persisted settings:", error);
@@ -368,6 +383,28 @@ export const createSettingsSlice: StateCreator<
     }
   },
 
+  setLibrarySectionCollapsed: async (collapsed: boolean) => {
+    set({ librarySectionCollapsed: collapsed });
+
+    try {
+      await saveSetting("librarySectionCollapsed", collapsed);
+    } catch (error) {
+      // Intentionally non-blocking: the section is already toggled in-memory.
+      console.warn("Failed to save library section collapse setting:", error);
+    }
+  },
+
+  setProjectsSectionCollapsed: async (collapsed: boolean) => {
+    set({ projectsSectionCollapsed: collapsed });
+
+    try {
+      await saveSetting("projectsSectionCollapsed", collapsed);
+    } catch (error) {
+      // Intentionally non-blocking: the section is already toggled in-memory.
+      console.warn("Failed to save projects section collapse setting:", error);
+    }
+  },
+
   applySharedSetting: (key: string, value: unknown) => {
     switch (key) {
       case "fontScale":
@@ -390,6 +427,12 @@ export const createSettingsSlice: StateCreator<
         return;
       case "providersOnlyDetected":
         set({ providersOnlyDetected: value === true });
+        return;
+      case "librarySectionCollapsed":
+        set({ librarySectionCollapsed: value === true });
+        return;
+      case "projectsSectionCollapsed":
+        set({ projectsSectionCollapsed: value === true });
         return;
       case "sessionSortOrder":
         if (value === "newest" || value === "oldest") set({ sessionSortOrder: value });
