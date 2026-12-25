@@ -321,6 +321,7 @@ fn run_tauri() {
             get_claude_json_config,
             activity::get_live_activity,
             activity::notify_session_completed,
+            activity::notify_session_attention,
             // Task catalogue commands (OM-27): prepare/approve/record/list/delete
             prepare_task,
             approve_task,

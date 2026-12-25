@@ -10,7 +10,7 @@
  * test (each section's own rendering has its own suite).
  */
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { UnifiedSettingsManager } from "./UnifiedSettingsManager";
 import {
   consumeRequestedSettingsSection,
@@ -101,6 +101,9 @@ async function openManager() {
 }
 
 beforeEach(() => {
+  // Settings schedules a delayed scroll after navigation. Keep it inside
+  // this test's DOM lifetime.
+  vi.useFakeTimers();
   apiMock.mockReset();
   openModal.mockClear();
   apiMock.mockResolvedValue(fixture());
@@ -108,6 +111,11 @@ beforeEach(() => {
   useAppStore.setState({ settingsArea: "app" });
   // jsdom has no scrollIntoView; the manager scrolls the target card in.
   Element.prototype.scrollIntoView = vi.fn();
+});
+
+afterEach(() => {
+  vi.clearAllTimers();
+  vi.useRealTimers();
 });
 
 describe("openSettingsSection expands its target on arrival (OM-40)", () => {

@@ -46,6 +46,47 @@ export function completionKeys(rows: ActivityRow[], now: number): string[] {
   });
 }
 
+/** Only a directly observed transition into live waiting can alert. Missing
+ * evidence leaves the previous observation intact, avoiding replay alerts. */
+export function attentionTransitions(
+  rows: ActivityRow[], now: number, previous: Map<string, { value: boolean; at: number }>,
+): string[] {
+  const transitions: string[] = [];
+  for (const row of rows) {
+    if (row.agent !== "Claude" || !row.providerActivity ||
+      row.timestampMs <= 0 || row.timestampMs > now || now - row.timestampMs > 120_000) continue;
+    const waiting = row.providerActivity === "attention" &&
+      ["approval", "input", "attention"].includes(row.reason);
+    if (row.providerActivity === "attention" && !waiting) continue;
+    const prior = previous.get(row.key);
+    if (waiting && prior?.value === false && now - prior.at <= 120_000) transitions.push(row.key);
+    previous.set(row.key, { value: waiting, at: now });
+  }
+  return transitions;
+}
+
+/** Claude's live done status has no event timestamp. Require a previously
+ * observed active turn before treating it as a new completion. */
+export function claudeCompletionTransitions(
+  rows: ActivityRow[], now: number, previous: Map<string, { value: boolean; at: number }>,
+): string[] {
+  const transitions: string[] = [];
+  for (const row of rows) {
+    if (row.agent !== "Claude" || !row.providerActivity ||
+      row.timestampMs <= 0 || row.timestampMs > now || now - row.timestampMs > 120_000) continue;
+    if (row.providerActivity === "active" || row.providerActivity === "attention") {
+      previous.set(row.key, { value: true, at: now });
+    } else if (row.providerActivity === "completed") {
+      const prior = previous.get(row.key);
+      if (prior?.value === true && now - prior.at <= 120_000 && row.reason === "completed") transitions.push(row.key);
+      previous.set(row.key, { value: false, at: now });
+    } else if (row.providerActivity === "idle") {
+      previous.set(row.key, { value: false, at: now });
+    }
+  }
+  return transitions;
+}
+
 export function useActivityNotifications() {
   const settings = useActivityNotificationSettings();
   useEffect(() => {
@@ -55,11 +96,15 @@ export function useActivityNotifications() {
     let warned = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const seen = new Set<string>();
+    const attention = new Map<string, { value: boolean; at: number }>();
+    const claudeTurns = new Map<string, { value: boolean; at: number }>();
     const poll = async () => {
       try {
         const snapshot = await api<ActivitySnapshot>("get_live_activity");
         if (disposed) return;
         const keys = completionKeys(snapshot.rows, snapshot.collectedAtMs);
+        const waiting = attentionTransitions(snapshot.rows, snapshot.collectedAtMs, attention);
+        const completed = claudeCompletionTransitions(snapshot.rows, snapshot.collectedAtMs, claudeTurns);
         for (const key of keys) {
           if (disposed) return;
           if (initialized && !seen.has(key)) {
@@ -71,10 +116,30 @@ export function useActivityNotifications() {
           }
           seen.add(key);
         }
+        const commands = [
+          ...waiting.map(() => "notify_session_attention"),
+          ...completed.map(() => "notify_session_completed"),
+        ];
+        for (const command of commands) {
+          if (disposed) return;
+          if (initialized) {
+            try { await api(command); }
+            catch {
+              if (!warned && !disposed) toast.error("Desktop notification could not be delivered");
+              warned = true;
+            }
+          }
+        }
         initialized = true;
         // Keys are only eligible for two minutes. Bound memory across long runs.
         if (seen.size > 1024) {
           for (const key of [...seen].slice(0, seen.size - 512)) seen.delete(key);
+        }
+        if (attention.size > 2048) {
+          for (const key of [...attention.keys()].slice(0, attention.size - 1024)) attention.delete(key);
+        }
+        if (claudeTurns.size > 2048) {
+          for (const key of [...claudeTurns.keys()].slice(0, claudeTurns.size - 1024)) claudeTurns.delete(key);
         }
       } catch { /* An unavailable collector cannot establish a transition. */ }
       finally { if (!disposed) timer = setTimeout(poll, INTERVAL_MS); }

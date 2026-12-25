@@ -7,8 +7,9 @@ export interface ActivityRow {
   activity: string;
   timestampMs: number;
   evidence: string;
-  reason: "completed" | "ended" | "working" | "stale" | "issue" | "unknown";
+  reason: "completed" | "ended" | "working" | "stale" | "issue" | "unknown" | "approval" | "input" | "attention";
   completionEventMs: number | null;
+  providerActivity?: "attention" | "active" | "idle" | "completed" | null;
   project: string | null;
 }
 
@@ -19,6 +20,9 @@ export const reasonLabels: Record<ActivityRow["reason"], string> = {
   stale: "Evidence is stale; current state is unconfirmed",
   issue: "Provider reported an issue",
   unknown: "No verified waiting reason is available",
+  approval: "Provider requested approval",
+  input: "Provider requested input",
+  attention: "Provider reports that attention is needed",
 };
 
 export interface ActivitySnapshot {

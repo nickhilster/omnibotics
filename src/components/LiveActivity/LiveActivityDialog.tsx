@@ -129,7 +129,7 @@ export function LiveActivityDialog() {
           <label className="flex items-center gap-2">
             <input type="checkbox" checked={(notificationSettings & 1) !== 0}
               onChange={(e) => setActivityNotificationSetting(1, e.target.checked)} />
-            {t("activity.notifyComplete", "Notify when a Codex turn completes")}
+            {t("activity.notifyEvents", "Notify when Codex or Claude completes, or Claude needs attention")}
           </label>
           <label className="flex items-center gap-2">
             <input type="checkbox" checked={(notificationSettings & 2) !== 0}

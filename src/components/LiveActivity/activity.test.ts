@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { completionKeys } from "./notifications";
+import { attentionTransitions, claudeCompletionTransitions, completionKeys } from "./notifications";
 import { evidenceAge, groupActivity, type ActivityRow } from "./types";
 
 const row = (overrides: Partial<ActivityRow> = {}): ActivityRow => ({
@@ -34,5 +34,30 @@ describe("activity evidence", () => {
     ], 150_000)).toEqual(["codex:a:100000"]);
     expect(completionKeys([row()], 220_001)).toEqual([]);
     expect(completionKeys([row()], 99_999)).toEqual([]);
+  });
+  it("alerts only on observed live transitions and preserves state across gaps", () => {
+    const previous = new Map<string, { value: boolean; at: number }>();
+    const active = row({ agent: "Claude", providerActivity: "active", reason: "working" });
+    const waiting = row({ agent: "Claude", providerActivity: "attention", reason: "approval" });
+    expect(attentionTransitions([waiting], 110_000, previous)).toEqual([]);
+    expect(attentionTransitions([], 110_000, previous)).toEqual([]);
+    expect(attentionTransitions([waiting], 110_000, previous)).toEqual([]);
+    expect(attentionTransitions([active], 110_000, previous)).toEqual([]);
+    expect(attentionTransitions([waiting], 220_001, previous)).toEqual([]);
+    expect(attentionTransitions([waiting], 110_000, previous)).toEqual([waiting.key]);
+    expect(attentionTransitions([waiting], 110_000, previous)).toEqual([]);
+    expect(attentionTransitions([row({ ...active, providerActivity: null })], 110_000, previous)).toEqual([]);
+    expect(attentionTransitions([waiting], 110_000, previous)).toEqual([]);
+  });
+  it("requires a recent active Claude turn before notifying completion", () => {
+    const previous = new Map<string, { value: boolean; at: number }>();
+    const active = row({ agent: "Claude", providerActivity: "active", reason: "working" });
+    const done = row({ agent: "Claude", providerActivity: "completed", reason: "completed" });
+    expect(claudeCompletionTransitions([done], 110_000, previous)).toEqual([]);
+    expect(claudeCompletionTransitions([active], 110_000, previous)).toEqual([]);
+    expect(claudeCompletionTransitions([done], 110_000, previous)).toEqual([done.key]);
+    expect(claudeCompletionTransitions([done], 110_000, previous)).toEqual([]);
+    claudeCompletionTransitions([active], 110_000, previous);
+    expect(claudeCompletionTransitions([done], 230_001, previous)).toEqual([]);
   });
 });

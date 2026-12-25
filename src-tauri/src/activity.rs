@@ -32,6 +32,7 @@ pub struct ActivityRow {
     pub evidence: String,
     pub reason: &'static str,
     pub completion_event_ms: Option<i64>,
+    pub provider_activity: Option<&'static str>,
     pub project: Option<String>,
 }
 
@@ -93,7 +94,18 @@ fn row(
     project: Option<String>,
 ) -> ActivityRow {
     let (state, activity) = status;
-    let key = format!("{:x}", Sha256::digest(format!("{agent}\0{id}").as_bytes()));
+    let normalized_id = if agent == "Claude" {
+        Path::new(id)
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or("")
+    } else {
+        id
+    };
+    let key = format!(
+        "{:x}",
+        Sha256::digest(format!("{agent}\0{normalized_id}").as_bytes())
+    );
     ActivityRow {
         key,
         session_id: if crate::task_catalogue::credential_preflight_match(id).is_some() {
@@ -122,6 +134,7 @@ fn row(
             _ => "unknown",
         },
         completion_event_ms: None,
+        provider_activity: None,
         project: project.filter(|p| crate::task_catalogue::credential_preflight_match(p).is_none()),
     }
 }
@@ -513,6 +526,22 @@ fn expire_reasons(rows: &mut [ActivityRow], now: i64) {
     }
 }
 
+fn sort_rows(rows: &mut [ActivityRow]) {
+    rows.sort_by(|a, b| {
+        let rank = |s: &str| match s {
+            "Waiting" => 0,
+            "Working" => 1,
+            "Check" => 2,
+            "Recent" => 3,
+            "Unconfirmed" => 4,
+            _ => 5,
+        };
+        rank(&a.state)
+            .cmp(&rank(&b.state))
+            .then_with(|| b.timestamp_ms.cmp(&a.timestamp_ms))
+    });
+}
+
 pub fn collect_at(home: &Path, now: i64) -> ActivitySnapshot {
     let codex = std::env::var_os("CODEX_HOME")
         .map(PathBuf::from)
@@ -558,18 +587,7 @@ pub fn collect_at(home: &Path, now: i64) -> ActivitySnapshot {
         }
     }
     expire_reasons(&mut rows, now);
-    rows.sort_by(|a, b| {
-        let rank = |s: &str| match s {
-            "Working" => 0,
-            "Check" => 1,
-            "Recent" => 2,
-            "Unconfirmed" => 3,
-            _ => 4,
-        };
-        rank(&a.state)
-            .cmp(&rank(&b.state))
-            .then_with(|| b.timestamp_ms.cmp(&a.timestamp_ms))
-    });
+    sort_rows(&mut rows);
     rows.truncate(MAX_ROWS);
     ActivitySnapshot {
         rows,
@@ -581,10 +599,34 @@ pub fn collect_at(home: &Path, now: i64) -> ActivitySnapshot {
 #[tauri::command]
 pub async fn get_live_activity() -> Result<ActivitySnapshot, String> {
     let home = crate::utils::home_dir().ok_or("Home directory unavailable")?;
-    tauri::async_runtime::spawn_blocking(move || collect_at(&home, now_seconds()))
-        .await
-        .map_err(|_| "Activity collection failed".to_string())
+    let live = claude_live::read().await;
+    tauri::async_runtime::spawn_blocking(move || {
+        let now = now_seconds();
+        let mut snapshot = collect_at(&home, now);
+        let live_available = live.is_some();
+        if let Some(live) = live {
+            claude_live::apply(&mut snapshot.rows, live, now);
+        }
+        sort_rows(&mut snapshot.rows);
+        snapshot.rows.truncate(MAX_ROWS);
+        snapshot.coverage.push(Coverage {
+            agent: "Claude agent view".into(),
+            status: if live_available {
+                "available"
+            } else {
+                "unavailable"
+            }
+            .into(),
+            last_seen_ms: live_available.then_some(now * 1000),
+        });
+        snapshot
+    })
+    .await
+    .map_err(|_| "Activity collection failed".to_string())
 }
+
+#[path = "activity_claude_live.rs"]
+mod claude_live;
 
 /// Fixed text only. No session content is sent to the operating system.
 #[tauri::command]
@@ -593,7 +635,19 @@ pub fn notify_session_completed(app: tauri::AppHandle) -> Result<(), String> {
     app.notification()
         .builder()
         .title("Omnibotics")
-        .body("A Codex session completed a turn. Open Live activity to review it.")
+        .body("A session completed a turn. Open Live activity to review it.")
+        .show()
+        .map_err(|_| "Desktop notification could not be delivered".to_string())
+}
+
+/// Fixed text only. The provider retains control of all permission decisions.
+#[tauri::command]
+pub fn notify_session_attention(app: tauri::AppHandle) -> Result<(), String> {
+    use tauri_plugin_notification::NotificationExt;
+    app.notification()
+        .builder()
+        .title("Omnibotics")
+        .body("A Claude session needs your attention. Open Live activity to review it.")
         .show()
         .map_err(|_| "Desktop notification could not be delivered".to_string())
 }

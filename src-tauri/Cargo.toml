@@ -63,7 +63,7 @@ zip = { version = "9.7.3", default-features = false, features = ["deflate-flate2
 
 # Tauri already uses Tokio. Project scans share an asynchronous admission
 # limit across desktop windows. Only the server needs signal handling.
-tokio = { version = "1.0", features = ["sync", "time"] }
+tokio = { version = "1.0", features = ["sync", "time", "process", "io-util"] }
 
 # WebUI server mode (optional)
 argon2 = { version = "0.5", optional = true }

@@ -7,8 +7,8 @@ Omnibotics implements a native, read-only adapter for the normalized
 The source inspected was `session_activity.py` in the local checkout. The
 adapter runs in the existing Rust process and returns keys, provider, title,
 project, state, activity, evidence, timestamps and a bounded reason code.
-It does not launch Python or depend on the dashboard UI. This keeps the
-desktop and WebUI on the same collector, with no second process to supervise.
+It does not launch Python or depend on the dashboard UI. Desktop and WebUI
+share the collector. Claude status queries use a short-lived CLI process.
 The adapter is independently implemented and may diverge from the source.
 Changes to the upstream contract should be reviewed explicitly.
 
@@ -18,9 +18,14 @@ Changes to the upstream contract should be reviewed explicitly.
   A started turn is working for up to 120 seconds after the last lifecycle
   signal. Completion, abortion and errors remain distinct. A running process
   alone proves nothing about a turn.
-- Claude uses response stop metadata and recent user-turn markers. An ended
-  response is observable; other recent records do not establish an active
-  turn or an approval request.
+- Claude uses response stop metadata and recent user-turn markers as a
+  fallback. When the Claude CLI is available, the documented
+  [`claude agents --json --all` interface](https://code.claude.com/docs/en/agent-view#read-session-state-from-a-script)
+  supplies session state and explicit waiting reasons. A permission prompt
+  means approval is requested, and input needed means input is requested.
+  Other blocked states are labelled as general attention. Conflicting
+  reports are unconfirmed. A live observation is labelled with its
+  observation time, which can differ from the time the request began.
 - Hermes uses a matching unexpired turn lease for working status. Session
   metadata alone establishes only recent or ended state. Unmatched leases
   cannot create a session.
@@ -31,9 +36,17 @@ Changes to the upstream contract should be reviewed explicitly.
   64 rows from the last hour, plus matching current Hermes leases. A missing
   or incompatible store is shown as unavailable. Claude discovery is capped
   at 20,000 entries and reports partial coverage when capped.
-- No persisted approval-request signal has been verified for these sources.
-  The view reports an unknown waiting reason when it cannot establish one.
-  Approval decisions remain in the provider's own tool.
+- No persisted approval-request signal has been verified for the other
+  providers. The view reports an unknown waiting reason when it cannot
+  establish one. Approval decisions remain in the provider's own tool.
+
+The Claude adapter runs the locally installed CLI without a shell, with fixed
+arguments, a four-second timeout, a 2 MiB output limit and a 30-second cache.
+It retains only session identifiers, working directories and status fields.
+Unavailable or incompatible CLI output falls back to the transcript metadata.
+For background states without a live process, the last transcript time bounds
+freshness. The view reports CLI availability separately. No provider settings
+are changed.
 
 The toolbar opens Live activity. Project grouping uses the recorded working
 directory and links through the existing provider session reader when a
@@ -41,11 +54,14 @@ matching project and session exist. A missing project remains visible as
 unknown. Opening a session does not send a turn.
 
 The open dialog polls every 10 seconds while visible. Opt-in desktop
-notifications poll every 15 seconds while the main app is open, with a
-baseline on enable and a deduplication key per explicit fresh Codex completion.
-Quiet mode suspends polling. Notifications use fixed text and contain no
-session title or transcript. There is no notification for inferred attention,
-stale evidence, or aborted turns. The WebUI does not send OS notifications.
+notifications poll every 15 seconds while the main app is open. Codex
+completions use a fresh event key. Claude completions and attention requests
+require a recently observed change in provider-reported state. A newly seen
+waiting or completed session is baselined, and missing evidence cannot
+generate a transition. Quiet mode suspends polling. Notifications use fixed
+text and contain no session title or transcript. There is no notification for
+inferred attention, stale evidence, or aborted turns. The WebUI does not send
+OS notifications.
 
 The adapter reads at most 384 KiB per rollout, caches only projected lifecycle
 metadata by file metadata, and bounds discovery and row counts. It never emits

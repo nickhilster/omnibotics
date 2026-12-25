@@ -48,4 +48,42 @@ describe("local activity notifications", () => {
     expect(localStorage.getItem("omnibotics.activityNotifications")).toBe("3");
     unmount();
   });
+
+  it("delivers only observed Claude transitions and never passes session content", async () => {
+    const current = snapshot(100_000);
+    const row = current.rows[0];
+    row.agent = "Claude";
+    row.providerActivity = "active";
+    row.reason = "working";
+    vi.mocked(api).mockImplementation(async (command) =>
+      command === "get_live_activity" ? current : undefined);
+    const { unmount } = renderHook(() => useActivityNotifications());
+    await act(async () => { setActivityNotificationSetting(1, true); });
+    row.providerActivity = "attention";
+    row.reason = "approval";
+    await act(async () => { await vi.advanceTimersByTimeAsync(15_000); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(15_000); });
+    expect(vi.mocked(api).mock.calls.filter(([command]) => command === "notify_session_attention"))
+      .toEqual([["notify_session_attention"]]);
+    row.providerActivity = "completed";
+    row.reason = "completed";
+    await act(async () => { await vi.advanceTimersByTimeAsync(15_000); });
+    expect(vi.mocked(api).mock.calls.filter(([command]) => command === "notify_session_completed"))
+      .toEqual([["notify_session_completed"]]);
+    unmount();
+  });
+
+  it("restores quiet mode and baselines after a restart", async () => {
+    localStorage.setItem("omnibotics.activityNotifications", "3");
+    vi.mocked(api).mockResolvedValue(snapshot(100_000));
+    const first = renderHook(() => useActivityNotifications());
+    await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
+    expect(api).not.toHaveBeenCalled();
+    first.unmount();
+    const second = renderHook(() => useActivityNotifications());
+    expect(api).not.toHaveBeenCalled();
+    await act(async () => { setActivityNotificationSetting(2, false); });
+    expect(vi.mocked(api).mock.calls.map(([command]) => command)).toEqual(["get_live_activity"]);
+    second.unmount();
+  });
 });

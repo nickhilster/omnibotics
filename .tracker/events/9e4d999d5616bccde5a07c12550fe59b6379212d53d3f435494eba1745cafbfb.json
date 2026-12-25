@@ -1,0 +1,57 @@
+{
+  "eventVersion": 1,
+  "eventId": "9e4d999d5616bccde5a07c12550fe59b6379212d53d3f435494eba1745cafbfb",
+  "type": "issue.commented",
+  "createdAt": "2026-12-25T13:59:52.427Z",
+  "repository": {
+    "path": "/home/nikhil/dev/omnilogue-fork",
+    "name": "omnilogue-fork",
+    "idPrefix": "OM"
+  },
+  "issueId": "OM-65",
+  "payload": {
+    "comment": {
+      "author": "nikhil",
+      "date": "2026-12-25T13:59:52.427Z",
+      "text": "Added observed Claude attention and completion transitions alongside Codex completion events. Default-off settings, quiet-mode restart, transition filtering, replay baselines and fixed OS payloads are tested. Native smoke test delivered both notification bodies to Ubuntu notification D-Bus. Windows and macOS desktop delivery remain unverified, so this stays In Progress. The installed Claude CLI returned no sessions during smoke testing; live transitions were exercised with fixtures."
+    },
+    "issue": {
+      "id": "OM-65",
+      "title": "Offer opt-in local session notifications",
+      "status": "In Progress",
+      "statusType": "started",
+      "priority": "low",
+      "labels": [
+        "layer-plan",
+        "ui"
+      ],
+      "assignee": null,
+      "createdBy": null,
+      "project": "Omnilogue (TeamBotics fork)",
+      "milestone": null,
+      "initiative": null,
+      "cycle": null,
+      "parent": null,
+      "createdAt": "2026-12-25T10:32:33.547Z",
+      "updatedAt": "2026-12-25T13:59:52.427Z",
+      "startedAt": "2026-12-25T12:08:08.430Z",
+      "completedAt": null,
+      "canceledAt": null,
+      "linearUrl": null,
+      "gitBranchName": null,
+      "description": "## Purpose\n\nLet a person step away and receive a useful local signal when a session completes or explicitly requests attention.\n\n## Scope\n\n- Use the OM-54 activity contract and OM-61 evidence labels. Start with supported explicit completion and attention events.\n- Default notifications off. Provide a quiet mode, deduplication and a visible setting to disable them.\n- Keep notification content minimal. Do not send prompts, transcript text or tool output to the OS notification service.\n- Exclude remote delivery, permission decisions and speculative notifications from the first version.\n\n## Acceptance\n\n- Repeated or replayed events produce at most one notification per transition.\n- Stale or unknown activity does not trigger a completion or permission notification.\n- Settings and quiet mode work across restart. Test event filtering and verify the OS notification path on supported desktops.\n\n## Dependencies and provenance\n\n- Depends on OM-54 and benefits from OM-61. Optional after live activity is verified.\n- Reference Poko's notification experience and [session state handling](https://github.com/nickhilster/poko/blob/4cba74041b0b0cbdf7f45ae6846d34dbed31aeae/src/state.js). Review provenance before reusing implementation or assets.",
+      "comments": [
+        {
+          "author": "nikhil",
+          "date": "2026-12-25T12:10:23.419Z",
+          "text": "Implemented default-off desktop completion notifications with persisted quiet mode, baseline and deduplication. Only fresh explicit Codex completion events qualify. A native plugin smoke test reached Ubuntu notification D-Bus. Explicit attention events remain unsupported pending a verified source; Windows and macOS delivery remain untested."
+        },
+        {
+          "author": "nikhil",
+          "date": "2026-12-25T13:59:52.427Z",
+          "text": "Added observed Claude attention and completion transitions alongside Codex completion events. Default-off settings, quiet-mode restart, transition filtering, replay baselines and fixed OS payloads are tested. Native smoke test delivered both notification bodies to Ubuntu notification D-Bus. Windows and macOS desktop delivery remain unverified, so this stays In Progress. The installed Claude CLI returned no sessions during smoke testing; live transitions were exercised with fixtures."
+        }
+      ]
+    }
+  }
+}
