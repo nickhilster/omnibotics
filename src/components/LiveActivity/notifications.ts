@@ -46,6 +46,14 @@ export function completionKeys(rows: ActivityRow[], now: number): string[] {
   });
 }
 
+export function codexAttentionKeys(rows: ActivityRow[], now: number): string[] {
+  return rows.flatMap((row) =>
+    row.agent === "Codex" && row.attentionEventId &&
+    (row.reason === "approval" || row.reason === "input") &&
+    row.timestampMs > 0 && row.timestampMs <= now && now - row.timestampMs <= 120_000
+      ? [`attention:${row.key}:${row.attentionEventId}`] : []);
+}
+
 /** Only a directly observed transition into live waiting can alert. Missing
  * evidence leaves the previous observation intact, avoiding replay alerts. */
 export function attentionTransitions(
@@ -103,12 +111,13 @@ export function useActivityNotifications() {
         const snapshot = await api<ActivitySnapshot>("get_live_activity");
         if (disposed) return;
         const keys = completionKeys(snapshot.rows, snapshot.collectedAtMs);
+        const attentionKeys = codexAttentionKeys(snapshot.rows, snapshot.collectedAtMs);
         const waiting = attentionTransitions(snapshot.rows, snapshot.collectedAtMs, attention);
         const completed = claudeCompletionTransitions(snapshot.rows, snapshot.collectedAtMs, claudeTurns);
-        for (const key of keys) {
+        for (const key of [...keys, ...attentionKeys]) {
           if (disposed) return;
           if (initialized && !seen.has(key)) {
-            try { await api("notify_session_completed"); }
+            try { await api(key.startsWith("attention:") ? "notify_session_attention" : "notify_session_completed"); }
             catch {
               if (!warned && !disposed) toast.error("Desktop notification could not be delivered");
               warned = true;

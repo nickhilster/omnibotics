@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { attentionTransitions, claudeCompletionTransitions, completionKeys } from "./notifications";
+import { attentionTransitions, claudeCompletionTransitions, codexAttentionKeys, completionKeys } from "./notifications";
 import { evidenceAge, groupActivity, type ActivityRow } from "./types";
 
 const row = (overrides: Partial<ActivityRow> = {}): ActivityRow => ({
@@ -59,5 +59,12 @@ describe("activity evidence", () => {
     expect(claudeCompletionTransitions([done], 110_000, previous)).toEqual([]);
     claudeCompletionTransitions([active], 110_000, previous);
     expect(claudeCompletionTransitions([done], 230_001, previous)).toEqual([]);
+  });
+  it("requires a fresh explicit Codex event for attention notifications", () => {
+    const approval = row({ reason: "approval", attentionEventId: "request-1" });
+    expect(codexAttentionKeys([approval], 110_000)).toEqual(["attention:codex:a:request-1"]);
+    expect(codexAttentionKeys([row({ reason: "input" })], 110_000)).toEqual([]);
+    expect(codexAttentionKeys([approval], 220_001)).toEqual([]);
+    expect(codexAttentionKeys([row({ ...approval, reason: "stale" })], 110_000)).toEqual([]);
   });
 });

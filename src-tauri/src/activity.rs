@@ -33,6 +33,7 @@ pub struct ActivityRow {
     pub reason: &'static str,
     pub completion_event_ms: Option<i64>,
     pub provider_activity: Option<&'static str>,
+    pub attention_event_id: Option<String>,
     pub project: Option<String>,
 }
 
@@ -52,7 +53,7 @@ pub struct Coverage {
     pub last_seen_ms: Option<i64>,
 }
 
-fn now_seconds() -> i64 {
+pub(crate) fn now_seconds() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .ok()
@@ -135,6 +136,7 @@ fn row(
         },
         completion_event_ms: None,
         provider_activity: None,
+        attention_event_id: None,
         project: project.filter(|p| crate::task_catalogue::credential_preflight_match(p).is_none()),
     }
 }
@@ -224,6 +226,27 @@ fn tail(path: &Path, root: &Path) -> Option<(Vec<Value>, i64)> {
                     .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
                     .map(|t| t.timestamp());
                 Some(serde_json::json!({"type": kind, "event": event, "item": item, "at": at}))
+            } else if kind == "response_item" {
+                let p = v.get("payload")?;
+                let event = p.get("type")?.as_str()?;
+                let call = p.get("call_id").and_then(Value::as_str)?;
+                if call.is_empty() || call.len() > 256 { return None; }
+                let at = v.get("timestamp").and_then(Value::as_str)
+                    .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
+                    .map(|t| t.timestamp());
+                if event == "function_call_output" || (event == "function_call" && p["name"] == "request_user_input") {
+                    if event == "function_call" {
+                        let args = p.get("arguments")?;
+                        let parsed = if let Some(text) = args.as_str() {
+                            serde_json::from_str::<Value>(text).ok()?
+                        } else { args.clone() };
+                        if !parsed["questions"].as_array().is_some_and(|questions|
+                            questions.iter().any(|q| q["question"].as_str().is_some_and(|s| !s.trim().is_empty()))) {
+                            return None;
+                        }
+                    }
+                    Some(serde_json::json!({"inputEvent": event, "call": format!("{:x}", Sha256::digest(call.as_bytes())), "at": at}))
+                } else { None }
             } else if kind == "ai-title" || kind == "custom-title" {
                 let field = if kind == "ai-title" { "aiTitle" } else { "customTitle" };
                 let title = safe_label(v.get(field).and_then(Value::as_str), "");
@@ -293,6 +316,43 @@ fn codex_state(events: &[Value], age: i64) -> (&'static str, &'static str) {
     }
 }
 
+fn codex_input(events: &[Value], now: i64) -> Option<i64> {
+    let mut pending = HashMap::new();
+    for event in events {
+        if matches!(
+            event["event"].as_str(),
+            Some(
+                "task_started"
+                    | "turn_started"
+                    | "task_complete"
+                    | "turn_completed"
+                    | "turn_aborted"
+                    | "task_aborted"
+            )
+        ) {
+            pending.clear();
+        }
+        let Some(call) = event["call"].as_str() else {
+            continue;
+        };
+        match event["inputEvent"].as_str() {
+            Some("function_call") => {
+                if let Some(at) = event["at"].as_i64() {
+                    pending.insert(call, at);
+                }
+            }
+            Some("function_call_output") => {
+                pending.remove(call);
+            }
+            _ => {}
+        }
+    }
+    pending
+        .into_values()
+        .filter(|at| *at > 0 && *at <= now && now - *at <= FRESH_SECONDS)
+        .max()
+}
+
 fn collect_codex(root: &Path, now: i64) -> Result<(Vec<ActivityRow>, Option<i64>), ()> {
     let conn = readonly_db(&root.join("state_5.sqlite"))?;
     let mut stmt = conn.prepare("SELECT id, rollout_path, title, cwd FROM threads WHERE coalesce(archived,0)=0 ORDER BY updated_at DESC LIMIT ?1").map_err(|_| ())?;
@@ -337,11 +397,31 @@ fn collect_codex(root: &Path, now: i64) -> Result<(Vec<ActivityRow>, Option<i64>
                 }
             })
             .unwrap_or(file_stamp);
+        let terminal = events
+            .iter()
+            .rev()
+            .find_map(|e| {
+                matches!(
+                    e["event"].as_str(),
+                    Some("task_complete" | "turn_completed" | "turn_aborted" | "task_aborted")
+                )
+                .then(|| e["at"].as_i64())
+                .flatten()
+            })
+            .unwrap_or(0);
+        let hook = crate::activity_codex::local_pending(&id, now)
+            .into_iter()
+            .filter(|(_, at)| *at > terminal)
+            .max_by_key(|(_, at)| *at);
+        let input = codex_input(&events, now);
+        let observed_stamp = stamp
+            .max(hook.as_ref().map_or(0, |(_, at)| *at))
+            .max(input.unwrap_or(0));
         if stamp > now + 60 {
             continue;
         }
-        last = Some(last.map_or(stamp, |s: i64| s.max(stamp)));
-        if now - stamp > RECENT_SECONDS {
+        last = Some(last.map_or(observed_stamp, |s: i64| s.max(observed_stamp)));
+        if now - observed_stamp > RECENT_SECONDS {
             continue;
         }
         let (state, activity) = codex_state(&events, (now - stamp).max(0));
@@ -364,6 +444,29 @@ fn collect_codex(root: &Path, now: i64) -> Result<(Vec<ActivityRow>, Option<i64>
                     _ => None,
                 })
                 .filter(|s| *s > 0);
+        }
+        let use_hook = hook
+            .as_ref()
+            .is_some_and(|(_, at)| input.as_ref().is_none_or(|t| at >= t));
+        if use_hook {
+            if let Some((event_id, at)) = hook {
+                entry.state = "Requested".into();
+                entry.activity = "Approval requested; outcome unconfirmed".into();
+                entry.reason = "approval";
+                entry.evidence = "Codex PermissionRequest hook".into();
+                entry.timestamp_ms = at * 1000;
+                entry.completion_event_ms = None;
+                entry.attention_event_id = Some(event_id);
+            }
+        } else if let Some(at) = input {
+            // The rollout records the request, but does not establish whether
+            // the native client is blocking on a human response.
+            entry.state = "Recent".into();
+            entry.activity = "Input requested; blocking unconfirmed".into();
+            entry.reason = "input";
+            entry.evidence = "Codex request_user_input rollout".into();
+            entry.timestamp_ms = at * 1000;
+            entry.completion_event_ms = None;
         }
         rows.push(entry);
     }
@@ -529,7 +632,7 @@ fn expire_reasons(rows: &mut [ActivityRow], now: i64) {
 fn sort_rows(rows: &mut [ActivityRow]) {
     rows.sort_by(|a, b| {
         let rank = |s: &str| match s {
-            "Waiting" => 0,
+            "Waiting" | "Requested" => 0,
             "Working" => 1,
             "Check" => 2,
             "Recent" => 3,
@@ -647,7 +750,7 @@ pub fn notify_session_attention(app: tauri::AppHandle) -> Result<(), String> {
     app.notification()
         .builder()
         .title("Omnibotics")
-        .body("A Claude session needs your attention. Open Live activity to review it.")
+        .body("An agent requested approval or reported a need for attention. Open Live activity to review it.")
         .show()
         .map_err(|_| "Desktop notification could not be delivered".to_string())
 }
@@ -698,6 +801,36 @@ mod tests {
         assert_eq!(codex_state(&ended, 2), ("Ended", "Last turn aborted"));
         ended.push(serde_json::json!({"event":"turn_started"}));
         assert_eq!(codex_state(&ended, 2).0, "Working");
+    }
+
+    #[test]
+    fn codex_input_correlates_outputs_and_turn_boundaries_without_content() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("sessions");
+        fs::create_dir(&root).unwrap();
+        let path = root.join("rollout.jsonl");
+        fs::write(&path, concat!(
+            "{\"type\":\"event_msg\",\"timestamp\":\"2026-12-25T10:00:00Z\",\"payload\":{\"type\":\"turn_started\"}}\n",
+            "{\"type\":\"response_item\",\"timestamp\":\"2026-12-25T10:00:01Z\",\"payload\":{\"type\":\"function_call\",\"name\":\"request_user_input\",\"call_id\":\"one\",\"arguments\":{\"questions\":[{\"question\":\"private question\"}]}}}\n",
+            "{\"type\":\"response_item\",\"timestamp\":\"2026-12-25T10:00:02Z\",\"payload\":{\"type\":\"function_call_output\",\"call_id\":\"other\",\"output\":\"private answer\"}}\n"
+        )).unwrap();
+        let at = chrono::DateTime::parse_from_rfc3339("2026-12-25T10:00:01Z")
+            .unwrap()
+            .timestamp();
+        let (mut events, _) = tail(&path, &root).unwrap();
+        assert!(!serde_json::to_string(&events).unwrap().contains("private"));
+        assert_eq!(codex_input(&events, at + 1), Some(at));
+        assert_eq!(codex_input(&events, at + 121), None);
+        let call = events
+            .iter()
+            .find(|e| e["inputEvent"] == "function_call")
+            .unwrap()["call"]
+            .clone();
+        events.push(serde_json::json!({"inputEvent":"function_call_output","call":call}));
+        assert_eq!(codex_input(&events, at + 1), None);
+        events.pop();
+        events.push(serde_json::json!({"event":"turn_aborted"}));
+        assert_eq!(codex_input(&events, at + 1), None);
     }
 
     #[test]

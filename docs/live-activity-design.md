@@ -18,6 +18,22 @@ Changes to the upstream contract should be reviewed explicitly.
   A started turn is working for up to 120 seconds after the last lifecycle
   signal. Completion, abortion and errors remain distinct. A running process
   alone proves nothing about a turn.
+- Codex `request_user_input` calls are correlated with their matching
+  `function_call_output` and cleared at turn boundaries. The view reports
+  the request while its blocking status remains unconfirmed. Question text
+  and answers are never retained in the activity model. These inferred
+  pending requests do not produce desktop notifications.
+- An optional desktop setting registers observation-only Codex hooks in
+  `$CODEX_HOME/hooks.json` or `~/.codex/hooks.json`. Registration requires
+  confirmation and preserves other hooks. Review the commands in Codex
+  `/hooks` before they run. The hook records session and turn identifiers,
+  a tool-name hash, an event ID and a timestamp in the app's local data
+  directory. It emits no approval decision. Matching tool completion or
+  turn termination retires the record. Requests expire after 120 seconds.
+  A request can be automatically reviewed or handled by another hook, so
+  its outcome remains unconfirmed. Some granular permission requests bypass
+  `PermissionRequest` entirely. The hook runs on matching Codex events while
+  registered, even when desktop notifications are off.
 - Claude uses response stop metadata and recent user-turn markers as a
   fallback. When the Claude CLI is available, the documented
   [`claude agents --json --all` interface](https://code.claude.com/docs/en/agent-view#read-session-state-from-a-script)
@@ -55,7 +71,7 @@ unknown. Opening a session does not send a turn.
 
 The open dialog polls every 10 seconds while visible. Opt-in desktop
 notifications poll every 15 seconds while the main app is open. Codex
-completions use a fresh event key. Claude completions and attention requests
+completions and observed approval requests use fresh event keys. Claude completions and attention requests
 require a recently observed change in provider-reported state. A newly seen
 waiting or completed session is baselined, and missing evidence cannot
 generate a transition. Quiet mode suspends polling. Notifications use fixed

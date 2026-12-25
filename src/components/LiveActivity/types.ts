@@ -10,6 +10,7 @@ export interface ActivityRow {
   reason: "completed" | "ended" | "working" | "stale" | "issue" | "unknown" | "approval" | "input" | "attention";
   completionEventMs: number | null;
   providerActivity?: "attention" | "active" | "idle" | "completed" | null;
+  attentionEventId?: string | null;
   project: string | null;
 }
 

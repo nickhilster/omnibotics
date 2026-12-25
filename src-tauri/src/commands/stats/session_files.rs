@@ -893,6 +893,7 @@ mod raw_open_guard {
     /// raw-open guard as well.
     const READERS: &[&str] = &[
         "src/activity.rs",
+        "src/activity_codex.rs",
         "src/commands/claude_settings/metadata.rs",
         "src/commands/stats.rs",
         "src/commands/stats/cache.rs",

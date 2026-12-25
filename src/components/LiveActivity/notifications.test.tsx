@@ -86,4 +86,19 @@ describe("local activity notifications", () => {
     expect(vi.mocked(api).mock.calls.map(([command]) => command)).toEqual(["get_live_activity"]);
     second.unmount();
   });
+
+  it("deduplicates Codex approval events without sending their contents", async () => {
+    const current = snapshot(100_000);
+    vi.mocked(api).mockImplementation(async (command) =>
+      command === "get_live_activity" ? current : undefined);
+    const { unmount } = renderHook(() => useActivityNotifications());
+    await act(async () => { setActivityNotificationSetting(1, true); });
+    Object.assign(current.rows[0], {
+      reason: "approval", completionEventMs: null, attentionEventId: "request-1",
+    });
+    await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
+    expect(vi.mocked(api).mock.calls.filter(([command]) => command === "notify_session_attention"))
+      .toEqual([["notify_session_attention"]]);
+    unmount();
+  });
 });

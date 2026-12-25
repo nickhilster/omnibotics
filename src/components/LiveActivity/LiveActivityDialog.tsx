@@ -13,6 +13,7 @@ import { sessionRefOf } from "@/navigation/place";
 import { evidenceAge, groupActivity, reasonLabels, type ActivityRow, type ActivitySnapshot } from "./types";
 import { setActivityNotificationSetting, useActivityNotificationSettings } from "./notifications";
 import { isTauri } from "@/utils/platform";
+import { CodexHookSettings } from "./CodexHookSettings";
 
 const REFRESH_MS = 10_000;
 const PROVIDERS: Record<string, string> = { Codex: "codex", Claude: "claude", Hermes: "hermes" };
@@ -129,7 +130,7 @@ export function LiveActivityDialog() {
           <label className="flex items-center gap-2">
             <input type="checkbox" checked={(notificationSettings & 1) !== 0}
               onChange={(e) => setActivityNotificationSetting(1, e.target.checked)} />
-            {t("activity.notifyEvents", "Notify when Codex or Claude completes, or Claude needs attention")}
+            {t("activity.notifyCodexEvents", "Notify on completion or verified attention requests")}
           </label>
           <label className="flex items-center gap-2">
             <input type="checkbox" checked={(notificationSettings & 2) !== 0}
@@ -139,6 +140,7 @@ export function LiveActivityDialog() {
           <p className="text-caption text-muted-foreground">
             {t("activity.notificationHelp", "Notifications run while the desktop app is open. No session text is sent to the notification service.")}
           </p>
+          <CodexHookSettings />
         </fieldset>}
         {failed && <p role="alert">{t("activity.failed", "Activity could not be loaded.")}</p>}
         {!snapshot && !failed && <p role="status">{t("common.loadingSessions", "Loading sessions…")}</p>}

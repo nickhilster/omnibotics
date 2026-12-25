@@ -1,4 +1,5 @@
 pub mod activity;
+pub mod activity_codex;
 pub mod cli;
 pub mod cli_args;
 pub mod commands;
@@ -322,6 +323,8 @@ fn run_tauri() {
             activity::get_live_activity,
             activity::notify_session_completed,
             activity::notify_session_attention,
+            activity_codex::get_codex_activity_hook_status,
+            activity_codex::set_codex_activity_hook,
             // Task catalogue commands (OM-27): prepare/approve/record/list/delete
             prepare_task,
             approve_task,
