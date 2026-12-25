@@ -1,0 +1,51 @@
+{
+  "eventVersion": 1,
+  "eventId": "82a1dbd7165d80a5cc4532d34548605bc13eee7292866dd363ea8991620efbf4",
+  "type": "issue.commented",
+  "createdAt": "2026-12-25T10:32:44.707Z",
+  "repository": {
+    "path": "/home/nikhil/dev/omnilogue-fork",
+    "name": "omnilogue-fork",
+    "idPrefix": "OM"
+  },
+  "issueId": "OM-54",
+  "payload": {
+    "comment": {
+      "author": "nikhil",
+      "date": "2026-12-25T10:32:44.707Z",
+      "text": "Poko comparison follow-ups are filed as OM-61 (evidence-backed waiting reasons), OM-63 (project work map), OM-65 (optional local notifications) and OM-66 (optional companion design). Keep this ticket focused on the read-only activity contract and its existing agent-activity source. The follow-ups consume that contract and do not add agent control."
+    },
+    "issue": {
+      "id": "OM-54",
+      "title": "Live activity view (agent-activity integration)",
+      "status": "Todo",
+      "statusType": "unstarted",
+      "priority": "medium",
+      "labels": [
+        "ui"
+      ],
+      "assignee": null,
+      "createdBy": null,
+      "project": "Omnilogue (TeamBotics fork)",
+      "milestone": null,
+      "initiative": null,
+      "cycle": null,
+      "parent": null,
+      "createdAt": "2026-12-24T02:48:16.103Z",
+      "updatedAt": "2026-12-25T10:32:44.708Z",
+      "startedAt": null,
+      "completedAt": null,
+      "canceledAt": null,
+      "linearUrl": null,
+      "gitBranchName": null,
+      "description": "## What this is\n\nNik's `nickhilster/agent-activity` (created 2026-12-23) is a local, read-only dashboard answering one question honestly: **which agent sessions are actually working right now** — a live process or gateway is not evidence of an active task. Its README names the intended integration: a live-activity view inside Omnibotics consuming the normalized contract from `session_activity.collect_sessions` — **not** coupling to agent-activity's Tk UI.\n\nNik asked (2026-12-23) whether this is the same thing as the agent pane. **It is not.** This ticket is spec-first design for the live-activity surface; no build yet.\n\n## The contract (from agent-activity)\n\n`collect_sessions` returns normalized session entries with: a **stable key**, **agent**, **title**, **state**, **activity**, **timestamp**, and an **evidence label** (every state claim carries what it rests on). Providers covered there today: **Codex, Claude, Hermes**. The surface is read-only and metadata/lifecycle-only — **no prompts, no bodies, no secrets** — matching agent-activity's own evidence rules.\n\n## Scope of the design pass\n\n- How Omnibotics consumes the contract (vendored collector, sidecar process, or shared library — a decision for the design, with the repo-boundary reasoning written down).\n- The surface itself: where a live-activity view lives in the shell (its own place vs a Library adjunct), what a row shows (agent, title, state, activity, age of evidence), and how stale evidence is labelled when a provider's source goes quiet.\n- Refresh/liveness semantics: poll cadence, cost on big stores, and behaviour when a provider is absent.\n- Read-only is a hard constraint: no actions on sessions from this surface in v1 (jump-to-session navigation is a design question, not a default).\n\n## Explicitly distinct from OM-29\n\n- **OM-29 (agent pane)** *drives* a Codex session through the app-server: send turns, stream replies, mediate approvals (OM-30 cards). It is an interactive control surface for one session.\n- **This ticket (live activity)** *watches* all sessions across providers and reports who is actually working. It drives nothing.\n- The two may eventually sit near each other in the UI; they share no machinery and neither blocks the other.\n\n## Links\n\n- Source: `nickhilster/agent-activity` (README's integration note).\n- Related: OM-29 / OM-30 (agent pane + approval cards — different surface, see above), OM-34 (provider state inventory — adjacent state questions).",
+      "comments": [
+        {
+          "author": "nikhil",
+          "date": "2026-12-25T10:32:44.707Z",
+          "text": "Poko comparison follow-ups are filed as OM-61 (evidence-backed waiting reasons), OM-63 (project work map), OM-65 (optional local notifications) and OM-66 (optional companion design). Keep this ticket focused on the read-only activity contract and its existing agent-activity source. The follow-ups consume that contract and do not add agent control."
+        }
+      ]
+    }
+  }
+}
