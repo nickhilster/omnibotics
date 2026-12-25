@@ -31,7 +31,7 @@ const preview: UnavailableCleanupPreview[] = [
   {
     provider: "claude", project_path: claude.path, location, excluded: null, detail: null,
     targets: [
-      { session_path: `${store}/a.jsonl`, trash_paths: [`${store}/a.jsonl`, `${store}/a`] },
+      { session_path: `${store}/a.jsonl`, trash_paths: [`${store}/a.jsonl`, `${store}/a`], risk_hint: "credential-file-path" },
       { session_path: `${store}/b.jsonl`, trash_paths: [`${store}/b.jsonl`] },
     ],
     skipped: [{ session_path: `${store}/old.jsonl`, reason: "This session's working folder still exists: /work" }],
@@ -81,6 +81,7 @@ describe("ClearUnavailableSessionsDialog", () => {
       ],
     });
     const targets = screen.getByTestId("clear-unavailable-target-list");
+    expect(within(targets).getByText(/Credential-like path/)).toBeInTheDocument();
     for (const path of [`${store}/a.jsonl`, `${store}/a`, `${store}/b.jsonl`]) {
       expect(within(targets).getByText(path)).toBeInTheDocument();
     }
@@ -105,7 +106,8 @@ describe("ClearUnavailableSessionsDialog", () => {
     expect(await screen.findByText("Moved 2 sessions to Recently deleted.")).toBeInTheDocument();
     expect(api).toHaveBeenLastCalledWith("clear_unavailable_sessions", {
       projects: [
-        { provider: "claude", path: claude.path, session_paths: [`${store}/a.jsonl`, `${store}/b.jsonl`] },
+        { provider: "claude", path: claude.path, session_paths: [`${store}/a.jsonl`, `${store}/b.jsonl`],
+          reviewed_targets: preview[0]!.targets },
       ],
     });
     expect(useAppStore.getState().refreshAllConversations).toHaveBeenCalledTimes(1);

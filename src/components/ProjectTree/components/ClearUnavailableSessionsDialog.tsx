@@ -104,6 +104,14 @@ export const ClearUnavailableSessionsDialog: React.FC<ClearUnavailableSessionsDi
         {(phase === "preview" || phase === "clearing") && (
           <div className="space-y-3">
             <Notice variant="warning">{t("project.clearUnavailable.warning")}</Notice>
+            {targetCount > 0 && (
+              <section aria-label={t("cleanupReview.title", "Operation review")} className="space-y-1 text-list">
+                <h3 className="font-medium">{t("cleanupReview.title", "Operation review")}</h3>
+                <p>{t("cleanupReview.effect", "The listed session files will move to Recently deleted or, if unavailable, the system trash. They may disappear from the provider’s history.")}</p>
+                <p>{t("cleanupReview.check", "The missing project location and the listed paths are checked again before moving. Changed targets are blocked. Restore availability depends on where the files were moved.")}</p>
+                <p className="text-muted-foreground">{t("cleanupReview.risk", "Review the paths below. A missing location is a cleanup signal, not proof that the history is no longer needed.")}</p>
+              </section>
+            )}
 
             {targetCount > 0 ? (
               <section aria-labelledby="clear-unavailable-targets">
@@ -122,6 +130,14 @@ export const ClearUnavailableSessionsDialog: React.FC<ClearUnavailableSessionsDi
                             <span data-mono="path" className="break-all font-mono text-caption">
                               {target.trash_paths[0]}
                             </span>
+                            {target.risk_hint && (
+                              <p className="text-caption text-warning">
+                                {t("cleanupReview.credentialHint", {
+                                  rule: target.risk_hint,
+                                  defaultValue: "Credential-like path ({{rule}}). Review carefully. This hint does not authorize the operation.",
+                                })}
+                              </p>
+                            )}
                             {target.trash_paths.length > 1 && (
                               <ul className="ml-3 text-muted-foreground">
                                 {target.trash_paths.slice(1).map((path) => (

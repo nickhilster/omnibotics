@@ -50,6 +50,7 @@ import { OpenSessionInNewTabContext } from "./contexts/openInNewTab";
 import { fetchWindowTarget, openWindowTarget } from "./navigation/windows";
 import { currentWindowLabel } from "./utils/platform";
 import { PlaceOpenersContext } from "./contexts/placeOpeners";
+import { useActivityNotifications } from "@/components/LiveActivity/notifications";
 
 import "./App.css";
 
@@ -82,6 +83,7 @@ function openMatchFor(target: HintRunOptions["target"]) {
 }
 
 function App() {
+  useActivityNotifications();
   const {
     projects,
     sessions,

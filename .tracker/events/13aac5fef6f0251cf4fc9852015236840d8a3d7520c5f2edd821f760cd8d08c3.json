@@ -1,0 +1,47 @@
+{
+  "eventVersion": 1,
+  "eventId": "13aac5fef6f0251cf4fc9852015236840d8a3d7520c5f2edd821f760cd8d08c3",
+  "type": "issue.completed",
+  "createdAt": "2026-12-25T12:13:08.635Z",
+  "repository": {
+    "path": "/home/nikhil/dev/omnilogue-fork",
+    "name": "omnilogue-fork",
+    "idPrefix": "OM"
+  },
+  "issueId": "OM-63",
+  "payload": {
+    "issue": {
+      "id": "OM-63",
+      "title": "Group session activity into a project work map",
+      "status": "Done",
+      "statusType": "completed",
+      "priority": "medium",
+      "labels": [
+        "layer-plan",
+        "ui"
+      ],
+      "assignee": null,
+      "createdBy": null,
+      "project": "Omnilogue (TeamBotics fork)",
+      "milestone": null,
+      "initiative": null,
+      "cycle": null,
+      "parent": null,
+      "createdAt": "2026-12-25T10:32:33.405Z",
+      "updatedAt": "2026-12-25T12:13:08.635Z",
+      "startedAt": "2026-12-25T12:08:08.280Z",
+      "completedAt": "2026-12-25T12:13:08.635Z",
+      "canceledAt": null,
+      "linearUrl": null,
+      "gitBranchName": null,
+      "description": "## Purpose\n\nProvide a project-level view of related sessions, their evidence-backed status and unresolved attention items. Poko's work map is a useful reference for grouping.\n\n## Scope\n\n- Build on OM-54 activity and the existing project/session identities. Show sessions grouped by project with evidence age and links to the existing session views.\n- Keep live activity, historical sessions and inferred work status distinguishable.\n- Coordinate with OM-52 so project to-dos remain a separate, user-controlled list. Do not create duplicate task storage or infer task completion from agent activity alone.\n\n## Acceptance\n\n- Two sessions in one project and sessions across multiple projects group correctly.\n- Unknown projects, stale activity and unavailable providers have clear states.\n- Navigation preserves the selected session and does not trigger agent actions.\n- Tests cover grouping, identity collisions and stale data.\n\n## Dependencies and provenance\n\n- Depends on OM-54. Related to OM-52 and OM-32.\n- Reference Poko's [work map](https://github.com/nickhilster/poko/blob/4cba74041b0b0cbdf7f45ae6846d34dbed31aeae/src/steward-work-map.js). Implement against Omnibotics' existing project and session models.",
+      "comments": [
+        {
+          "author": "nikhil",
+          "date": "2026-12-25T12:10:22.803Z",
+          "text": "Added project grouping to Live activity, retaining provider-specific session identity, evidence age, unknown projects and coverage. Navigation resolves through the existing session reader. Verified grouping and session navigation in an isolated WebUI browser run."
+        }
+      ]
+    }
+  }
+}

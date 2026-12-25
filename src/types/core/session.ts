@@ -121,6 +121,8 @@ export interface CleanupTarget {
   session_path: string;
   /** Everything moved to the trash for this session, the session itself first. */
   trash_paths: string[];
+  /** Catalogue credential-path rule name, when a metadata-only hint matched. */
+  risk_hint?: string | null;
 }
 
 export interface UnavailableCleanupPreview {

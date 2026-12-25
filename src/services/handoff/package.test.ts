@@ -82,6 +82,26 @@ function build() {
 }
 
 describe("handoff package assembly (OM-36)", () => {
+  it("summarizes mission evidence deterministically and marks missing validation", () => {
+    const brief = build().brief;
+    expect(brief).toBe(build().brief);
+    expect(brief).toContain("## Mission and readiness");
+    expect(brief).toContain("Goal (first user message): Build the handoff MVP please");
+    expect(brief).toContain("1 changed entry at capture");
+    expect(brief).toContain("Validation evidence: not independently verified");
+  });
+
+  it("keeps missing evidence explicit and redacts before shortening the summary", () => {
+    const pkg = buildHandoffPackage({
+      source: { provider: "claude", sessionId: "s", title: "test", filePath: "/session" },
+      targetProvider: "codex", cwd: null, git: null,
+      messages: [makeMessage({ type: "user", content: `password=abcdefghijklmnop ${"x".repeat(300)}` })],
+      generatedAt: new Date("2026-12-23T15:00:00Z"), forkVersion: "test", resumeCommand: null,
+    });
+    expect(pkg.brief).toContain("Git evidence: unknown");
+    expect(pkg.brief).not.toContain("abcdefghijklmnop");
+    expect(pkg.manifestJson).not.toContain("abcdefghijklmnop");
+  });
   it("brief carries the seed instruction at the top", () => {
     const pkg = build();
     expect(pkg.brief.startsWith("You are continuing work handed off from claude.")).toBe(true);
@@ -274,6 +294,13 @@ describe("handoff digest (OM-38)", () => {
 });
 
 describe("batch handoff package (OM-38, spec §3 batch form)", () => {
+  it("includes the same mission summary in every session brief", () => {
+    const batch = buildBatchHandoffPackage(batchInput());
+    for (const session of batch.sessions) {
+      expect(session.pkg.brief).toContain("## Mission and readiness");
+      expect(session.pkg.brief).toContain("Validation evidence: not independently verified");
+    }
+  });
   function batchInput() {
     return {
       targetProvider: "codex",

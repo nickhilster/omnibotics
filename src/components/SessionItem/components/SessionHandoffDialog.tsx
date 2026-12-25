@@ -47,6 +47,7 @@ import {
   writeHandoffFile,
 } from "@/services/handoff/handoffApi";
 import { buildSeededLaunchPrompt, supportsSeededLaunch } from "@/services/handoff/launch";
+import { redactText } from "@/services/handoff/redaction";
 import type { ClaudeMessage } from "@/types";
 
 interface SessionHandoffDialogProps {
@@ -265,7 +266,8 @@ export const SessionHandoffDialog: React.FC<SessionHandoffDialogProps> = ({
   const activePkg = digestPkg ?? pkg;
   const finalBrief = useMemo(() => {
     if (editedBrief === null) return null;
-    return digestActive ? insertDigestIntoBrief(editedBrief, digestText) : editedBrief;
+    const brief = digestActive ? insertDigestIntoBrief(editedBrief, digestText) : editedBrief;
+    return redactText(brief).text;
   }, [editedBrief, digestActive, digestText]);
 
   const handleGenerateDigest = async () => {
@@ -486,6 +488,21 @@ export const SessionHandoffDialog: React.FC<SessionHandoffDialogProps> = ({
               </div>
             </dl>
 
+            <section aria-label={t("cleanupReview.title", "Operation review")} className="space-y-1 rounded-md border border-border p-3 text-list">
+              <h3 className="font-medium">{t("cleanupReview.title", "Operation review")}</h3>
+              <p>{t("handoffReview.effect", "Confirmation writes the following local files. The transcript may contain sensitive information that automatic redaction misses.")}</p>
+              {packageDir ? (
+                <ul data-mono="path" className="break-all font-mono text-caption">
+                  {["BRIEF.md", "transcript.md", "handoff.json"].map((name) => (
+                    <li key={name}>{joinPath(packageDir, name)}</li>
+                  ))}
+                </ul>
+              ) : <p>{t("handoffReview.noFolder", "Choose a package folder to see the output paths.")}</p>}
+              <p className="text-muted-foreground">
+                {t("handoffReview.recovery", "Review the brief and delivery choice below. Written files remain on disk if delivery fails.")}
+              </p>
+            </section>
+
             {isRecentlyActive && (
               <p className="flex items-start gap-2 rounded-md border border-warning bg-warning/10 p-2 text-list">
                 <TriangleAlert className="mt-1 h-4 w-4 shrink-0" aria-hidden="true" />
@@ -569,6 +586,7 @@ export const SessionHandoffDialog: React.FC<SessionHandoffDialogProps> = ({
               <Textarea
                 value={editedBrief ?? ""}
                 onChange={(e) => setEditedBrief(e.target.value)}
+                onBlur={() => setEditedBrief((text) => text === null ? null : redactText(text).text)}
                 disabled={isConfirming}
                 rows={14}
                 data-mono="code" className="font-mono text-caption leading-relaxed"

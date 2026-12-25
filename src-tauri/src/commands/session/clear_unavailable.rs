@@ -51,11 +51,14 @@ pub enum CleanupExclusion {
 }
 
 /// One session that would be moved to the trash.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CleanupTarget {
     pub session_path: String,
     /// Everything moved to the trash for this session, the session itself first.
     pub trash_paths: Vec<String>,
+    /// Metadata-only advisory from the catalogue's credential path rules.
+    #[serde(default)]
+    pub risk_hint: Option<String>,
 }
 
 /// One session of an eligible project that is not cleared.
@@ -85,6 +88,9 @@ pub struct ConfirmedCleanup {
     pub provider: Option<String>,
     pub path: String,
     pub session_paths: Vec<String>,
+    /// The exact preview shown by the current UI. Older callers may omit it.
+    #[serde(default)]
+    pub reviewed_targets: Option<Vec<CleanupTarget>>,
 }
 
 /// The outcome for one confirmed session: `error` is `None` when everything
@@ -369,12 +375,21 @@ impl Project {
     /// Re-validates one confirmed session and clears it: quarantine first
     /// (OM-28 — receipted, restorable), the system trash as the fallback.
     /// Never a permanent delete.
-    fn clear(&self, session: &str) -> Result<(), String> {
+    fn clear(&self, session: &str, reviewed_paths: Option<&[String]>) -> Result<(), String> {
         if !location_missing(&self.location) {
             return Err(LOCATION_IS_BACK.to_string());
         }
         let session_path = Path::new(session);
         let targets = self.targets(session_path)?;
+        if let Some(reviewed) = reviewed_paths {
+            let resolved: Vec<_> = targets
+                .iter()
+                .map(|p| p.to_string_lossy().into_owned())
+                .collect();
+            if resolved != reviewed {
+                return Err("Cleanup targets changed since review; preview again".into());
+            }
+        }
         let (first, rest) = targets
             .split_first()
             .ok_or_else(|| "Nothing to clear".to_string())?;
@@ -448,13 +463,20 @@ fn preview_project(project: &UnavailableProjectRef) -> UnavailableCleanupPreview
     for session in sessions {
         let session_path = session.to_string_lossy().to_string();
         match resolved.targets(&session) {
-            Ok(paths) => preview.targets.push(CleanupTarget {
-                session_path,
-                trash_paths: paths
+            Ok(paths) => {
+                let trash_paths: Vec<String> = paths
                     .iter()
                     .map(|p| p.to_string_lossy().to_string())
-                    .collect(),
-            }),
+                    .collect();
+                let risk_hint = trash_paths.iter().find_map(|p| {
+                    crate::task_catalogue::credential_preflight_match(p).map(str::to_owned)
+                });
+                preview.targets.push(CleanupTarget {
+                    session_path,
+                    trash_paths,
+                    risk_hint,
+                });
+            }
             Err(reason) => preview.skipped.push(SkippedSession {
                 session_path,
                 reason,
@@ -475,7 +497,17 @@ fn clear_project(confirmed: &ConfirmedCleanup) -> Vec<ClearedSession> {
             project_path: confirmed.path.clone(),
             session_path: session_path.clone(),
             error: match &project {
-                Ok(project) => project.clear(session_path).err(),
+                Ok(project) => match &confirmed.reviewed_targets {
+                    Some(reviewed) => {
+                        match reviewed.iter().find(|t| &t.session_path == session_path) {
+                            Some(target) => {
+                                project.clear(session_path, Some(&target.trash_paths)).err()
+                            }
+                            None => Some("Missing reviewed targets; preview again".into()),
+                        }
+                    }
+                    None => project.clear(session_path, None).err(),
+                },
                 Err(excluded) => Some(excluded.message()),
             },
         })
@@ -543,6 +575,7 @@ mod tests {
 
     fn confirm(project: &Path, sessions: &[&Path]) -> ConfirmedCleanup {
         ConfirmedCleanup {
+            reviewed_targets: None,
             provider: None,
             path: project.to_string_lossy().to_string(),
             session_paths: sessions
@@ -550,6 +583,28 @@ mod tests {
                 .map(|s| s.to_string_lossy().to_string())
                 .collect(),
         }
+    }
+
+    #[test]
+    #[serial]
+    fn changed_review_targets_are_blocked_without_moving() {
+        let home = SandboxHome::new();
+        let missing = home.path().join("missing-project");
+        let project = claude_project(home.path(), "-missing-project", &missing, &["a"]);
+        let session = project.join("a.jsonl");
+        let mut request = confirm(&project, &[&session]);
+        request.reviewed_targets = Some(vec![CleanupTarget {
+            session_path: session.to_string_lossy().into_owned(),
+            trash_paths: vec![session.to_string_lossy().into_owned(), "unexpected".into()],
+            risk_hint: None,
+        }]);
+        let results = clear_project(&request);
+        assert!(results[0]
+            .error
+            .as_deref()
+            .unwrap()
+            .contains("changed since review"));
+        assert!(session.exists());
     }
 
     #[test]
@@ -757,6 +812,7 @@ mod tests {
     fn clear_reports_every_session_of_an_excluded_project() {
         let _home = SandboxHome::new();
         let results = clear_project(&ConfirmedCleanup {
+            reviewed_targets: None,
             provider: Some("cursor".to_string()),
             path: crate::test_utils::abs("gone"),
             session_paths: vec!["cursor://a".to_string(), "cursor://b".to_string()],
@@ -898,6 +954,7 @@ mod codex_tests {
         assert_eq!(targets, vec![mine.to_string_lossy().to_string()]);
 
         let results = clear_project(&ConfirmedCleanup {
+            reviewed_targets: None,
             provider: Some("codex".to_string()),
             path: project_path,
             session_paths: vec![

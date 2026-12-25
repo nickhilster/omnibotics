@@ -69,6 +69,7 @@ export function useUnavailableSessionsCleanup(projects: readonly ClaudeProject[]
         provider: preview.provider,
         path: preview.project_path,
         session_paths: preview.targets.map((target) => target.session_path),
+        reviewed_targets: preview.targets,
       }));
     if (confirmed.length === 0) return;
 

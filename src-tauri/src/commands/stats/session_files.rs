@@ -892,6 +892,7 @@ mod raw_open_guard {
     /// metadata reuses the same safe regular-file opener and is held to the
     /// raw-open guard as well.
     const READERS: &[&str] = &[
+        "src/activity.rs",
         "src/commands/claude_settings/metadata.rs",
         "src/commands/stats.rs",
         "src/commands/stats/cache.rs",

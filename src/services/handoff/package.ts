@@ -321,6 +321,31 @@ function gitSection(git: HandoffGitState | null, cwd: string | null): string[] {
   return lines;
 }
 
+/** A short, evidence-labelled index into the deterministic sections below. */
+function missionSummary(
+  firstUser: string | null, lastUser: string | null, git: HandoffGitState | null,
+  todos: string[], finalAssistant: string | null,
+): string[] {
+  const excerpt = (text: string | null) => {
+    if (!text) return "(unknown)";
+    // Redact before shortening so a truncated credential cannot evade redaction.
+    const line = redactText(text).text.replace(/\s+/g, " ").trim();
+    return line.length > 240 ? `${line.slice(0, 237)}…` : line;
+  };
+  return [
+    "## Mission and readiness",
+    "",
+    `- Goal (first user message): ${excerpt(firstUser)}`,
+    `- Latest direction (last user message): ${excerpt(lastUser)}`,
+    `- Recorded state (last assistant message): ${excerpt(finalAssistant)}`,
+    `- Git evidence: ${!git?.available ? "unknown" : git.changed_entries === 0 ? "working tree clean at capture" : `${git.changed_entries} changed ${git.changed_entries === 1 ? "entry" : "entries"} at capture`}`,
+    `- Open questions / tasks: ${todos.length ? "see unfinished plan items below" : "unknown; no unfinished plan items recorded"}`,
+    "- Validation evidence: not independently verified by this handoff. Check the transcript and run relevant checks.",
+    "- Suggested next step: verify the current working tree and confirm the latest direction before continuing.",
+    "",
+  ];
+}
+
 export function buildHandoffPackage(input: BuildHandoffInput): HandoffPackage {
   const { source, targetProvider, cwd, git, messages, generatedAt, forkVersion, resumeCommand } = input;
   const digest = input.digest?.trim() ? input.digest.trim() : null;
@@ -347,6 +372,7 @@ export function buildHandoffPackage(input: BuildHandoffInput): HandoffPackage {
     `- Omnilogue (TeamBotics Fork) version: ${forkVersion}`,
     `- Target provider: ${targetProvider}${sameProvider ? " (same-provider handoff)" : ""}`,
     "",
+    ...missionSummary(firstUser, lastUser, git, unfinishedTodos, finalAssistant),
     "## Goal & current state",
     "",
     `Session title: ${source.title}`,

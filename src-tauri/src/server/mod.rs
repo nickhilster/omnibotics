@@ -78,6 +78,7 @@ const READ_ONLY_ALLOWED_API_PATHS: &[&str] = &[
     "/get_session_subagents",
     "/get_session_token_stats",
     "/get_settings_by_scope",
+    "/get_live_activity",
     "/get_system_info",
     "/get_unified_preset",
     "/get_usage_breakdown",
@@ -268,6 +269,7 @@ pub fn build_router(
         .route("/get_usage_breakdown", post(h::get_usage_breakdown))
         // Feedback commands
         .route("/send_feedback", post(h::send_feedback))
+        .route("/get_live_activity", post(h::get_live_activity))
         .route("/get_system_info", post(h::get_system_info))
         .route("/open_github_issues", post(h::open_github_issues))
         // Native menu bridge: no-ops in the WebUI (no native menu)

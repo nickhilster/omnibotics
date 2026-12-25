@@ -1,3 +1,4 @@
+pub mod activity;
 pub mod cli;
 pub mod cli_args;
 pub mod commands;
@@ -199,6 +200,7 @@ fn run_tauri() {
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_os::init())
+        .plugin(tauri_plugin_notification::init())
         // The native menu bar, built from the command manifest (plan §4.4,
         // T11a). After the plugins: single-instance stays first. One
         // app-wide menu-event handler; a rebuilt menu adds no listener.
@@ -317,6 +319,8 @@ fn run_tauri() {
             get_all_mcp_servers,
             save_mcp_servers,
             get_claude_json_config,
+            activity::get_live_activity,
+            activity::notify_session_completed,
             // Task catalogue commands (OM-27): prepare/approve/record/list/delete
             prepare_task,
             approve_task,

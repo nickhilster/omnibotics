@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight, LoaderCircle, RefreshCw, Search } from "lucide-react";
 import { useState } from "react";
 
+import { LiveActivityDialog } from "@/components/LiveActivity/LiveActivityDialog";
 import { TooltipButton } from "@/shared/TooltipButton";
 import { useAppStore } from "@/store/useAppStore";
 import { selectPlace } from "@/store/slices/navigationSlice";
@@ -350,6 +351,8 @@ export const Header = ({ analyticsActions, analyticsComputed, updater }: HeaderP
           label={t("common.commandPalette")}
           onClick={() => commands.run("palette.open")}
         />
+
+        <LiveActivityDialog />
 
         {/* Refresh — rescans projects and reloads the selected session. */}
         <ToolbarIconButton

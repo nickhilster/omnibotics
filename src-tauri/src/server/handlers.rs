@@ -696,6 +696,7 @@ handler_no_params!(
     detect_claude_config_dir,
     commands::project::detect_claude_config_dir
 );
+handler_no_params!(get_live_activity, crate::activity::get_live_activity);
 handler_no_params!(get_system_info, commands::feedback::get_system_info);
 handler_no_params!(detect_providers, commands::multi_provider::detect_providers);
 handler_no_params!(load_presets, commands::settings::load_presets);
@@ -2679,6 +2680,7 @@ mod provider_uri_scope_tests {
         std::fs::create_dir_all(&claude_project).unwrap();
         let res = clear_unavailable_sessions(Json(ClearUnavailableSessionsParams {
             projects: vec![commands::session::ConfirmedCleanup {
+                reviewed_targets: None,
                 provider: None,
                 path: claude_project.to_string_lossy().into_owned(),
                 session_paths: vec![std::path::Path::new(&outside)

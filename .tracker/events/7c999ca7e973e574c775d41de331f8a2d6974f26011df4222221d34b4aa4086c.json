@@ -1,0 +1,47 @@
+{
+  "eventVersion": 1,
+  "eventId": "7c999ca7e973e574c775d41de331f8a2d6974f26011df4222221d34b4aa4086c",
+  "type": "issue.completed",
+  "createdAt": "2026-12-25T12:13:08.978Z",
+  "repository": {
+    "path": "/home/nikhil/dev/omnilogue-fork",
+    "name": "omnilogue-fork",
+    "idPrefix": "OM"
+  },
+  "issueId": "OM-64",
+  "payload": {
+    "issue": {
+      "id": "OM-64",
+      "title": "Explain risk and scope for Omnibotics-owned tasks",
+      "status": "Done",
+      "statusType": "completed",
+      "priority": "medium",
+      "labels": [
+        "layer-plan",
+        "ui"
+      ],
+      "assignee": null,
+      "createdBy": null,
+      "project": "Omnilogue (TeamBotics fork)",
+      "milestone": null,
+      "initiative": null,
+      "cycle": null,
+      "parent": null,
+      "createdAt": "2026-12-25T10:32:33.475Z",
+      "updatedAt": "2026-12-25T12:13:08.978Z",
+      "startedAt": "2026-12-25T12:08:08.359Z",
+      "completedAt": "2026-12-25T12:13:08.978Z",
+      "canceledAt": null,
+      "linearUrl": null,
+      "gitBranchName": null,
+      "description": "## Purpose\n\nMake the consequences and scope of an Omnibotics-owned operation understandable before a person approves it.\n\n## Scope\n\n- Reuse the OM-26 mediation rules and OM-27 task catalogue where applicable, starting with the existing quarantine and handoff workflows.\n- Explain the exact targets, proposed effect, reversibility, evidence and reason for a block. Clearly distinguish a heuristic risk hint from an authorization decision.\n- Preserve existing approval and revalidation boundaries. No always-allow mode, automatic agent approval or new command execution.\n\n## Acceptance\n\n- The review surface shows the same targets that the existing operation will revalidate.\n- Changed or missing targets remain blocked according to the existing safety rules.\n- Tests cover allowed, blocked, stale and unknown cases without exposing file contents or secrets in receipts.\n\n## Dependencies and provenance\n\n- Builds on OM-26, OM-27 and OM-28. OM-60 keeps provider-agent approval in the provider's own tool.\n- Reference Poko's [policy explanations](https://github.com/nickhilster/poko/blob/4cba74041b0b0cbdf7f45ae6846d34dbed31aeae/src/steward-policy.js). Its text classification is advisory and does not establish authorization.",
+      "comments": [
+        {
+          "author": "nikhil",
+          "date": "2026-12-25T12:10:23.107Z",
+          "text": "Added operation reviews to cleanup and handoff. Cleanup shows exact preview paths and advisory catalogue credential-path hints, and the current UI submits reviewed paths for revalidation. Changed or missing reviewed targets are blocked. Handoff shows output paths, redaction limits and recovery information. Existing approval and execution boundaries remain in place."
+        }
+      ]
+    }
+  }
+}
