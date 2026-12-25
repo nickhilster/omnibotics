@@ -671,9 +671,20 @@ function terminalFixture({ end = 83463.59375, origin = 55.25, border = 0, paddin
   act(() => { scroller.scrollTop = 82723; scroller.dispatchEvent(new Event("scroll")); });
   const releases: number[] = [];
   scroller.scrollTo = vi.fn((options?: ScrollToOptions | number) => { if (typeof options === "object") { releases.push(options.top!); scroller.scrollTop = Math.round(options.top!); } });
-  const wheel = () => { const event = new WheelEvent("wheel", { deltaY: 1403.271186440678, bubbles: true, cancelable: true }); act(() => { scroller.dispatchEvent(event); }); frame(); return event; };
+  const wheel = (deltaY = 1403.271186440678) => { const event = new WheelEvent("wheel", { deltaY, bubbles: true, cancelable: true }); act(() => { scroller.dispatchEvent(event); }); frame(); return event; };
   return { scroller, host, current: () => current!, releases, notifications, wheel, view };
 }
+
+it("scrolls across content above the list when the viewport has additional top padding", () => {
+  // Device capture: the first row starts around 156px, while the virtual
+  // header margin is only 56px. The preceding content is part of the viewport.
+  const f = terminalFixture({ origin: 156 });
+  act(() => { f.scroller.scrollTop = 162; f.scroller.dispatchEvent(new Event("scroll")); });
+  expect(f.wheel(-8).defaultPrevented).toBe(true);
+  expect(f.releases).toEqual([154]);
+  expect(f.scroller.scrollTop).toBe(154);
+  expect(f.notifications).not.toHaveBeenCalled();
+});
 
 it("accepts input41's measured contiguous fractional terminal extent without a false error", () => {
   const f = terminalFixture();

@@ -255,6 +255,24 @@ export function useTranscriptWheelBoundary(instance: TranscriptVirtualizer,
             const rect = node.getBoundingClientRect();
             return { node, height: rect.height, top: rect.top - viewportTop + physicalOrigin, bottom: rect.bottom - viewportTop + physicalOrigin };
           }).sort((a, b) => a.top - b.top);
+          // The viewport can have padding and other content above the list.
+          // The virtual margin only accounts for the header, so it need not
+          // equal the list's physical origin in scroll coordinates. A verified
+          // first row establishes the end of that preceding content.
+          // See docs/development/transcript-scrolling-troubleshooting.md.
+          const first = instance.getVirtualItems()[0];
+          const firstBox = first && boxes.find(box => instance.elementsCache.get(first.key) === box.node);
+          const firstParent = firstBox?.node.parentElement;
+          if (first?.index === 0 && firstBox && firstParent &&
+              instance.indexFromElement(firstBox.node) === 0 && instance.options.getItemKey(0) === first.key &&
+              getComputedStyle(firstBox.node).position === "absolute" && getComputedStyle(firstParent).position === "relative") {
+            const origin = firstParent.getBoundingClientRect().top +
+              (parseFloat(getComputedStyle(firstParent).borderTopWidth) || 0) - viewportTop + physicalOrigin;
+            if (Math.abs(firstBox.top - (origin + first.start - margin)) <= 0.01) {
+              coveredUntil = Math.max(coveredUntil, origin);
+              neededUntil = Math.min(destination + scroller.clientHeight, origin + total);
+            }
+          }
           // scrollMargin/clientHeight/scrollHeight may be integer layout reads,
           // while the containing block and measured row boxes are fractional.
           // Only a mounted, measured final data row can certify the real end;
